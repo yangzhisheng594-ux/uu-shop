@@ -1,0 +1,9 @@
+{
+  "name": "uu-store-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UU优选门店预约小程序",
+  "dependencies": {
+    "@tencent-ai/workbuddy-cloud-sdk": "dev"
+  }
+}

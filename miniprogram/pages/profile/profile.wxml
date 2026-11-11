@@ -1,0 +1,79 @@
+<view class="page">
+    <view class="head">
+        <text class="title-lg">我的</text>
+        <text class="head-desc">UU优选 · 商店</text>
+    </view>
+
+    <view class="card login-card" wx:if="{{authState === 'signed-out'}}">
+        <text class="title">微信授权登录</text>
+        <text class="muted login-desc">登录后可以预约服务、管理预约记录与服务图片</text>
+        <wechat-login bind:signedin="onSignedIn" />
+    </view>
+
+    <block wx:elif="{{authState === 'signed-in'}}">
+        <view class="card user-card row">
+            <view class="avatar"><text>{{avatarText}}</text></view>
+            <view class="user-text">
+                <text class="user-name">{{displayName}}</text>
+                <text class="muted user-sub">已通过微信授权登录</text>
+            </view>
+        </view>
+
+        <view class="section">
+            <view class="section-head"><text class="section-title">服务</text></view>
+            <view class="card menu-card">
+                <view class="menu-row row-between" bindtap="goOrders">
+                    <view class="row">
+                        <image class="icon" src="/assets/icons/calendar.png" />
+                        <text class="menu-text">我的预约</text>
+                    </view>
+                    <image class="icon-sm" src="/assets/icons/arrow.png" />
+                </view>
+                <view class="hairline"></view>
+                <view class="menu-row row-between" bindtap="goImages">
+                    <view class="row">
+                        <image class="icon" src="/assets/icons/image.png" />
+                        <text class="menu-text">服务图片管理</text>
+                    </view>
+                    <image class="icon-sm" src="/assets/icons/arrow.png" />
+                </view>
+                <view class="hairline"></view>
+                <view class="menu-row row-between" bindtap="showStoreInfo">
+                    <view class="row">
+                        <image class="icon" src="/assets/icons/shop.png" />
+                        <text class="menu-text">门店信息</text>
+                    </view>
+                    <image class="icon-sm" src="/assets/icons/arrow.png" />
+                </view>
+            </view>
+        </view>
+
+        <view class="section">
+            <view class="card menu-card">
+                <view class="menu-row row-between" bindtap="signOut">
+                    <view class="row">
+                        <image class="icon" src="/assets/icons/logout.png" />
+                        <text class="menu-text">退出登录</text>
+                    </view>
+                    <image class="icon-sm" src="/assets/icons/arrow.png" />
+                </view>
+            </view>
+        </view>
+    </block>
+
+    <view class="section" wx:if="{{authState === 'checking'}}">
+        <view class="card">
+            <view class="state">
+                <text class="state-title">正在检查登录状态</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="section store-block">
+        <view class="card">
+            <view class="row"><image class="icon" src="/assets/icons/clock.png" /><text class="store-text">营业时间 09:00 - 19:00</text></view>
+            <view class="hairline store-line"></view>
+            <view class="row"><image class="icon" src="/assets/icons/pin.png" /><text class="store-text">华中农业大学校内 · 优选商店</text></view>
+        </view>
+    </view>
+</view>

@@ -1,0 +1,16 @@
+# dependencies & build output
+node_modules/
+miniprogram_npm/
+*.log
+
+# local IDE / per-developer settings
+project.private.config.json
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# WorkBuddy local metadata (kept on disk, not versioned)
+.workbuddy/
+*.genie
+.wbapp_*

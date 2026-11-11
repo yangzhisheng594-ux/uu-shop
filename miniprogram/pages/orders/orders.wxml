@@ -1,0 +1,79 @@
+<view class="page">
+    <view class="head row-between">
+        <text class="title-lg">我的预约</text>
+        <text class="label">UU优选 · 商店</text>
+    </view>
+
+    <view class="card login-card" wx:if="{{authState === 'signed-out'}}">
+        <text class="title">登录后查看预约</text>
+        <text class="muted login-desc">预约记录仅本人可见</text>
+        <wechat-login bind:signedin="onSignedIn" />
+    </view>
+
+    <block wx:elif="{{authState === 'signed-in'}}">
+        <view class="filter-row">
+            <view class="filter-chip {{item.key === filter ? 'filter-active' : ''}}" wx:for="{{filters}}" wx:key="key" data-key="{{item.key}}" bindtap="onFilterTap">
+                <text>{{item.text}}</text>
+            </view>
+        </view>
+
+        <view class="card" wx:if="{{viewState === 'loading'}}">
+            <view class="state">
+                <text class="state-title">正在加载预约</text>
+                <text class="state-desc">请稍候</text>
+            </view>
+        </view>
+
+        <view class="card" wx:elif="{{viewState === 'error'}}">
+            <view class="state">
+                <text class="state-title">加载失败</text>
+                <text class="state-desc">{{errorText}}</text>
+                <view class="state-action">
+                    <button class="btn-ghost" bindtap="handleRetry">重新加载</button>
+                </view>
+            </view>
+        </view>
+
+        <view class="card" wx:elif="{{viewState === 'empty'}}">
+            <view class="state">
+                <text class="state-title">还没有预约记录</text>
+                <text class="state-desc">在首页选择服务即可预约到店</text>
+                <view class="state-action">
+                    <button class="btn-ghost" bindtap="goIndex">去预约</button>
+                </view>
+            </view>
+        </view>
+
+        <view class="card" wx:elif="{{visibleBookings.length === 0}}">
+            <view class="state">
+                <text class="state-title">该分类下暂无记录</text>
+                <text class="state-desc">可切换其他分类查看</text>
+            </view>
+        </view>
+
+        <view class="order-list" wx:else>
+            <view class="card order-card" wx:for="{{visibleBookings}}" wx:key="id">
+                <view class="row-between">
+                    <text class="order-name">{{item.serviceName}}</text>
+                    <text class="tag {{item.status === 'cancelled' ? '' : 'tag-accent'}}">{{item.statusText}}</text>
+                </view>
+                <view class="hairline order-line"></view>
+                <view class="order-row row">
+                    <image class="icon" src="/assets/icons/calendar.png" />
+                    <text class="order-text">{{item.dateText}} · {{item.timeSlot}}</text>
+                </view>
+                <view class="order-row row">
+                    <image class="icon" src="/assets/icons/user.png" />
+                    <text class="order-text">{{item.contactName}} · {{item.phoneText}}</text>
+                </view>
+                <view class="order-row row" wx:if="{{item.remark}}">
+                    <image class="icon" src="/assets/icons/image.png" />
+                    <text class="order-text">备注：{{item.remark}}</text>
+                </view>
+                <view class="order-foot" wx:if="{{item.status !== 'cancelled'}}">
+                    <button class="cancel-button" size="mini" data-id="{{item.id}}" bindtap="onCancel">取消预约</button>
+                </view>
+            </view>
+        </view>
+    </block>
+</view>

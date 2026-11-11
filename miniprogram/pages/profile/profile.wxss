@@ -1,0 +1,79 @@
+.head {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 28rpx;
+}
+
+.head-desc {
+    margin-top: 6rpx;
+    color: #6B7075;
+    font-size: 26rpx;
+}
+
+.login-desc {
+    display: block;
+    margin-top: 8rpx;
+    margin-bottom: 28rpx;
+    font-size: 26rpx;
+}
+
+.user-card {
+    padding: 32rpx 28rpx;
+}
+
+.avatar {
+    width: 96rpx;
+    height: 96rpx;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1rpx solid #EDEEEF;
+    border-radius: 50%;
+    color: #2B6CE0;
+    font-size: 36rpx;
+    font-weight: 600;
+}
+
+.user-text {
+    display: flex;
+    flex-direction: column;
+    margin-left: 24rpx;
+}
+
+.user-name {
+    font-size: 32rpx;
+    font-weight: 600;
+}
+
+.user-sub {
+    margin-top: 6rpx;
+    font-size: 24rpx;
+}
+
+.menu-card {
+    padding: 0 28rpx;
+}
+
+.menu-row {
+    min-height: 104rpx;
+}
+
+.menu-text {
+    margin-left: 18rpx;
+    font-size: 28rpx;
+}
+
+.store-text {
+    margin-left: 16rpx;
+    color: #6B7075;
+    font-size: 26rpx;
+}
+
+.store-block .card {
+    padding: 20rpx 28rpx;
+}
+
+.store-line {
+    margin: 18rpx 0;
+}

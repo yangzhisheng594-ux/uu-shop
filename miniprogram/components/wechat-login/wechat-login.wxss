@@ -1,0 +1,21 @@
+.login-box {
+    display: flex;
+    flex-direction: column;
+}
+
+.login-button {
+    width: 100%;
+    margin: 0;
+}
+
+.login-error {
+    margin-top: 16rpx;
+    color: #C0392B;
+    font-size: 24rpx;
+}
+
+.login-hint {
+    margin-top: 16rpx;
+    color: #9AA0A6;
+    font-size: 24rpx;
+}

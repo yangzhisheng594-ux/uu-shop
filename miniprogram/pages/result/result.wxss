@@ -1,0 +1,40 @@
+.result-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 72rpx 32rpx;
+}
+
+.result-icon {
+    width: 72rpx;
+    height: 72rpx;
+}
+
+.result-title {
+    margin-top: 28rpx;
+    font-size: 36rpx;
+    font-weight: 700;
+}
+
+.result-desc {
+    margin-top: 14rpx;
+    color: #6B7075;
+    font-size: 26rpx;
+    text-align: center;
+}
+
+.result-id {
+    margin-top: 20rpx;
+    color: #9AA0A6;
+    font-size: 24rpx;
+}
+
+.actions {
+    margin-top: 40rpx;
+}
+
+.actions .btn-primary,
+.actions .btn-ghost {
+    width: 100%;
+    margin-bottom: 20rpx;
+}

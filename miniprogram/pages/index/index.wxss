@@ -1,0 +1,127 @@
+.brand {
+    margin-bottom: 28rpx;
+}
+
+.brand-icon {
+    width: 52rpx;
+    height: 52rpx;
+    margin-right: 18rpx;
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-sub {
+    margin-top: 2rpx;
+    color: #6B7075;
+    font-size: 24rpx;
+}
+
+.store-card {
+    padding: 8rpx 28rpx;
+}
+
+.info-row {
+    min-height: 88rpx;
+}
+
+.info-label {
+    width: 150rpx;
+    margin-left: 18rpx;
+    color: #6B7075;
+    font-size: 26rpx;
+}
+
+.info-value {
+    flex: 1;
+    text-align: right;
+    font-size: 26rpx;
+}
+
+.login-card {
+    margin-top: 24rpx;
+}
+
+.login-desc {
+    display: block;
+    margin-top: 8rpx;
+    margin-bottom: 28rpx;
+    font-size: 26rpx;
+}
+
+.service-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.service-card {
+    display: flex;
+    padding: 20rpx;
+    margin-bottom: 20rpx;
+}
+
+.service-image {
+    width: 176rpx;
+    height: 176rpx;
+    flex: none;
+    border-radius: 10rpx;
+    background: #F4F5F6;
+}
+
+.service-body {
+    flex: 1;
+    min-width: 0;
+    margin-left: 22rpx;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.service-name {
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.service-duration {
+    flex: none;
+    color: #9AA0A6;
+    font-size: 22rpx;
+}
+
+.service-summary {
+    display: block;
+    margin-top: 8rpx;
+    color: #6B7075;
+    font-size: 24rpx;
+    line-height: 1.5;
+}
+
+.service-foot {
+    margin-top: 12rpx;
+}
+
+.service-note {
+    color: #9AA0A6;
+    font-size: 22rpx;
+}
+
+.book-button {
+    margin: 0;
+    padding: 0 28rpx;
+    height: 56rpx;
+    line-height: 56rpx;
+    border-radius: 8rpx;
+    background: #2B6CE0;
+    color: #FFFFFF;
+    font-size: 24rpx;
+}
+
+.foot-note {
+    display: block;
+    margin-top: 32rpx;
+    text-align: center;
+    color: #9AA0A6;
+    font-size: 24rpx;
+}

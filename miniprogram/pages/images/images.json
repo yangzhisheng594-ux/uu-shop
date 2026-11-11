@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "服务图片",
+  "usingComponents": {
+    "wechat-login": "../../components/wechat-login/wechat-login"
+  }
+}

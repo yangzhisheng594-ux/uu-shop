@@ -1,0 +1,198 @@
+page {
+    min-height: 100%;
+    background: #F7F7F8;
+    color: #111315;
+    font-size: 28rpx;
+    line-height: 1.55;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+}
+
+button::after {
+    border: none;
+}
+
+.page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 28rpx 28rpx 64rpx;
+}
+
+.card {
+    box-sizing: border-box;
+    background: #FFFFFF;
+    border: 1rpx solid #EDEEEF;
+    border-radius: 16rpx;
+    padding: 28rpx;
+}
+
+.hairline {
+    height: 1rpx;
+    background: #EDEEEF;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+}
+
+.row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.muted {
+    color: #6B7075;
+}
+
+.tertiary {
+    color: #9AA0A6;
+}
+
+.accent {
+    color: #2B6CE0;
+}
+
+.title-lg {
+    font-size: 44rpx;
+    font-weight: 700;
+    letter-spacing: -1rpx;
+}
+
+.title {
+    font-size: 32rpx;
+    font-weight: 600;
+}
+
+.label {
+    font-size: 24rpx;
+    color: #6B7075;
+}
+
+.section {
+    margin-top: 40rpx;
+}
+
+.section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 20rpx;
+}
+
+.section-title {
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.icon {
+    width: 32rpx;
+    height: 32rpx;
+    flex: none;
+}
+
+.icon-sm {
+    width: 26rpx;
+    height: 26rpx;
+    flex: none;
+}
+
+.btn-primary {
+    height: 88rpx;
+    line-height: 88rpx;
+    padding: 0 32rpx;
+    border-radius: 12rpx;
+    background: #2B6CE0;
+    color: #FFFFFF;
+    font-size: 28rpx;
+    font-weight: 500;
+}
+
+.btn-primary[disabled] {
+    background: #B7C7E6;
+    color: #FFFFFF;
+}
+
+.btn-ghost {
+    height: 88rpx;
+    line-height: 88rpx;
+    padding: 0 32rpx;
+    border-radius: 12rpx;
+    background: #FFFFFF;
+    border: 1rpx solid #EDEEEF;
+    color: #111315;
+    font-size: 28rpx;
+}
+
+.tag {
+    padding: 4rpx 14rpx;
+    border: 1rpx solid #EDEEEF;
+    border-radius: 8rpx;
+    font-size: 22rpx;
+    color: #6B7075;
+}
+
+.tag-accent {
+    color: #2B6CE0;
+    border-color: #D8E3F8;
+}
+
+.state {
+    padding: 72rpx 24rpx;
+    text-align: center;
+}
+
+.state-title {
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.state-desc {
+    margin-top: 12rpx;
+    color: #6B7075;
+    font-size: 26rpx;
+}
+
+.state-action {
+    margin-top: 32rpx;
+}
+
+.link {
+    color: #2B6CE0;
+    font-size: 26rpx;
+}
+
+.form-item {
+    padding: 24rpx 0;
+    border-bottom: 1rpx solid #EDEEEF;
+}
+
+.form-label {
+    font-size: 26rpx;
+    color: #6B7075;
+}
+
+.form-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12rpx;
+    font-size: 30rpx;
+}
+
+.form-input {
+    width: 100%;
+    height: 64rpx;
+    margin-top: 12rpx;
+    font-size: 30rpx;
+}
+
+.form-error {
+    font-size: 24rpx;
+    color: #C0392B;
+    margin-top: 8rpx;
+}
+
+.field-error {
+    border-bottom-color: #C0392B;
+}

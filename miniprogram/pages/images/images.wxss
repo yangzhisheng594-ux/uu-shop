@@ -1,0 +1,76 @@
+.head {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 28rpx;
+}
+
+.head-desc {
+    margin-top: 6rpx;
+    color: #6B7075;
+    font-size: 26rpx;
+}
+
+.login-desc {
+    display: block;
+    margin-top: 8rpx;
+    margin-bottom: 28rpx;
+    font-size: 26rpx;
+}
+
+.notice-card {
+    margin-bottom: 24rpx;
+    padding: 20rpx 24rpx;
+}
+
+.notice-text {
+    margin-left: 16rpx;
+    color: #6B7075;
+    font-size: 24rpx;
+}
+
+.image-card {
+    display: flex;
+    align-items: center;
+    padding: 20rpx;
+    margin-bottom: 20rpx;
+}
+
+.service-image {
+    width: 120rpx;
+    height: 120rpx;
+    flex: none;
+    border-radius: 10rpx;
+    background: #F4F5F6;
+}
+
+.image-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    margin-left: 22rpx;
+}
+
+.image-name {
+    font-size: 28rpx;
+    font-weight: 600;
+}
+
+.image-state {
+    margin-top: 8rpx;
+    color: #9AA0A6;
+    font-size: 22rpx;
+}
+
+.upload-button {
+    flex: none;
+    margin: 0;
+    padding: 0 20rpx;
+    height: 56rpx;
+    line-height: 56rpx;
+    border: 1rpx solid #D8E3F8;
+    border-radius: 8rpx;
+    background: #FFFFFF;
+    color: #2B6CE0;
+    font-size: 24rpx;
+}
