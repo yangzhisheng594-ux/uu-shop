@@ -45,27 +45,6 @@
             </view>
         </view>
 
-        <view class="request-entry tap" bindtap="goRequest">
-            <view class="col flex-1">
-                <text class="title-sm">提交代购需求</text>
-                <text class="label">超市里没列出来的，直接告诉我们</text>
-            </view>
-            <image class="icon" src="/assets/icon/arrow-right.png" />
-        </view>
-
-        <view class="card block">
-            <view class="row-between" bindtap="goAddress">
-                <view class="col flex-1">
-                    <text class="title-sm">收货地址</text>
-                    <text class="label addr-preview">{{defaultAddress || '还没有收货地址，点这里添加'}}</text>
-                </view>
-                <view class="row">
-                    <text class="label" wx:if="{{addressCount > 0}}">{{addressCount}} 个</text>
-                    <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />
-                </view>
-            </view>
-        </view>
-
         <view class="card block">
             <view class="row block-head">
                 <image class="icon" src="/assets/icon/truck.png" />

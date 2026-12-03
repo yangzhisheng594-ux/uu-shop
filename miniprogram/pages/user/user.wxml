@@ -43,6 +43,17 @@
 
     <view class="hint">手机号只在配送时提供给接单的跑腿员，不会对外展示。</view>
 
+    <view class="addr-entry" bindtap="goAddress">
+        <view class="col flex-1">
+            <text class="title-sm">收货地址</text>
+            <text class="label addr-preview">{{defaultAddress || '还没有收货地址'}}</text>
+        </view>
+        <view class="row">
+            <text class="label" wx:if="{{addressCount > 0}}">{{addressCount}} 个</text>
+            <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />
+        </view>
+    </view>
+
     <view class="bottom-bar">
         <button class="btn-primary" bindtap="save" disabled="{{saving}}">{{saving ? '保存中…' : '保存'}}</button>
     </view>

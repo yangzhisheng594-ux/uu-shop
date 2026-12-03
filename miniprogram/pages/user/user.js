@@ -4,11 +4,20 @@ Page({
     data: {
         user: { nickname: '', avatar: '', phone: '' },
         avatarPreview: '',
+        addressCount: 0,
+        defaultAddress: '',
         saving: false,
     },
 
     onLoad() {
         this.refresh();
+        this.refreshAddress();
+    },
+
+    onShow() {
+        // 从地址簿返回时只刷新地址，避免覆盖正在编辑的昵称
+        if (this.loaded) this.refreshAddress();
+        this.loaded = true;
     },
 
     refresh() {
@@ -17,6 +26,19 @@ Page({
             user: user,
             avatarPreview: user.avatar || '',
         });
+    },
+
+    refreshAddress() {
+        const list = shop.getAddresses();
+        const def = shop.getAddress();
+        this.setData({
+            addressCount: list.length,
+            defaultAddress: def && def.detail ? def.name + ' · ' + def.detail : '',
+        });
+    },
+
+    goAddress() {
+        wx.navigateTo({ url: '/pages/address/address' });
     },
 
     onChooseAvatar(e) {

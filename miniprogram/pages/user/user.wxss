@@ -72,3 +72,20 @@
     line-height: 1.7;
     color: #9AA0A6;
 }
+
+.addr-entry {
+    margin: 24rpx 28rpx 0;
+    padding: 26rpx 28rpx;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+    border: 1rpx solid #E9ECF1;
+    border-radius: 16rpx;
+}
+
+.addr-preview {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    color: #8A9098;
+}
