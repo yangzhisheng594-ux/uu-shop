@@ -73,6 +73,7 @@ const store = createStore({
 const authService = createAuth(store);
 const limiter = guard.createLimiter();
 const startedAt = Date.now();
+const BUILD = 'v1.0.1';
 
 /* ---------------- 工具 ---------------- */
 
@@ -187,30 +188,42 @@ function withIdempotency(scope, key, handler) {
 
 /* ---------------- 鉴权 ---------------- */
 
-function currentUser(req) {
+/** 取客户端令牌：优先 X-UU-Token（避免被网关注入的 Authorization 覆盖） */
+function tokenFrom(req) {
+    const custom = req.headers['x-uu-token'];
+    if (custom) return String(custom).replace(/^Bearer\s+/i, '').trim();
     const header = req.headers.authorization || '';
-    const token = header.replace(/^Bearer\s+/i, '').trim();
+    return header.replace(/^Bearer\s+/i, '').trim();
+}
+
+function currentUser(req) {
+    const token = tokenFrom(req);
     if (!token) return null;
     const user = authService.resolve(token);
     if (user) {
         authService.touch(token);
         return user;
     }
-    // 演示态兼容：内置固定 token 仍可用，DEMO_AUTH=0 时彻底关闭
+    // 演示态兼容：内置固定 token 直接用常量表，不依赖存储（多实例下也稳定）
     if (DEMO_AUTH) {
-        const legacy = store.db.users.find((u) => u.token === token);
+        const legacy = SEED_USERS.find((u) => u.token === token);
         if (legacy) return legacy;
     }
     return null;
 }
 
-function requireUser(user) {
-    if (!user) throw unauthorized();
+function requireUser(user, req) {
+    if (!user) {
+        const hasHeader = !!(req && ((req.headers && req.headers['x-uu-token']) || (req.headers && req.headers.authorization)));
+        throw new HttpError(401,
+            hasHeader ? '登录已失效，请重新登录' : '缺少登录凭证',
+            hasHeader ? 'INVALID_TOKEN' : 'NO_TOKEN');
+    }
     return user;
 }
 
-function requireRole(user, roles) {
-    if (!user) throw unauthorized();
+function requireRole(user, roles, req) {
+    requireUser(user, req);
     if (roles.indexOf(user.role) < 0) throw forbidden();
     return user;
 }
@@ -307,6 +320,8 @@ async function route(req, res, url, ctx) {
             statusText: STATUS_TEXT,
             flow: FLOW,
             payMode: process.env.WX_PAY_MCHID ? 'wechat' : 'demo',
+            build: BUILD,
+            demoAuth: DEMO_AUTH,
         });
     }
 
@@ -321,7 +336,7 @@ async function route(req, res, url, ctx) {
         const found = store.db.users.find((u) =>
             (body.phone && u.phone === body.phone) || (role && u.role === role));
         if (!found) throw unauthorized('账号不存在');
-        const token = authService.issue(found.id);
+        const token = authService.issue(found);
         store.mutate((db) => addLog(db, '登录', found.name, found.name));
         return reply(200, { token, user: publicUser(found) });
     }
@@ -339,25 +354,24 @@ async function route(req, res, url, ctx) {
         const session = await authService.code2session(code);
         if (!session.openid) throw unauthorized('微信登录失败');
         const user = authService.upsertWechatUser(session);
-        const token = authService.issue(user.id);
+        const token = authService.issue(user);
         return reply(200, { token, user: publicUser(user) });
     }
 
     if (method === 'POST' && pathname === '/api/auth/logout') {
-        const header = req.headers.authorization || '';
-        const token = header.replace(/^Bearer\s+/i, '').trim();
+        const token = tokenFrom(req);
         if (token) authService.revoke(token);
         return reply(200, { ok: true });
     }
 
     if (method === 'GET' && pathname === '/api/auth/me') {
-        requireUser(user);
+        requireUser(user, req);
         return reply(200, { user: publicUser(user) });
     }
 
     /* --- 订单：创建 --- */
     if (method === 'POST' && pathname === '/api/orders') {
-        requireRole(user, [ROLES.CUSTOMER, ROLES.OPERATOR, ROLES.ADMIN]);
+        requireRole(user, [ROLES.CUSTOMER, ROLES.OPERATOR, ROLES.ADMIN], req);
         if (!limiter.hit('order:' + user.id, 30, 60 * 1000)) {
             throw new HttpError(429, '下单过于频繁', 'RATE_LIMITED');
         }
@@ -407,7 +421,7 @@ async function route(req, res, url, ctx) {
 
     /* --- 订单：列表 --- */
     if (method === 'GET' && pathname === '/api/orders') {
-        requireUser(user);
+        requireUser(user, req);
         if (!limiter.hit('list:' + user.id, 300, 60 * 1000)) {
             throw new HttpError(429, '请求过于频繁', 'RATE_LIMITED');
         }
@@ -442,7 +456,7 @@ async function route(req, res, url, ctx) {
             const orderId = orderMatch[1];
 
             if (method === 'GET') {
-                requireUser(user);
+                requireUser(user, req);
                 const order = findOrder(store.db, orderId);
                 if (!order) throw notFound('订单不存在');
                 if (!canViewOrder(user, order)) throw forbidden('无权查看');
@@ -450,7 +464,7 @@ async function route(req, res, url, ctx) {
             }
 
             if (method === 'POST') {
-                requireUser(user);
+                requireUser(user, req);
                 const body = await readBody(req);
                 const to = String(body.status || '');
 
@@ -494,7 +508,7 @@ async function route(req, res, url, ctx) {
 
     /* --- 派单 --- */
     if (method === 'POST' && pathname === '/api/orders/assign') {
-        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
         const body = await readBody(req);
         const orderId = String(body.orderId || '');
         const type = body.type;
@@ -517,14 +531,14 @@ async function route(req, res, url, ctx) {
 
     /* --- 跑腿任务池 --- */
     if (method === 'GET' && pathname === '/api/tasks/available') {
-        requireRole(user, [ROLES.RUNNER]);
+        requireRole(user, [ROLES.RUNNER], req);
         const list = store.db.orders.filter((o) =>
             ['purchasing', 'ready'].indexOf(o.status) >= 0 && !o.runnerId);
         return reply(200, { orders: list });
     }
 
     if (method === 'POST' && pathname === '/api/tasks/claim') {
-        requireRole(user, [ROLES.RUNNER]);
+        requireRole(user, [ROLES.RUNNER], req);
         if (!limiter.hit('claim:' + user.id, 60, 60 * 1000)) {
             throw new HttpError(429, '操作过于频繁', 'RATE_LIMITED');
         }
@@ -544,7 +558,7 @@ async function route(req, res, url, ctx) {
 
     /* --- 运营看板 --- */
     if (method === 'GET' && pathname === '/api/admin/overview') {
-        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
         const db = store.db;
         const counts = {};
         Object.keys(STATES).forEach((s) => { counts[s] = db.orders.filter((o) => o.status === s).length; });
@@ -564,13 +578,13 @@ async function route(req, res, url, ctx) {
     }
 
     if (method === 'GET' && pathname === '/api/admin/users') {
-        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
         return reply(200, { users: store.db.users.map(publicUser) });
     }
 
     /* --- 商品维护 --- */
     if (pathname === '/api/admin/products' && method === 'POST') {
-        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
         const body = await readBody(req);
         const name = String(body.name || '').trim().slice(0, 30);
         const priceCents = toCents(body.price);
@@ -596,7 +610,7 @@ async function route(req, res, url, ctx) {
 
     /* --- 支付：统一下单与回调（未配置商户号时明确未启用） --- */
     if (method === 'POST' && pathname === '/api/pay/prepay') {
-        requireUser(user);
+        requireUser(user, req);
         const body = await readBody(req);
         const order = findOrder(store.db, String(body.orderId || ''));
         if (!order) throw notFound('订单不存在');

@@ -27,7 +27,7 @@ function send(method, path, body, headers) {
                 method: method,
                 header: Object.assign({
                     'Content-Type': 'application/json',
-                    Authorization: 'Bearer ' + TOKEN,
+                    'X-UU-Token': TOKEN,
                 }, headers || {}),
                 data: body || {},
                 timeout: 5000,

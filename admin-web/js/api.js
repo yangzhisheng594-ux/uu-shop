@@ -69,7 +69,8 @@
     var method = options.method || 'GET';
     var headers = { 'Accept': 'application/json' };
     var token = getToken();
-    if (token) headers['Authorization'] = 'Bearer ' + token;
+    // 自定义头：避免与平台网关注入的 Authorization 冲突
+    if (token) headers['X-UU-Token'] = token;
     var body;
     if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json';

@@ -195,7 +195,7 @@ function slotText(slot) {
   return date ? date + ' · ' + time : time;
 }
 function withToken(extra) {
-  return Object.assign({ 'Content-Type': 'application/json' }, state.token ? { Authorization: 'Bearer ' + state.token } : {}, extra || {});
+  return Object.assign({ 'Content-Type': 'application/json' }, state.token ? { 'X-UU-Token': state.token } : {}, extra || {});
 }
 async function call(method, path, body) {
   const m = /[?&]sharecode=([^&]+)/.exec(location.search);

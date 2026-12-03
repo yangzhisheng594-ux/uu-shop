@@ -100,7 +100,8 @@ function request(options) {
 
   if (opt.auth !== false) {
     const token = getToken();
-    if (token) header.Authorization = 'Bearer ' + token;
+    // 自定义头：避免与平台网关注入的 Authorization 冲突
+    if (token) header['X-UU-Token'] = token;
   }
 
   return new Promise(function (resolve, reject) {

@@ -9,33 +9,84 @@ const crypto = require('crypto');
 const SESSION_TTL = 7 * 24 * 3600 * 1000;
 const SESSION_MAX_TTL = 30 * 24 * 3600 * 1000;
 
+/**
+ * 无状态签名令牌：payload.signature
+ * 多实例/无服务器环境必须用这个，否则 A 实例签发的会话 B 实例不认。
+ * 会话表仅用于「主动登出」的撤销名单。
+ */
+const SECRET = process.env.SESSION_SECRET || 'uu-dev-secret-change-me';
+
 function sha256(text) {
     return crypto.createHash('sha256').update(String(text)).digest('hex');
 }
 
+function hmac(text) {
+    return crypto.createHmac('sha256', SECRET).update(String(text)).digest('base64url');
+}
+
+function signToken(user, ttl) {
+    const subject = typeof user === 'string' ? { id: user } : (user || {});
+    const payload = Buffer.from(JSON.stringify({
+        u: subject.id,
+        r: subject.role || '',
+        n: subject.name || '',
+        e: Date.now() + (ttl || SESSION_TTL),
+    })).toString('base64url');
+    return payload + '.' + hmac(payload);
+}
+
+function verifyToken(token) {
+    const dot = token.lastIndexOf('.');
+    if (dot <= 0) return null;
+    const payload = token.slice(0, dot);
+    const signature = token.slice(dot + 1);
+    const expected = hmac(payload);
+    if (signature.length !== expected.length) return null;
+    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+    try {
+        const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+        if (!data || !data.u || !data.e || data.e <= Date.now()) return null;
+        return data;
+    } catch (error) {
+        return null;
+    }
+}
+
 function createAuth(store) {
+    /**
+     * 演示账号常量表：不依赖存储文件，也不依赖调用方是否传参。
+     * 目的：任何部署形态下，内置 token 都能被解析出来（DEMO_AUTH=0 时整体关闭）。
+     */
+    const DEMO_USERS = [
+        { id: 'u_admin', name: '平台管理员', role: 'admin', phone: '13800000000', token: 'token-admin' },
+        { id: 'u_ops', name: '运营小周', role: 'operator', phone: '13800000001', token: 'token-ops' },
+        { id: 'u_buyer', name: '代购员小陈', role: 'buyer', phone: '13800000002', token: 'token-buyer' },
+        { id: 'u_runner', name: '跑腿员小李', role: 'runner', phone: '13800000003', token: 'token-runner' },
+        { id: 'u_customer', name: '测试顾客', role: 'customer', phone: '13900000000', token: 'token-customer' },
+    ];
+    const DEMO_AUTH = process.env.DEMO_AUTH !== '0';
+
     function prune(db) {
         const now = Date.now();
         db.sessions = db.sessions.filter((s) => s.expiresAt > now);
     }
 
-    function issue(userId) {
-        const token = crypto.randomBytes(32).toString('base64url');
+    function issue(userOrId) {
+        const subject = typeof userOrId === 'string' ? { id: userOrId } : (userOrId || {});
+        const userId = subject.id;
+        const token = signToken(subject);
         const now = Date.now();
         store.mutate((db) => {
             prune(db);
+            // 会话表只用于登出撤销，不做鉴权依据
             db.sessions.push({
                 hash: sha256(token),
                 userId,
                 createdAt: now,
                 expiresAt: now + SESSION_TTL,
             });
-            // 单用户会话上限，避免无限增长
-            const mine = db.sessions.filter((s) => s.userId === userId);
-            if (mine.length > 10) {
-                const drop = mine.sort((a, b) => a.createdAt - b.createdAt).slice(0, mine.length - 10);
-                const dropHashes = drop.map((s) => s.hash);
-                db.sessions = db.sessions.filter((s) => dropHashes.indexOf(s.hash) < 0);
+            if (db.sessions.length > 5000) {
+                db.sessions = db.sessions.slice(-2000);
             }
         });
         return token;
@@ -43,12 +94,32 @@ function createAuth(store) {
 
     function resolve(token) {
         if (!token) return null;
+
+        // 0. 演示固定令牌：常量表直接命中，不依赖存储与调用方
+        if (DEMO_AUTH) {
+            const demo = DEMO_USERS.find((u) => u.token === token);
+            if (demo) return demo;
+        }
+
+        // 1. 无状态签名令牌：不依赖本机存储，多实例通用
+        const signed = verifyToken(token);
+        if (signed) {
+            const revoked = store.db.sessions.find((s) => s.hash === sha256(token) && s.revoked);
+            if (revoked) return null;
+            let user = store.db.users.find((u) => u.id === signed.u);
+            if (!user && signed.r) {
+                // 存储重建/多实例时按签名内容还原最小用户，避免掉登录
+                user = { id: signed.u, name: signed.n || '用户', role: signed.r, phone: '' };
+            }
+            if (!user || user.disabled) return null;
+            return user;
+        }
+
+        // 2. 兼容：旧会话表里的哈希令牌
         const hash = sha256(token);
-        const db = store.db;
-        const session = db.sessions.find((s) => s.hash === hash);
-        if (!session) return null;
-        if (session.expiresAt <= Date.now()) return null;
-        const user = db.users.find((u) => u.id === session.userId);
+        const session = store.db.sessions.find((s) => s.hash === hash && !s.revoked);
+        if (!session || session.expiresAt <= Date.now()) return null;
+        const user = store.db.users.find((u) => u.id === session.userId);
         if (!user || user.disabled) return null;
         return user;
     }
@@ -56,23 +127,14 @@ function createAuth(store) {
     function revoke(token) {
         const hash = sha256(token);
         store.mutate((db) => {
-            db.sessions = db.sessions.filter((s) => s.hash !== hash);
+            const session = db.sessions.find((s) => s.hash === hash);
+            if (session) session.revoked = true;
         });
     }
 
-    /** 滑动续期：剩余不足一半时延长，最多到 MAX_TTL */
-    function touch(token) {
-        const hash = sha256(token);
-        const session = store.db.sessions.find((s) => s.hash === hash);
-        if (!session) return;
-        const now = Date.now();
-        if (session.expiresAt - now > SESSION_TTL / 2) return;
-        const next = Math.min(now + SESSION_TTL, session.createdAt + SESSION_MAX_TTL);
-        if (next <= session.expiresAt) return;
-        store.mutate((db) => {
-            const target = db.sessions.find((s) => s.hash === hash);
-            if (target) target.expiresAt = next;
-        });
+    /** 滑动续期：签名令牌无法续期，由客户端在过期前重新登录；此处仅维护撤销记录清理 */
+    function touch() {
+        // no-op：无状态令牌的续期交给客户端重新登录
     }
 
     function wechatConfigured() {

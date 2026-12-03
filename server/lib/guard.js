@@ -107,7 +107,7 @@ function send(res, status, data, extraHeaders) {
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Length': Buffer.byteLength(body),
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, Idempotency-Key, X-Request-Id',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-UU-Token, Idempotency-Key, X-Request-Id',
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Expose-Headers': 'X-Request-Id',
     }, SECURITY_HEADERS, extraHeaders || {}));
