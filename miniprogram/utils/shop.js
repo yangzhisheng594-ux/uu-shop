@@ -8,6 +8,8 @@
 const CART_KEY = 'uu_shop_cart_v1';
 const ORDER_KEY = 'uu_shop_orders_v1';
 const ADDRESS_KEY = 'uu_shop_address_v1';
+const ADDRESS_BOOK_KEY = 'uu_shop_address_book_v1';
+const USER_KEY = 'uu_shop_user_v1';
 const REQUEST_KEY = 'uu_shop_pending_request';
 const SEQ_KEY = 'uu_shop_order_seq_v1';
 
@@ -392,13 +394,126 @@ function getDeliveryOptions() {
     }));
 }
 
-// ---------------------------------------------------------------- 收货信息
+// ---------------------------------------------------------------- 用户资料
+function getUser() {
+    const raw = read(USER_KEY, {});
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    return {
+        nickname: typeof src.nickname === 'string' ? src.nickname : '',
+        avatar: typeof src.avatar === 'string' ? src.avatar : '',
+        phone: typeof src.phone === 'string' ? src.phone : '',
+    };
+}
+
+function saveUser(patch) {
+    const src = patch && typeof patch === 'object' ? patch : {};
+    const current = getUser();
+    const next = {
+        nickname: String(src.nickname !== undefined ? src.nickname : current.nickname).slice(0, 20),
+        avatar: String(src.avatar !== undefined ? src.avatar : current.avatar).slice(0, 300),
+        phone: String(src.phone !== undefined ? src.phone : current.phone).slice(0, 11),
+    };
+    write(USER_KEY, next);
+    return next;
+}
+
+// ---------------------------------------------------------------- 收货地址簿
+function normalizeAddressItem(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const base = normalizeAddress(src);
+    return {
+        id: typeof src.id === 'string' && src.id ? src.id : newAddressId(),
+        name: base.name,
+        phone: base.phone,
+        detail: base.detail,
+        tag: typeof src.tag === 'string' ? src.tag.slice(0, 6) : '',
+        isDefault: !!src.isDefault,
+    };
+}
+
+function newAddressId() {
+    return 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+}
+
+function getAddresses() {
+    const raw = read(ADDRESS_BOOK_KEY, []);
+    if (!Array.isArray(raw)) return [];
+    return raw.map(normalizeAddressItem).filter((a) => a.name || a.phone || a.detail);
+}
+
+function persistAddresses(list) {
+    const clean = Array.isArray(list) ? list.slice(0, 20) : [];
+    write(ADDRESS_BOOK_KEY, clean);
+    return clean;
+}
+
+function addAddress(address) {
+    const src = address && typeof address === 'object' ? address : {};
+    const list = getAddresses();
+    const item = normalizeAddressItem(Object.assign({}, src, {
+        id: newAddressId(),
+        isDefault: list.length === 0 ? true : !!src.isDefault,
+    }));
+    if (item.isDefault) list.forEach((a) => { a.isDefault = false; });
+    list.unshift(item);
+    persistAddresses(list);
+    return item;
+}
+
+function updateAddress(id, patch) {
+    const list = getAddresses();
+    let idx = -1;
+    for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) idx = i;
+    }
+    if (idx < 0) return null;
+    const merged = normalizeAddressItem(Object.assign({}, list[idx], patch || {}, { id: id }));
+    if (merged.isDefault) list.forEach((a) => { a.isDefault = false; });
+    list[idx] = merged;
+    persistAddresses(list);
+    return merged;
+}
+
+function removeAddress(id) {
+    const list = getAddresses().filter((a) => a.id !== id);
+    if (list.length > 0 && !list.some((a) => a.isDefault)) list[0].isDefault = true;
+    return persistAddresses(list);
+}
+
+function setDefaultAddress(id) {
+    const list = getAddresses();
+    list.forEach((a) => { a.isDefault = a.id === id; });
+    return persistAddresses(list);
+}
+
+/** 兼容旧接口：返回当前默认地址 */
 function getAddress() {
+    const list = getAddresses();
+    for (let i = 0; i < list.length; i++) {
+        if (list[i].isDefault) {
+            return { id: list[i].id, name: list[i].name, phone: list[i].phone, detail: list[i].detail };
+        }
+    }
+    if (list.length > 0) {
+        return { id: list[0].id, name: list[0].name, phone: list[0].phone, detail: list[0].detail };
+    }
     return normalizeAddress(read(ADDRESS_KEY, {}));
 }
 
+/** 兼容旧接口：写入并同步进地址簿（同内容去重） */
 function saveAddress(address) {
-    return write(ADDRESS_KEY, normalizeAddress(address));
+    const a = normalizeAddress(address);
+    write(ADDRESS_KEY, a);
+    const list = getAddresses();
+    let hit = null;
+    for (let i = 0; i < list.length; i++) {
+        if (list[i].name === a.name && list[i].phone === a.phone && list[i].detail === a.detail) {
+            hit = list[i];
+        }
+    }
+    if (hit) setDefaultAddress(hit.id);
+    else addAddress({ name: a.name, phone: a.phone, detail: a.detail, isDefault: true });
+    return a;
 }
 
 // ---------------------------------------------------------------- 订单
@@ -600,8 +715,15 @@ module.exports = {
     getPendingRequest,
     savePendingRequest,
     clearPendingRequest,
+    getUser,
+    saveUser,
     getAddress,
     saveAddress,
+    getAddresses,
+    addAddress,
+    updateAddress,
+    removeAddress,
+    setDefaultAddress,
     getOrders,
     getOrder,
     createOrder,

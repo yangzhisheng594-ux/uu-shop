@@ -1,12 +1,14 @@
 <view class="page">
-    <view class="user-card">
+    <view class="user-card" bindtap="goUser">
         <view class="avatar">
-            <image src="/assets/icon/shop.png" />
+            <image wx:if="{{user.avatar}}" class="avatar-img" src="{{user.avatar}}" mode="aspectFill" />
+            <image wx:else src="/assets/icon/profile.png" />
         </view>
         <view class="col user-meta">
-            <text class="title-lg">{{store.name}}</text>
-            <text class="tiny">{{store.service}}</text>
+            <text class="title-lg">{{displayName}}</text>
+            <text class="tiny">{{user.phone || '点击完善头像与手机号'}}</text>
         </view>
+        <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />
     </view>
 
     <view class="wrap">
@@ -49,6 +51,19 @@
                 <text class="label">超市里没列出来的，直接告诉我们</text>
             </view>
             <image class="icon" src="/assets/icon/arrow-right.png" />
+        </view>
+
+        <view class="card block">
+            <view class="row-between" bindtap="goAddress">
+                <view class="col flex-1">
+                    <text class="title-sm">收货地址</text>
+                    <text class="label addr-preview">{{defaultAddress || '还没有收货地址，点这里添加'}}</text>
+                </view>
+                <view class="row">
+                    <text class="label" wx:if="{{addressCount > 0}}">{{addressCount}} 个</text>
+                    <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />
+                </view>
+            </view>
         </view>
 
         <view class="card block">

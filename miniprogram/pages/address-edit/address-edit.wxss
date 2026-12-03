@@ -1,0 +1,80 @@
+.form {
+    background: #FFFFFF;
+    padding: 0 32rpx;
+}
+
+.field-col {
+    align-items: flex-start;
+    padding-top: 26rpx;
+}
+
+.field-textarea {
+    flex: 1;
+    min-height: 88rpx;
+    font-size: 29rpx;
+    line-height: 1.6;
+    color: #111315;
+    padding: 4rpx 0;
+    width: 100%;
+}
+
+.err {
+    padding: 0 32rpx 14rpx;
+    font-size: 23rpx;
+    color: #D93025;
+    background: #FFFFFF;
+}
+
+.phone-hint {
+    padding: 0 32rpx 18rpx;
+    font-size: 23rpx;
+    color: #003B9E;
+    background: #FFFFFF;
+}
+
+.tag-block {
+    margin-top: 24rpx;
+    padding: 28rpx 32rpx;
+    background: #FFFFFF;
+}
+
+.tag-title {
+    font-size: 27rpx;
+    color: #6B7075;
+}
+
+.tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18rpx;
+    margin-top: 18rpx;
+}
+
+.tag {
+    padding: 12rpx 28rpx;
+    font-size: 25rpx;
+    color: #5B6675;
+    background: #F5F7FA;
+    border: 1rpx solid #EDEEEF;
+    border-radius: 999rpx;
+}
+
+.tag.on {
+    color: #003B9E;
+    background: #EAF0FA;
+    border-color: #D6E2F7;
+}
+
+.switch-row {
+    margin-top: 24rpx;
+    padding: 26rpx 32rpx;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.switch-label {
+    font-size: 29rpx;
+    color: #111315;
+}

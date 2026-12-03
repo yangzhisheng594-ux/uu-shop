@@ -164,3 +164,8 @@
     padding: 0;
     font-size: 28rpx;
 }
+
+.addr-link {
+    color: #003B9E;
+    padding: 4rpx 0 4rpx 12rpx;
+}

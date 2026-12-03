@@ -98,6 +98,10 @@ Page({
         this.setData(patch);
     },
 
+    goAddress() {
+        wx.navigateTo({ url: '/pages/address/address?mode=select' });
+    },
+
     onRemark(event) {
         const raw = event.detail.value === null || event.detail.value === undefined ? '' : String(event.detail.value);
         this.setData({ remark: raw.slice(0, LIMITS.remark) });

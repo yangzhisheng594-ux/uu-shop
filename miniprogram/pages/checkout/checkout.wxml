@@ -4,7 +4,7 @@
             <view class="row block-head">
                 <image class="icon" src="/assets/icon/location.png" />
                 <text class="title-sm">收货信息</text>
-                <text class="label slot-hint">带 * 为必填</text>
+                <text class="label slot-hint addr-link" bindtap="goAddress">地址簿 ›</text>
             </view>
             <view class="field-group">
                 <view class="field">

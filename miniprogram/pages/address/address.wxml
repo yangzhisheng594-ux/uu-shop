@@ -1,0 +1,36 @@
+<view class="page">
+    <block wx:if="{{list.length > 0}}">
+        <view
+            class="addr-card {{item.isDefault ? 'on' : ''}}"
+            wx:for="{{list}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onTapItem"
+        >
+            <view class="addr-main">
+                <view class="addr-top">
+                    <text class="addr-name">{{item.name}}</text>
+                    <text class="addr-phone">{{item.phone}}</text>
+                    <text class="addr-tag" wx:if="{{item.tag}}">{{item.tag}}</text>
+                    <text class="addr-default" wx:if="{{item.isDefault}}">默认</text>
+                </view>
+                <text class="addr-detail">{{item.detail}}</text>
+            </view>
+            <view class="addr-actions">
+                <text class="addr-act" data-id="{{item.id}}" catchtap="onSetDefault" wx:if="{{!item.isDefault}}">设为默认</text>
+                <text class="addr-act" data-id="{{item.id}}" catchtap="onDelete">删除</text>
+            </view>
+        </view>
+    </block>
+
+    <view wx:if="{{!loading && list.length === 0}}" class="empty">
+        <text class="empty-title">还没有收货地址</text>
+        <text class="empty-desc">添加一个，下单时就能直接选</text>
+    </view>
+
+    <view class="tip-line">支持保存多个地址，下单时点选即可切换。</view>
+
+    <view class="bottom-bar">
+        <button class="btn-primary" bindtap="onAdd">新增收货地址</button>
+    </view>
+</view>

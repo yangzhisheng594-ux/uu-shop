@@ -9,7 +9,10 @@
     "pages/checkout/checkout",
     "pages/pay/pay",
     "pages/order-detail/order-detail",
-    "pages/legal/legal"
+    "pages/legal/legal",
+    "pages/user/user",
+    "pages/address/address",
+    "pages/address-edit/address-edit"
   ],
   "window": {
     "navigationBarTitleText": "UU优选",

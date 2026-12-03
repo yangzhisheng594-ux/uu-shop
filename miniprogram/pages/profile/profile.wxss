@@ -120,3 +120,20 @@
     font-size: 22rpx;
     color: #9AA0A6;
 }
+
+.avatar-img {
+    width: 112rpx;
+    height: 112rpx;
+    border-radius: 56rpx;
+    display: block;
+}
+
+.user-meta {
+    flex: 1;
+}
+
+.addr-preview {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    color: #8A9098;
+}

@@ -4,6 +4,10 @@ Page({
     data: {
         store: shop.STORE,
         windows: [],
+        user: { nickname: '', avatar: '', phone: '' },
+        displayName: '未设置昵称',
+        addressCount: 0,
+        defaultAddress: '',
         counts: { unpaid: 0, purchasing: 0, delivering: 0, done: 0 },
     },
 
@@ -15,7 +19,18 @@ Page({
                 counts[key] += 1;
             }
         });
-        this.setData({ windows: shop.getWindows(), counts: counts });
+
+        const user = shop.getUser();
+        const list = shop.getAddresses();
+        const def = shop.getAddress();
+        this.setData({
+            windows: shop.getWindows(),
+            counts: counts,
+            user: user,
+            displayName: user.nickname || '未设置昵称',
+            addressCount: list.length,
+            defaultAddress: def && def.detail ? def.name + ' · ' + def.detail : '',
+        });
     },
 
     goOrders(event) {
@@ -29,5 +44,13 @@ Page({
 
     goLegal() {
         wx.navigateTo({ url: '/pages/legal/legal' });
+    },
+
+    goUser() {
+        wx.navigateTo({ url: '/pages/user/user' });
+    },
+
+    goAddress() {
+        wx.navigateTo({ url: '/pages/address/address' });
     },
 });

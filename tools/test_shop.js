@@ -442,6 +442,62 @@ test('订单列表超配额写入时裁剪到 100 条后重试', () => {
     eq(shop.getOrders().length, 100);
 });
 
+section('12.5 用户资料与地址簿');
+test('默认用户为空资料', () => {
+    const user = shop.getUser();
+    eq(user.nickname, '');
+    eq(user.avatar, '');
+    eq(user.phone, '');
+});
+test('保存用户资料并回读', () => {
+    shop.saveUser({ nickname: '小杨', avatar: '/tmp/a.png', phone: '13800138000' });
+    const user = shop.getUser();
+    eq(user.nickname, '小杨');
+    eq(user.phone, '13800138000');
+});
+test('新增首个地址自动设为默认', () => {
+    const a = shop.addAddress({ name: '张三', phone: '13800138001', detail: '3栋502', tag: '宿舍' });
+    ok(a.isDefault === true);
+    eq(shop.getAddresses().length, 1);
+    eq(shop.getAddress().detail, '3栋502');
+});
+test('第二个地址不抢占默认', () => {
+    const b = shop.addAddress({ name: '李四', phone: '13800138002', detail: '5栋201' });
+    eq(b.isDefault, false);
+    eq(shop.getAddress().name, '张三');
+});
+test('切换默认地址', () => {
+    const target = shop.getAddresses().find((a) => a.name === '李四');
+    shop.setDefaultAddress(target.id);
+    eq(shop.getAddress().name, '李四');
+});
+test('编辑地址', () => {
+    const target = shop.getAddresses().find((a) => a.name === '李四');
+    const updated = shop.updateAddress(target.id, { detail: '5栋203', tag: '教学楼' });
+    eq(updated.detail, '5栋203');
+    eq(shop.getAddress().detail, '5栋203');
+});
+test('删除默认地址后自动补位', () => {
+    const list = shop.getAddresses();
+    const defId = list.find((a) => a.isDefault).id;
+    shop.removeAddress(defId);
+    const rest = shop.getAddresses();
+    eq(rest.length, 1);
+    eq(rest[0].isDefault, true);
+});
+test('旧接口 saveAddress 同步进地址簿', () => {
+    shop.saveAddress({ name: '王五', phone: '13800138003', detail: '7栋101' });
+    const list = shop.getAddresses();
+    ok(list.some((a) => a.detail === '7栋101'));
+    eq(shop.getAddress().detail, '7栋101');
+});
+test('地址簿上限 20 条', () => {
+    for (let i = 0; i < 25; i++) {
+        shop.addAddress({ name: '压测' + i, phone: '13900000000', detail: '楼' + i });
+    }
+    ok(shop.getAddresses().length <= 20);
+});
+
 section('13. 业务文案');
 test('shop.js 不含咖啡相关文案', () => {
     const source = fs.readFileSync(SHOP_PATH, 'utf8');
