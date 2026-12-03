@@ -1,44 +1,32 @@
 /**
- * UU优选 统一后端 · 零依赖 Node http 服务
- * 启动：node server/index.js   默认端口 8787，可用 PORT 环境变量覆盖
- * 数据：server/data/db.json，所有写操作经角色鉴权与状态机校验
+ * UU优选 统一后端
+ * 启动：node server/index.js（PORT 覆盖端口，DEMO_AUTH=0 关闭演示登录）
+ *
+ * 结构：
+ *   lib/store.js   持久化：原子写 + 备份回滚
+ *   lib/auth.js    鉴权：opaque 会话 + 哈希存储 + 微信登录
+ *   lib/domain.js  领域：状态机与权限矩阵（单一事实来源）
+ *   lib/guard.js   基础设施：错误类型、限流、请求解析、日志
+ *   index.js       路由装配
  */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+const { createStore } = require('./lib/store');
+const { createAuth } = require('./lib/auth');
+const domain = require('./lib/domain');
+const guard = require('./lib/guard');
+
+const { ROLES, STATES, FLOW, STATUS_TEXT, canTransition, canViewOrder, toCents, toYuan } = domain;
+const { HttpError, badRequest, unauthorized, forbidden, notFound, conflict, readBody, send, accessLog } = guard;
+
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
+const PUBLIC_DIR = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) || 8787;
-
-const ROLES = {
-    CUSTOMER: 'customer',
-    BUYER: 'buyer',
-    RUNNER: 'runner',
-    OPERATOR: 'operator',
-    ADMIN: 'admin',
-};
-
-// 合法状态流转：unpaid→purchasing→ready→delivering→done，另有 cancelled
-const FLOW = {
-    unpaid: ['purchasing', 'cancelled'],
-    purchasing: ['ready', 'cancelled'],
-    ready: ['delivering', 'cancelled'],
-    delivering: ['done'],
-    done: [],
-    cancelled: [],
-};
-
-const STATUS_TEXT = {
-    unpaid: '待付款',
-    purchasing: '待代购',
-    ready: '待取货',
-    delivering: '配送中',
-    done: '已完成',
-    cancelled: '已取消',
-};
+const DEMO_AUTH = process.env.DEMO_AUTH !== '0';
 
 const WINDOWS = [
     { id: 'noon', label: '午间配送', time: '11:00 - 12:00', start: 660, end: 720 },
@@ -46,7 +34,7 @@ const WINDOWS = [
     { id: 'night', label: '夜间配送', time: '22:00 - 22:30', start: 1320, end: 1350 },
 ];
 
-const PRODUCTS = [
+const SEED_PRODUCTS = [
     { id: 'water', categoryId: 'drinks', name: '矿泉水', spec: '550ml / 瓶', price: 2, image: '' },
     { id: 'milk', categoryId: 'drinks', name: '纯牛奶', spec: '250ml / 盒', price: 6, image: '' },
     { id: 'tea', categoryId: 'drinks', name: '冰红茶', spec: '500ml / 瓶', price: 4, image: '' },
@@ -61,108 +49,57 @@ const PRODUCTS = [
     { id: 'pen', categoryId: 'daily', name: '中性笔', spec: '0.5mm 黑色', price: 3, image: '' },
 ];
 
+const SEED_USERS = [
+    { id: 'u_admin', name: '平台管理员', role: ROLES.ADMIN, phone: '13800000000', token: 'token-admin' },
+    { id: 'u_ops', name: '运营小周', role: ROLES.OPERATOR, phone: '13800000001', token: 'token-ops' },
+    { id: 'u_buyer', name: '代购员小陈', role: ROLES.BUYER, phone: '13800000002', token: 'token-buyer' },
+    { id: 'u_runner', name: '跑腿员小李', role: ROLES.RUNNER, phone: '13800000003', token: 'token-runner' },
+    { id: 'u_customer', name: '测试顾客', role: ROLES.CUSTOMER, phone: '13900000000', token: 'token-customer' },
+];
+
+const store = createStore({
+    dataDir: DATA_DIR,
+    seed: {
+        users: SEED_USERS,
+        products: SEED_PRODUCTS,
+        orders: [],
+        tasks: [],
+        logs: [],
+        sessions: [],
+        idempotency: [],
+    },
+});
+
+const authService = createAuth(store);
+const limiter = guard.createLimiter();
+const startedAt = Date.now();
+
+/* ---------------- 工具 ---------------- */
+
 function nowText() {
     const d = new Date();
     const p = (n) => (n < 10 ? '0' + n : '' + n);
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
 
-function defaultDb() {
+function publicUser(u) {
     return {
-        seq: 1,
-        users: [
-            { id: 'u_admin', name: '平台管理员', role: ROLES.ADMIN, phone: '13800000000', token: 'token-admin' },
-            { id: 'u_ops', name: '运营小周', role: ROLES.OPERATOR, phone: '13800000001', token: 'token-ops' },
-            { id: 'u_buyer', name: '代购员小陈', role: ROLES.BUYER, phone: '13800000002', token: 'token-buyer' },
-            { id: 'u_runner', name: '跑腿员小李', role: ROLES.RUNNER, phone: '13800000003', token: 'token-runner' },
-            { id: 'u_customer', name: '测试顾客', role: ROLES.CUSTOMER, phone: '13900000000', token: 'token-customer' },
-        ],
-        orders: [],
-        tasks: [],
-        logs: [],
+        id: u.id,
+        name: u.name,
+        role: u.role,
+        phone: u.phone ? String(u.phone).replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') : '',
     };
 }
 
-function loadDb() {
-    try {
-        if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-        if (!fs.existsSync(DB_FILE)) {
-            const db = defaultDb();
-            fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
-            return db;
-        }
-        const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-        if (!Array.isArray(db.users) || !Array.isArray(db.orders)) return defaultDb();
-        if (!Array.isArray(db.tasks)) db.tasks = [];
-        if (!Array.isArray(db.logs)) db.logs = [];
-        if (!db.seq) db.seq = 1;
-        return db;
-    } catch (error) {
-        return defaultDb();
-    }
-}
-
-let db = loadDb();
-
-function saveDb() {
-    try {
-        fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
-        return true;
-    } catch (error) {
-        return false;
-    }
-}
-
-function nextOrderId() {
-    const id = 'UU' + Date.now().toString().slice(-8) + String(db.seq).padStart(3, '0');
-    db.seq += 1;
-    return id;
-}
-
-function hash(text) {
-    return crypto.createHash('sha256').update(String(text)).digest('hex').slice(0, 12);
-}
-
-function addLog(action, detail, actor) {
-    db.logs.unshift({ id: hash(Date.now() + Math.random()), at: nowText(), action, detail, actor: actor || 'system' });
-    if (db.logs.length > 200) db.logs.length = 200;
-}
-
-function send(res, status, data) {
-    const body = JSON.stringify(data);
-    res.writeHead(status, {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Content-Length': Buffer.byteLength(body),
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+function addLog(db, action, detail, actor) {
+    db.logs.unshift({
+        id: crypto.randomBytes(6).toString('hex'),
+        at: nowText(),
+        action,
+        detail,
+        actor: actor || 'system',
     });
-    res.end(body);
-}
-
-function readBody(req) {
-    return new Promise((resolve, reject) => {
-        let raw = '';
-        req.on('data', (chunk) => {
-            raw += chunk;
-            if (raw.length > 1024 * 512) reject(new Error('请求体过大'));
-        });
-        req.on('end', () => {
-            if (!raw) return resolve({});
-            try { resolve(JSON.parse(raw)); } catch (error) { reject(new Error('JSON 格式错误')); }
-        });
-    });
-}
-
-function auth(req) {
-    const header = req.headers.authorization || '';
-    const token = header.replace(/^Bearer\s+/i, '').trim();
-    if (!token) return null;
-    return db.users.find((u) => u.token === token) || null;
-}
-
-function requireRole(user, roles) {
-    return !!user && roles.indexOf(user.role) >= 0;
+    if (db.logs.length > 500) db.logs.length = 500;
 }
 
 function deliveryOptions() {
@@ -176,251 +113,582 @@ function deliveryOptions() {
     const date = p(base.getMonth() + 1) + '-' + p(base.getDate());
     return list.map((w) => ({
         id: w.id, label: w.label, time: w.time, start: w.start, end: w.end,
-        date: date, dayLabel: useTomorrow ? '明天' : '今天',
+        date, dayLabel: useTomorrow ? '明天' : '今天',
         dateText: (useTomorrow ? '明天' : '今天') + ' ' + date,
     }));
 }
 
-function money(n) { return Math.round(Number(n) * 100) / 100; }
-
-function normalizeItems(items) {
+/** 服务端定价：客户端金额一律忽略，只有代购需求单允许自定义预估 */
+function normalizeItems(db, items) {
     if (!Array.isArray(items)) return [];
+    const index = new Map(db.products.map((p) => [p.id, p]));
     return items.map((it) => {
-        const product = PRODUCTS.find((p) => p.id === it.productId);
+        const isRequest = !!it.isRequest;
+        const product = index.get(it.productId);
+        if (!isRequest && !product) return null;
         const qty = Math.min(999, Math.max(1, Math.floor(Number(it.qty) || 1)));
-        const price = it.price !== undefined ? money(it.price) : (product ? product.price : 0);
+        const priceCents = isRequest ? Math.max(0, toCents(it.price)) : toCents(product.price);
         return {
             productId: it.productId || 'custom',
-            name: it.name || (product ? product.name : '商品'),
-            spec: it.spec || (product ? product.spec : ''),
+            name: String(it.name || (product ? product.name : '商品')).slice(0, 40),
+            spec: String(it.spec || (product ? product.spec : '')).slice(0, 40),
             image: it.image || (product ? product.image : ''),
-            price, qty, subtotal: money(price * qty),
-            isRequest: !!it.isRequest,
+            price: toYuan(priceCents),
+            qty,
+            subtotal: toYuan(priceCents * qty),
+            isRequest,
         };
-    }).filter((it) => it.qty > 0);
+    }).filter((it) => it && it.qty > 0);
 }
 
-function route(req, res, url) {
+function normalizeAddress(raw) {
+    const a = raw || {};
+    const name = String(a.name || '').trim().slice(0, 20);
+    const phone = String(a.phone || '').trim();
+    const detail = String(a.detail || '').trim().slice(0, 120);
+    if (!name) throw badRequest('请填写收货人');
+    if (!/^1[3-9]\d{9}$/.test(phone)) throw badRequest('手机号格式不正确');
+    if (detail.length < 2) throw badRequest('请填写详细送达地址');
+    return { name, phone, detail };
+}
+
+function normalizeSlot(raw) {
+    const s = raw || {};
+    const id = String(s.id || '');
+    const base = WINDOWS.find((w) => w.id === id);
+    if (!base) return deliveryOptions()[0];
+    return {
+        id: base.id, label: base.label, time: base.time, start: base.start, end: base.end,
+        date: String(s.date || '').slice(0, 10),
+        dayLabel: String(s.dayLabel || '').slice(0, 4),
+        dateText: String(s.dateText || '').slice(0, 24),
+    };
+}
+
+function findOrder(db, id) {
+    return db.orders.find((o) => o.id === id) || null;
+}
+
+/** 幂等：同一 Idempotency-Key 在 24h 内返回首次结果 */
+function withIdempotency(scope, key, handler) {
+    if (!key) return { replay: false, payload: handler() };
+    const full = scope + ':' + key;
+    const now = Date.now();
+    const hit = store.db.idempotency.find((r) => r.key === full && r.expiresAt > now);
+    if (hit) return { replay: true, payload: hit.payload };
+    const payload = handler();
+    store.mutate((db) => {
+        db.idempotency = db.idempotency.filter((r) => r.expiresAt > now && r.key !== full);
+        db.idempotency.unshift({ key: full, payload, expiresAt: now + 24 * 3600 * 1000 });
+        if (db.idempotency.length > 2000) db.idempotency.length = 2000;
+    });
+    return { replay: false, payload };
+}
+
+/* ---------------- 鉴权 ---------------- */
+
+function currentUser(req) {
+    const header = req.headers.authorization || '';
+    const token = header.replace(/^Bearer\s+/i, '').trim();
+    if (!token) return null;
+    const user = authService.resolve(token);
+    if (user) {
+        authService.touch(token);
+        return user;
+    }
+    // 演示态兼容：内置固定 token 仍可用，DEMO_AUTH=0 时彻底关闭
+    if (DEMO_AUTH) {
+        const legacy = store.db.users.find((u) => u.token === token);
+        if (legacy) return legacy;
+    }
+    return null;
+}
+
+function requireUser(user) {
+    if (!user) throw unauthorized();
+    return user;
+}
+
+function requireRole(user, roles) {
+    if (!user) throw unauthorized();
+    if (roles.indexOf(user.role) < 0) throw forbidden();
+    return user;
+}
+
+/* ---------------- 静态资源 ---------------- */
+
+const MIME = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon',
+    '.woff2': 'font/woff2',
+};
+
+function serveStatic(req, res, pathname) {
+    if (!fs.existsSync(PUBLIC_DIR)) return false;
+    let rel;
+    try {
+        rel = decodeURIComponent(pathname);
+    } catch (error) {
+        return false;
+    }
+    if (rel === '/' || rel === '') rel = '/admin/';
+    if (!path.extname(rel)) {
+        const asDir = path.join(PUBLIC_DIR, rel);
+        if (fs.existsSync(asDir) && fs.statSync(asDir).isDirectory()) rel += '/';
+    }
+    if (rel.slice(-1) === '/') rel += 'index.html';
+
+    const file = path.normalize(path.join(PUBLIC_DIR, rel));
+    if (file !== PUBLIC_DIR && file.indexOf(PUBLIC_DIR + path.sep) !== 0) return false;
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end('<meta charset="utf-8"><h3>页面不存在</h3><p>运营后台 <a href="/admin/">/admin/</a> · 跑腿端 <a href="/runner/">/runner/</a></p>');
+        return true;
+    }
+    const ext = path.extname(file).toLowerCase();
+    const type = MIME[ext] || 'application/octet-stream';
+    const stat = fs.statSync(file);
+    const etag = '"' + stat.size.toString(16) + '-' + Math.floor(stat.mtimeMs).toString(16) + '"';
+    if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { ETag: etag });
+        res.end();
+        return true;
+    }
+    res.writeHead(200, {
+        'Content-Type': type,
+        'Content-Length': stat.size,
+        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+        ETag: etag,
+        'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(fs.readFileSync(file));
+    return true;
+}
+
+/* ---------------- 路由 ---------------- */
+
+async function route(req, res, url, ctx) {
     const pathname = url.pathname;
     const method = req.method;
-    const user = auth(req);
+    const reply = (status, data) => send(res, status, data, { 'X-Request-Id': ctx.requestId });
 
-    if (method === 'OPTIONS') return send(res, 200, { ok: true });
+    if (method === 'OPTIONS') return reply(200, { ok: true });
 
-    // 公共元数据
-    if (method === 'GET' && pathname === '/api/meta') {
-        return send(res, 200, {
-            store: { name: 'UU优选', service: '超市代购 · 跑腿送达' },
-            windows: WINDOWS, options: deliveryOptions(), products: PRODUCTS,
-            statusText: STATUS_TEXT, flow: FLOW,
+    // 健康检查必须在静态资源之前，否则会被静态 404 拦截
+    if (method === 'GET' && pathname === '/healthz') {
+        return reply(200, {
+            ok: true,
+            uptime: Math.round((Date.now() - startedAt) / 1000),
+            dbWritable: store.canWrite(),
+            demoAuth: DEMO_AUTH,
+            wxLogin: authService.wechatConfigured(),
         });
     }
 
-    // 登录：演示态用固定 token，生产应接微信登录
+    if (pathname.indexOf('/api') !== 0 && method === 'GET' && serveStatic(req, res, pathname)) return;
+
+    const user = currentUser(req);
+    ctx.userId = user ? user.id : '';
+
+    /* --- 公共元数据 --- */
+    if (method === 'GET' && pathname === '/api/meta') {
+        return reply(200, {
+            store: { name: 'UU优选', service: '超市代购 · 跑腿送达' },
+            windows: WINDOWS,
+            options: deliveryOptions(),
+            products: store.db.products,
+            statusText: STATUS_TEXT,
+            flow: FLOW,
+            payMode: process.env.WX_PAY_MCHID ? 'wechat' : 'demo',
+        });
+    }
+
+    /* --- 鉴权 --- */
     if (method === 'POST' && pathname === '/api/auth/login') {
-        return readBody(req).then((body) => {
-            const found = db.users.find((u) => (u.phone && u.phone === body.phone) || u.role === body.role);
-            if (!found) return send(res, 401, { error: '账号不存在' });
-            return send(res, 200, { token: found.token, user: publicUser(found) });
-        }).catch((e) => send(res, 400, { error: e.message }));
+        if (!limiter.hit('login:' + ctx.ip, 20, 60 * 1000)) {
+            throw new HttpError(429, '登录过于频繁，请稍后再试', 'RATE_LIMITED');
+        }
+        if (!DEMO_AUTH) throw new HttpError(501, '演示登录已关闭，请使用微信登录', 'DEMO_LOGIN_DISABLED');
+        const body = await readBody(req);
+        const role = Object.keys(ROLES).map((k) => ROLES[k]).indexOf(body.role) >= 0 ? body.role : '';
+        const found = store.db.users.find((u) =>
+            (body.phone && u.phone === body.phone) || (role && u.role === role));
+        if (!found) throw unauthorized('账号不存在');
+        const token = authService.issue(found.id);
+        store.mutate((db) => addLog(db, '登录', found.name, found.name));
+        return reply(200, { token, user: publicUser(found) });
+    }
+
+    if (method === 'POST' && pathname === '/api/auth/wechat') {
+        if (!limiter.hit('wxlogin:' + ctx.ip, 30, 60 * 1000)) {
+            throw new HttpError(429, '请求过于频繁', 'RATE_LIMITED');
+        }
+        if (!authService.wechatConfigured()) {
+            throw new HttpError(501, '未配置微信登录（WX_APPID / WX_SECRET）', 'WECHAT_NOT_CONFIGURED');
+        }
+        const body = await readBody(req);
+        const code = String(body.code || '').trim();
+        if (!code) throw badRequest('缺少登录凭证');
+        const session = await authService.code2session(code);
+        if (!session.openid) throw unauthorized('微信登录失败');
+        const user = authService.upsertWechatUser(session);
+        const token = authService.issue(user.id);
+        return reply(200, { token, user: publicUser(user) });
+    }
+
+    if (method === 'POST' && pathname === '/api/auth/logout') {
+        const header = req.headers.authorization || '';
+        const token = header.replace(/^Bearer\s+/i, '').trim();
+        if (token) authService.revoke(token);
+        return reply(200, { ok: true });
     }
 
     if (method === 'GET' && pathname === '/api/auth/me') {
-        if (!user) return send(res, 401, { error: '未登录' });
-        return send(res, 200, { user: publicUser(user) });
+        requireUser(user);
+        return reply(200, { user: publicUser(user) });
     }
 
-    // C 端：创建订单（顾客）
+    /* --- 订单：创建 --- */
     if (method === 'POST' && pathname === '/api/orders') {
-        if (!requireRole(user, [ROLES.CUSTOMER, ROLES.OPERATOR, ROLES.ADMIN])) {
-            return send(res, 403, { error: '无权下单' });
+        requireRole(user, [ROLES.CUSTOMER, ROLES.OPERATOR, ROLES.ADMIN]);
+        if (!limiter.hit('order:' + user.id, 30, 60 * 1000)) {
+            throw new HttpError(429, '下单过于频繁', 'RATE_LIMITED');
         }
-        return readBody(req).then((body) => {
-            const items = normalizeItems(body.items);
-            if (!items.length) return send(res, 400, { error: '订单没有商品' });
-            const slot = body.slot || deliveryOptions()[0];
+        const body = await readBody(req);
+        const idemKey = String(req.headers['idempotency-key'] || body.clientRequestId || '').slice(0, 64);
+
+        const result = withIdempotency('order', idemKey, () => {
+            const items = normalizeItems(store.db, body.items);
+            if (!items.length) throw badRequest('订单没有商品');
+            const address = normalizeAddress(body.address);
+            const slot = normalizeSlot(body.slot);
             const clientId = typeof body.id === 'string' && /^UU[A-Za-z0-9]{6,32}$/.test(body.id) ? body.id : '';
+            const totalCents = items.reduce((s, it) => s + toCents(it.subtotal), 0);
+
             const order = {
-                id: clientId && !db.orders.some((o) => o.id === clientId) ? clientId : nextOrderId(),
-                createdAt: Date.now(), createdText: nowText(),
-                items, total: money(items.reduce((s, i) => s + i.subtotal, 0)),
-                count: items.reduce((s, i) => s + i.qty, 0),
-                address: body.address || {}, slot, remark: body.remark || '',
-                status: 'unpaid', kind: body.kind === 'request' ? 'request' : 'goods',
-                customerId: user.id, paidAt: null, purchasedAt: null,
-                deliveredAt: null, doneAt: null, runnerId: null, buyerId: null,
-                receipt: '', history: [{ status: 'unpaid', at: nowText(), by: user.id }],
+                id: clientId || 'UU' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(3).toString('hex').toUpperCase(),
+                createdAt: Date.now(),
+                createdText: nowText(),
+                items,
+                total: toYuan(totalCents),
+                count: items.reduce((s, it) => s + it.qty, 0),
+                address,
+                slot,
+                remark: String(body.remark || '').slice(0, 100),
+                status: 'unpaid',
+                paymentStatus: 'unpaid',
+                paymentMode: process.env.WX_PAY_MCHID ? 'wechat' : 'demo',
+                kind: body.kind === 'request' ? 'request' : 'goods',
+                customerId: user.id,
+                paidAt: null, purchasedAt: null, deliveredAt: null, doneAt: null, cancelledAt: null,
+                runnerId: null, buyerId: null, receipt: '',
+                history: [{ status: 'unpaid', at: nowText(), by: user.id, note: '' }],
             };
-            db.orders.unshift(order);
-            addLog('创建订单', order.id, user.name);
-            saveDb();
-            return send(res, 201, { order });
-        }).catch((e) => send(res, 400, { error: e.message }));
+
+            store.mutate((db) => {
+                if (findOrder(db, order.id)) {
+                    order.id = 'UU' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(3).toString('hex').toUpperCase();
+                }
+                db.orders.unshift(order);
+                addLog(db, '创建订单', order.id + ' ¥' + order.total, user.name);
+            });
+            return { order };
+        });
+
+        return reply(result.replay ? 200 : 201, Object.assign({ replayed: result.replay }, result.payload));
     }
 
-    // 订单列表：按角色过滤
+    /* --- 订单：列表 --- */
     if (method === 'GET' && pathname === '/api/orders') {
-        if (!user) return send(res, 401, { error: '未登录' });
-        let list = db.orders.slice();
+        requireUser(user);
+        if (!limiter.hit('list:' + user.id, 300, 60 * 1000)) {
+            throw new HttpError(429, '请求过于频繁', 'RATE_LIMITED');
+        }
+        let list = store.db.orders.slice();
         const status = url.searchParams.get('status');
         if (status && FLOW[status]) list = list.filter((o) => o.status === status);
         if (user.role === ROLES.CUSTOMER) list = list.filter((o) => o.customerId === user.id);
-        if (user.role === ROLES.BUYER) list = list.filter((o) => o.buyerId === user.id || o.status === 'purchasing');
-        if (user.role === ROLES.RUNNER) list = list.filter((o) => o.runnerId === user.id);
-        return send(res, 200, { orders: list, statusText: STATUS_TEXT });
-    }
-
-    // 订单详情
-    const orderMatch = pathname === '/api/orders/assign'
-        ? null
-        : pathname.match(/^\/api\/orders\/([A-Za-z0-9_-]+)$/);
-    if (method === 'GET' && orderMatch) {
-        if (!user) return send(res, 401, { error: '未登录' });
-        const order = db.orders.find((o) => o.id === orderMatch[1]);
-        if (!order) return send(res, 404, { error: '订单不存在' });
-        if (user.role === ROLES.CUSTOMER && order.customerId !== user.id) {
-            return send(res, 403, { error: '无权查看' });
+        // 代购员只看自己名下 + 未被领取的待代购单，避免拿到全部顾客的地址与电话
+        if (user.role === ROLES.BUYER) {
+            list = list.filter((o) => o.buyerId === user.id || (!o.buyerId && o.status === 'purchasing'));
         }
-        return send(res, 200, { order });
+        if (user.role === ROLES.RUNNER) list = list.filter((o) => o.runnerId === user.id);
+
+        const total = list.length;
+        const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+        const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+        const page = list.slice(offset, offset + limit);
+        return reply(200, {
+            orders: page,
+            total,
+            limit,
+            offset,
+            hasMore: offset + page.length < total,
+            statusText: STATUS_TEXT,
+        });
     }
 
-    // 订单状态流转：统一入口
-    if (method === 'POST' && orderMatch) {
-        if (!user) return send(res, 401, { error: '未登录' });
-        return readBody(req).then((body) => {
-            const order = db.orders.find((o) => o.id === orderMatch[1]);
-            if (!order) return send(res, 404, { error: '订单不存在' });
-            const to = body.status;
-            if (!FLOW[order.status] || FLOW[order.status].indexOf(to) < 0) {
-                return send(res, 409, { error: '非法状态流转：' + order.status + ' → ' + to });
+    /* --- 订单：详情 / 流转 --- */
+    if (pathname !== '/api/orders/assign') {
+        const orderMatch = pathname.match(/^\/api\/orders\/([A-Za-z0-9_-]+)$/);
+        if (orderMatch) {
+            const orderId = orderMatch[1];
+
+            if (method === 'GET') {
+                requireUser(user);
+                const order = findOrder(store.db, orderId);
+                if (!order) throw notFound('订单不存在');
+                if (!canViewOrder(user, order)) throw forbidden('无权查看');
+                return reply(200, { order });
             }
-            const allowed = canTransition(user, order, to);
-            if (!allowed) return send(res, 403, { error: '当前角色无权执行该操作' });
 
-            order.status = to;
-            order.history.push({ status: to, at: nowText(), by: user.id, note: body.note || '' });
-            if (to === 'purchasing') order.paidAt = Date.now();
-            if (to === 'ready') { order.purchasedAt = Date.now(); order.receipt = body.receipt || order.receipt; }
-            if (to === 'delivering') order.deliveredAt = Date.now();
-            if (to === 'done') order.doneAt = Date.now();
-            if (to === 'cancelled') order.cancelledAt = Date.now();
-            addLog('状态流转', order.id + ' → ' + STATUS_TEXT[to], user.name);
-            saveDb();
-            return send(res, 200, { order });
-        }).catch((e) => send(res, 400, { error: e.message }));
+            if (method === 'POST') {
+                requireUser(user);
+                const body = await readBody(req);
+                const to = String(body.status || '');
+
+                const updated = store.mutate((db) => {
+                    const order = findOrder(db, orderId);
+                    if (!order) throw notFound('订单不存在');
+                    const current = STATES[order.status];
+                    if (!current || !current.next[to]) {
+                        throw conflict('非法状态流转：' + order.status + ' → ' + to);
+                    }
+                    if (!canTransition(user, order, to)) throw forbidden('当前角色无权执行该操作');
+
+                    order.status = to;
+                    order.history.push({
+                        status: to,
+                        at: nowText(),
+                        by: user.id,
+                        note: String(body.note || '').slice(0, 60),
+                    });
+                    if (to === 'purchasing') {
+                        order.paidAt = Date.now();
+                        order.paymentStatus = order.paymentMode === 'wechat' ? 'paid' : 'demo-paid';
+                    }
+                    if (to === 'ready') {
+                        order.purchasedAt = Date.now();
+                        if (body.receipt) order.receipt = String(body.receipt).slice(0, 200);
+                    }
+                    if (to === 'delivering') order.deliveredAt = Date.now();
+                    if (to === 'done') order.doneAt = Date.now();
+                    if (to === 'cancelled') {
+                        order.cancelledAt = Date.now();
+                        if (order.paymentStatus !== 'unpaid') order.paymentStatus = 'refunding';
+                    }
+                    addLog(db, '状态流转', order.id + ' → ' + STATUS_TEXT[to], user.name);
+                    return order;
+                });
+                return reply(200, { order: updated });
+            }
+        }
     }
 
-    // 派单：后台把订单指派给代购员或跑腿员
+    /* --- 派单 --- */
     if (method === 'POST' && pathname === '/api/orders/assign') {
-        if (!requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN])) return send(res, 403, { error: '无权派单' });
-        return readBody(req).then((body) => {
-            const order = db.orders.find((o) => o.id === body.orderId);
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        const body = await readBody(req);
+        const orderId = String(body.orderId || '');
+        const type = body.type;
+        if (type !== 'buyer' && type !== 'runner') throw badRequest('派单类型错误');
+
+        const updated = store.mutate((db) => {
+            const order = findOrder(db, orderId);
             const target = db.users.find((u) => u.id === body.userId);
-            if (!order || !target) return send(res, 404, { error: '订单或人员不存在' });
-            if (body.type === 'buyer') order.buyerId = target.id;
-            else if (body.type === 'runner') order.runnerId = target.id;
-            else return send(res, 400, { error: '派单类型错误' });
-            addLog('派单', order.id + ' → ' + target.name, user.name);
-            saveDb();
-            return send(res, 200, { order });
-        }).catch((e) => send(res, 400, { error: e.message }));
+            if (!order || !target) throw notFound('订单或人员不存在');
+            const expectRole = type === 'buyer' ? ROLES.BUYER : ROLES.RUNNER;
+            if (target.role !== expectRole) throw badRequest('人员角色不匹配');
+            if (order.status === 'done' || order.status === 'cancelled') throw conflict('订单已结束，不能派单');
+            if (type === 'buyer') order.buyerId = target.id;
+            else order.runnerId = target.id;
+            addLog(db, '派单', order.id + ' → ' + target.name, user.name);
+            return order;
+        });
+        return reply(200, { order: updated });
     }
 
-    // 跑腿员可接任务池：已付款且未分配跑腿员
+    /* --- 跑腿任务池 --- */
     if (method === 'GET' && pathname === '/api/tasks/available') {
-        if (!requireRole(user, [ROLES.RUNNER])) return send(res, 403, { error: '仅跑腿员可查看' });
-        const list = db.orders.filter((o) => ['purchasing', 'ready'].indexOf(o.status) >= 0 && !o.runnerId);
-        return send(res, 200, { orders: list });
+        requireRole(user, [ROLES.RUNNER]);
+        const list = store.db.orders.filter((o) =>
+            ['purchasing', 'ready'].indexOf(o.status) >= 0 && !o.runnerId);
+        return reply(200, { orders: list });
     }
 
     if (method === 'POST' && pathname === '/api/tasks/claim') {
-        if (!requireRole(user, [ROLES.RUNNER])) return send(res, 403, { error: '仅跑腿员可接单' });
-        return readBody(req).then((body) => {
-            const order = db.orders.find((o) => o.id === body.orderId);
-            if (!order) return send(res, 404, { error: '订单不存在' });
-            if (order.runnerId && order.runnerId !== user.id) return send(res, 409, { error: '任务已被接走' });
-            if (['purchasing', 'ready'].indexOf(order.status) < 0) return send(res, 409, { error: '任务不可接' });
+        requireRole(user, [ROLES.RUNNER]);
+        if (!limiter.hit('claim:' + user.id, 60, 60 * 1000)) {
+            throw new HttpError(429, '操作过于频繁', 'RATE_LIMITED');
+        }
+        const body = await readBody(req);
+        const orderId = String(body.orderId || '');
+        const updated = store.mutate((db) => {
+            const order = findOrder(db, orderId);
+            if (!order) throw notFound('订单不存在');
+            if (order.runnerId && order.runnerId !== user.id) throw conflict('任务已被接走');
+            if (['purchasing', 'ready'].indexOf(order.status) < 0) throw conflict('任务不可接');
             order.runnerId = user.id;
-            addLog('跑腿接单', order.id, user.name);
-            saveDb();
-            return send(res, 200, { order });
-        }).catch((e) => send(res, 400, { error: e.message }));
+            addLog(db, '跑腿接单', order.id, user.name);
+            return order;
+        });
+        return reply(200, { order: updated });
     }
 
-    // 运营看板
+    /* --- 运营看板 --- */
     if (method === 'GET' && pathname === '/api/admin/overview') {
-        if (!requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN])) return send(res, 403, { error: '无权访问' });
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        const db = store.db;
         const counts = {};
-        Object.keys(FLOW).forEach((s) => { counts[s] = db.orders.filter((o) => o.status === s).length; });
-        const revenue = db.orders.filter((o) => o.status !== 'unpaid' && o.status !== 'cancelled')
-            .reduce((s, o) => s + o.total, 0);
-        return send(res, 200, {
-            counts, revenue: money(revenue), totalOrders: db.orders.length,
+        Object.keys(STATES).forEach((s) => { counts[s] = db.orders.filter((o) => o.status === s).length; });
+        const revenueCents = db.orders
+            .filter((o) => o.status !== 'unpaid' && o.status !== 'cancelled')
+            .reduce((s, o) => s + toCents(o.total), 0);
+        return reply(200, {
+            counts,
+            revenue: toYuan(revenueCents),
+            totalOrders: db.orders.length,
             runners: db.users.filter((u) => u.role === ROLES.RUNNER).map(publicUser),
             buyers: db.users.filter((u) => u.role === ROLES.BUYER).map(publicUser),
-            logs: db.logs.slice(0, 20), windows: WINDOWS,
+            logs: db.logs.slice(0, 20),
+            windows: WINDOWS,
+            payMode: process.env.WX_PAY_MCHID ? 'wechat' : 'demo',
         });
     }
 
-    // 人员列表
     if (method === 'GET' && pathname === '/api/admin/users') {
-        if (!requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN])) return send(res, 403, { error: '无权访问' });
-        return send(res, 200, { users: db.users.map(publicUser) });
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        return reply(200, { users: store.db.users.map(publicUser) });
     }
 
-    // 商品维护（运营/admin）
+    /* --- 商品维护 --- */
     if (pathname === '/api/admin/products' && method === 'POST') {
-        if (!requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN])) return send(res, 403, { error: '无权维护商品' });
-        return readBody(req).then((body) => {
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN]);
+        const body = await readBody(req);
+        const name = String(body.name || '').trim().slice(0, 30);
+        const priceCents = toCents(body.price);
+        if (!name) throw badRequest('商品名称不能为空');
+        if (!isFinite(Number(body.price)) || priceCents < 0) throw badRequest('价格不合法');
+
+        const product = store.mutate((db) => {
             const item = {
-                id: body.id || 'p' + Date.now(),
-                categoryId: body.categoryId || 'daily',
-                name: String(body.name || '').slice(0, 30),
+                id: body.id ? String(body.id).slice(0, 32) : 'p' + Date.now().toString(36),
+                categoryId: String(body.categoryId || 'daily').slice(0, 20),
+                name,
                 spec: String(body.spec || '').slice(0, 40),
-                price: money(body.price), image: body.image || '',
+                price: toYuan(priceCents),
+                image: String(body.image || '').slice(0, 300),
             };
-            if (!item.name || !Number.isFinite(item.price) || item.price < 0) return send(res, 400, { error: '商品信息不完整' });
-            const idx = PRODUCTS.findIndex((p) => p.id === item.id);
-            if (idx >= 0) PRODUCTS[idx] = item; else PRODUCTS.push(item);
-            addLog('维护商品', item.name, user.name);
-            saveDb();
-            return send(res, 200, { product: item });
-        }).catch((e) => send(res, 400, { error: e.message }));
+            const idx = db.products.findIndex((p) => p.id === item.id);
+            if (idx >= 0) db.products[idx] = item; else db.products.push(item);
+            addLog(db, '维护商品', item.name + ' ¥' + item.price, user.name);
+            return item;
+        });
+        return reply(200, { product });
     }
 
-    return send(res, 404, { error: '接口不存在' });
+    /* --- 支付：统一下单与回调（未配置商户号时明确未启用） --- */
+    if (method === 'POST' && pathname === '/api/pay/prepay') {
+        requireUser(user);
+        const body = await readBody(req);
+        const order = findOrder(store.db, String(body.orderId || ''));
+        if (!order) throw notFound('订单不存在');
+        if (order.customerId !== user.id) throw forbidden('无权支付该订单');
+        if (order.status !== 'unpaid') throw conflict('订单状态不允许支付');
+        throw new HttpError(501, '未配置微信支付商户号，当前为演示支付', 'PAY_NOT_CONFIGURED');
+    }
+
+    if (method === 'POST' && pathname === '/api/pay/notify') {
+        throw new HttpError(501, '微信支付回调尚未接入', 'PAY_NOT_CONFIGURED');
+    }
+
+    throw notFound('接口不存在');
 }
 
-function publicUser(u) {
-    return { id: u.id, name: u.name, role: u.role, phone: u.phone };
-}
-
-function canTransition(user, order, to) {
-    if (user.role === ROLES.ADMIN || user.role === ROLES.OPERATOR) return true;
-    if (user.role === ROLES.CUSTOMER) {
-        return order.customerId === user.id && (to === 'purchasing' || to === 'cancelled');
-    }
-    if (user.role === ROLES.BUYER) {
-        return order.buyerId === user.id && to === 'ready';
-    }
-    if (user.role === ROLES.RUNNER) {
-        return order.runnerId === user.id && (to === 'delivering' || to === 'done');
-    }
-    return false;
-}
+/* ---------------- 服务入口 ---------------- */
 
 const server = http.createServer((req, res) => {
-    try {
-        const url = new URL(req.url, 'http://localhost');
-        Promise.resolve(route(req, res, url)).catch((error) => {
-            send(res, 500, { error: error.message || '服务异常' });
+    const started = Date.now();
+    const requestId = req.headers['x-request-id'] || crypto.randomUUID();
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+        || req.socket.remoteAddress || '';
+    const ctx = { requestId, ip, userId: '' };
+
+    let url = null;
+    try { url = new URL(req.url, 'http://localhost'); } catch (error) { url = null; }
+
+    res.setHeader('X-Request-Id', requestId);
+
+    const finish = (status) => {
+        accessLog({
+            t: new Date().toISOString(),
+            id: requestId,
+            m: req.method,
+            p: url ? url.pathname : req.url,
+            s: status,
+            ms: Date.now() - started,
+            uid: ctx.userId || '',
+            ip: ip.slice(0, 40),
         });
-    } catch (error) {
-        send(res, 400, { error: '请求格式错误' });
+    };
+
+    if (!url) {
+        send(res, 400, { error: '请求格式错误', requestId }, { 'X-Request-Id': requestId });
+        return finish(400);
     }
+
+    Promise.resolve(route(req, res, url, ctx))
+        .then(() => finish(res.statusCode || 200))
+        .catch((error) => {
+            const status = error instanceof HttpError ? error.status : 500;
+            if (status >= 500) console.error('[error]', requestId, error && error.stack);
+            if (!res.headersSent) {
+                send(res, status, {
+                    error: status >= 500 ? '服务异常，请稍后重试' : error.message,
+                    code: error.code || 'ERROR',
+                    requestId,
+                }, { 'X-Request-Id': requestId });
+            }
+            finish(status);
+        });
 });
 
+server.requestTimeout = 30 * 1000;
+server.headersTimeout = 15 * 1000;
+
 server.listen(PORT, '0.0.0.0', () => {
-    console.log('UU优选后端启动：http://localhost:' + PORT);
-    console.log('演示 token：token-admin / token-ops / token-buyer / token-runner / token-customer');
+    console.log('[boot] UU优选后端 :' + PORT + ' demoAuth=' + DEMO_AUTH + ' wxLogin=' + authService.wechatConfigured());
+    // 启动自检：把"上线会出事"的配置问题在启动时喊出来，而不是等出事
+    const warnings = [];
+    if (process.env.NODE_ENV === 'production' && DEMO_AUTH) {
+        warnings.push('生产环境仍开启演示登录，任何角色都能换 token —— 请设置 DEMO_AUTH=0');
+    }
+    if (!process.env.WX_APPID || !process.env.WX_SECRET) {
+        warnings.push('未配置 WX_APPID / WX_SECRET，微信登录不可用（/api/auth/wechat 返回 501）');
+    }
+    if (!process.env.WX_PAY_MCHID) {
+        warnings.push('未配置微信支付商户号，收银台为演示支付，不会真实扣款');
+    }
+    if (!store.canWrite()) {
+        warnings.push('数据目录不可写，订单将无法落盘');
+    }
+    warnings.forEach((w) => console.warn('[warn] ' + w));
 });
+
+function shutdown(signal) {
+    console.log('[shutdown] 收到 ' + signal + '，停止接收新请求');
+    server.close(() => {
+        console.log('[shutdown] 已退出');
+        process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 8000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

@@ -13,10 +13,10 @@ const BASE = 'http://127.0.0.1:' + PORT;
 const DB_FILE = path.join(__dirname, 'data', 'db.json');
 const BACKUP = DB_FILE + '.test-backup';
 
-function request(method, urlPath, token, body) {
+function request(method, urlPath, token, body, extraHeaders) {
     return new Promise((resolve, reject) => {
         const data = body ? JSON.stringify(body) : '';
-        const headers = { 'Content-Type': 'application/json' };
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, extraHeaders || {});
         if (token) headers.Authorization = 'Bearer ' + token;
         if (data) headers['Content-Length'] = Buffer.byteLength(data);
         const req = http.request(BASE + urlPath, { method, headers }, (res) => {
@@ -119,6 +119,54 @@ async function main() {
         check('看板含跑腿员列表', () => assert.ok(overview.data.runners.length >= 1));
         const opsDenied = await request('GET', '/api/admin/overview', 'token-runner');
         check('跑腿员访问看板被拒', () => assert.equal(opsDenied.status, 403));
+
+        console.log('\n7. 安全与边界');
+        // 客户端篡改价格：应被服务端商品表定价覆盖
+        const tampered = await request('POST', '/api/orders', 'token-customer', {
+            items: [{ productId: 'milk', price: 0.01, qty: 1 }],
+            address: { name: '价格测试', phone: '13800138000', detail: '1栋101' },
+        });
+        check('客户端改价无效', () => assert.equal(tampered.data.order.total, 6));
+        check('改价单来源仍为服务端商品名', () => assert.equal(tampered.data.order.items[0].name, '纯牛奶'));
+        // 未知商品不允许兜底成 0 元单
+        const unknown = await request('POST', '/api/orders', 'token-customer', {
+            items: [{ productId: 'not-exist', price: 0.01, qty: 1 }],
+        });
+        check('未知商品被拒绝', () => assert.equal(unknown.status, 400));
+        // 分页
+        const paged = await request('GET', '/api/orders?limit=1', 'token-customer');
+        check('分页 limit 生效', () => assert.equal(paged.data.orders.length, 1));
+        check('分页返回总数与是否还有', () => {
+            assert.equal(paged.data.total, 2);
+            assert.equal(paged.data.hasMore, true);
+            assert.equal(paged.data.limit, 1);
+        });
+        // 需求单允许自定义预估金额，且不参与商品表校验
+        const requestOrder = await request('POST', '/api/orders', 'token-customer', {
+            kind: 'request',
+            items: [{ productId: 'custom', name: '东方树叶', price: 5, qty: 2, isRequest: true }],
+            address: { name: '需求测试', phone: '13800138001', detail: '2栋202' },
+        });
+        check('代购需求单保留自定义金额', () => assert.equal(requestOrder.data.order.total, 10));
+        // 未知接口返回 JSON 404，而不是挂起或 500
+        const notFound = await request('GET', '/api/not-exist', 'token-admin');
+        check('未知接口返回 404', () => assert.equal(notFound.status, 404));
+
+        console.log('\n8. 幂等与健康检查');
+        const idemKey = 'idem-' + Date.now();
+        const idemBody = {
+            items: [{ productId: 'water', qty: 1 }],
+            address: { name: '幂等测试', phone: '13800138002', detail: '4栋404' },
+        };
+        const first = await request('POST', '/api/orders', 'token-customer', idemBody, { 'Idempotency-Key': idemKey });
+        const second = await request('POST', '/api/orders', 'token-customer', idemBody, { 'Idempotency-Key': idemKey });
+        check('首次幂等下单返回 201', () => assert.equal(first.status, 201));
+        check('重复幂等下单返回同一订单', () => assert.equal(second.data.order.id, first.data.order.id));
+        check('重复请求被标记为重放', () => assert.equal(second.data.replayed, true));
+
+        const health = await request('GET', '/healthz', null);
+        check('健康检查可用', () => assert.equal(health.status, 200));
+        check('健康检查报告数据可写', () => assert.equal(health.data.dbWritable, true));
 
         console.log('\n通过 ' + passed + ' 项断言');
     } finally {

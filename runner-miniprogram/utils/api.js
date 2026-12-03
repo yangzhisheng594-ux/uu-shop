@@ -205,7 +205,7 @@ function claim(orderId) {
 }
 
 function myOrders() {
-  return request({ url: '/api/orders' }).then(function (res) {
+  return request({ url: '/api/orders?limit=50' }).then(function (res) {
     return res && Array.isArray(res.orders) ? res.orders : [];
   });
 }

@@ -1,65 +1,188 @@
 /**
- * C 端 → 统一后端 的轻量同步桥
- * 设计原则：
- * 1. 不改动页面调用方式，shop.js 的同步 API 保持不变；
- * 2. 后端不可用（未启动 / 真机 localhost / 无 wx.request）时静默降级，本地流程不受影响；
- * 3. 只在下单与支付时推送，后续流转由运营端和跑腿端在后端完成。
+ * C 端 → 统一后端 同步桥（本地优先 + 失败重试队列）
  *
- * 真机联调时把 BASE 改成电脑局域网 IP，例如 http://192.168.1.10:8787
+ * 设计：
+ * 1. 页面调用方式不变，shop.js 的同步 API 保持原样；
+ * 2. 每次同步带 clientRequestId，服务端按幂等键去重，重放不会产生重复订单；
+ * 3. 网络失败不丢数据：进本地队列，按指数退避重试，下次启动继续；
+ * 4. 后端不可用（未启动 / 域名未配置）时静默降级，本地流程不受影响。
+ *
+ * 正式环境把 BASE 换成备案域名下的 HTTPS 地址。
  */
 const BASE = 'http://localhost:8787';
 const TOKEN = 'token-customer';
+const QUEUE_KEY = 'uu_sync_queue_v1';
+const MAX_ATTEMPTS = 6;
 
 function available() {
     return typeof wx !== 'undefined' && typeof wx.request === 'function';
 }
 
+function send(method, path, body, headers) {
+    return new Promise((resolve) => {
+        if (!available()) return resolve({ ok: false, data: null });
+        try {
+            wx.request({
+                url: BASE + path,
+                method: method,
+                header: Object.assign({
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + TOKEN,
+                }, headers || {}),
+                data: body || {},
+                timeout: 5000,
+                success(res) {
+                    resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, data: res.data });
+                },
+                fail() {
+                    resolve({ ok: false, status: 0, data: null });
+                },
+            });
+        } catch (error) {
+            resolve({ ok: false, status: 0, data: null });
+        }
+    });
+}
+
 function request(method, path, body, callback) {
-    if (!available()) return;
+    send(method, path, body).then((res) => {
+        if (callback) callback(res.ok, res.data);
+    });
+}
+
+function readQueue() {
     try {
-        wx.request({
-            url: BASE + path,
-            method: method,
-            header: {
-                'Content-Type': 'application/json',
-                Authorization: 'Bearer ' + TOKEN,
-            },
-            data: body || {},
-            timeout: 3000,
-            success(res) {
-                if (callback) callback(res.statusCode >= 200 && res.statusCode < 300, res.data);
-            },
-            fail() {
-                if (callback) callback(false, null);
-            },
-        });
+        const raw = wx.getStorageSync(QUEUE_KEY);
+        return Array.isArray(raw) ? raw : [];
     } catch (error) {
-        // 同步失败不影响本地流程
+        return [];
     }
 }
 
-/** 把本地订单推到后端。用同一个 id，避免两端订单对不上 */
+function writeQueue(list) {
+    try {
+        wx.setStorageSync(QUEUE_KEY, list.slice(0, 50));
+    } catch (error) {
+        // 存储不可用时不阻断业务流程
+    }
+}
+
+function enqueue(job) {
+    const list = readQueue();
+    if (list.some((j) => j.key === job.key)) return;
+    list.push(job);
+    writeQueue(list);
+}
+
+function dequeue(key) {
+    writeQueue(readQueue().filter((j) => j.key !== key));
+}
+
+function jobFromOrder(order, action) {
+    if (action === 'create') {
+        return {
+            key: 'create:' + order.id,
+            kind: 'create',
+            orderId: order.id,
+            payload: {
+                id: order.id,
+                items: order.items,
+                address: order.address,
+                slot: order.slot,
+                remark: order.remark,
+                kind: order.kind,
+                clientRequestId: order.id,
+            },
+            attempts: 0,
+            nextAt: 0,
+        };
+    }
+    return {
+        key: 'pay:' + order.id,
+        kind: 'pay',
+        orderId: order.id,
+        payload: { status: 'purchasing', note: 'C端支付' },
+        attempts: 0,
+        nextAt: 0,
+    };
+}
+
+function execJob(job) {
+    if (job.kind === 'create') {
+        return send('POST', '/api/orders', job.payload, { 'Idempotency-Key': job.orderId });
+    }
+    return send('POST', '/api/orders/' + encodeURIComponent(job.orderId), job.payload);
+}
+
+function retryLater(job) {
+    const attempts = (job.attempts || 0) + 1;
+    // 业务错误（4xx 且非 429）不重试，避免死循环
+    if (job.lastStatus >= 400 && job.lastStatus < 500 && job.lastStatus !== 429) return false;
+    if (attempts >= MAX_ATTEMPTS) return false;
+    job.attempts = attempts;
+    job.nextAt = Date.now() + Math.min(300000, 2000 * Math.pow(2, attempts - 1));
+    return true;
+}
+
+/** 把本地订单推到后端；失败入队，稍后自动重试 */
 function pushOrder(order, action) {
     if (!order || !order.id) return;
-    if (action === 'create') {
-        request('POST', '/api/orders', {
-            id: order.id,
-            items: order.items,
-            address: order.address,
-            slot: order.slot,
-            remark: order.remark,
-            kind: order.kind,
-        });
-        return;
-    }
-    if (action === 'pay') {
-        request('POST', '/api/orders/' + order.id, { status: 'purchasing', note: 'C端支付' });
-    }
+    const job = jobFromOrder(order, action);
+    execJob(job).then((res) => {
+        if (res.ok) return;
+        job.lastStatus = res.status;
+        if (retryLater(job)) enqueue(job);
+    });
 }
 
-/** 从后端拉取属于当前演示顾客的订单，覆盖本地同 id 订单的状态 */
+/** 重放队列，返回成功条数 */
+function flush(callback) {
+    if (!available()) {
+        if (callback) callback(0);
+        return;
+    }
+    const queue = readQueue().filter((j) => (j.nextAt || 0) <= Date.now());
+    if (!queue.length) {
+        if (callback) callback(0);
+        return;
+    }
+    let done = 0;
+    let index = 0;
+
+    function next() {
+        if (index >= queue.length) {
+            if (callback) callback(done);
+            return;
+        }
+        const job = queue[index++];
+        execJob(job).then((res) => {
+            if (res.ok) {
+                done += 1;
+                dequeue(job.key);
+            } else {
+                job.lastStatus = res.status;
+                if (retryLater(job)) {
+                    const list = readQueue();
+                    const idx = list.findIndex((j) => j.key === job.key);
+                    if (idx >= 0) {
+                        list[idx] = job;
+                        writeQueue(list);
+                    }
+                } else {
+                    // 服务端明确拒绝（如订单已存在且状态不符），出队避免堆积
+                    dequeue(job.key);
+                }
+            }
+            next();
+        });
+    }
+
+    next();
+}
+
+/** 从后端拉取当前顾客的订单，覆盖本地同 id 订单的状态 */
 function pullOrders(callback) {
-    request('GET', '/api/orders', null, (ok, data) => {
+    request('GET', '/api/orders?limit=50', null, (ok, data) => {
         if (!ok || !data || !Array.isArray(data.orders)) {
             if (callback) callback(false);
             return;
@@ -86,4 +209,4 @@ function pullOrders(callback) {
     });
 }
 
-module.exports = { pushOrder, pullOrders, request, BASE };
+module.exports = { pushOrder, pullOrders, flush, request, BASE, QUEUE_KEY };

@@ -1,0 +1,20 @@
+{
+  "description": "UU优选 跑腿端小程序",
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": false,
+    "packNpmManually": false,
+    "packNpmRelationList": []
+  },
+  "compileType": "miniprogram",
+  "appid": "",
+  "projectname": "uu-runner",
+  "miniprogramRoot": "./"
+}

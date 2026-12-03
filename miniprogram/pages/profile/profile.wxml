@@ -71,6 +71,13 @@
             </view>
         </view>
 
+        <view class="card block">
+            <view class="row-between" bindtap="goLegal">
+                <text class="title-sm">隐私政策与用户协议</text>
+                <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />
+            </view>
+        </view>
+
         <view class="foot">UU优选 · 超市代购配送</view>
     </view>
 </view>

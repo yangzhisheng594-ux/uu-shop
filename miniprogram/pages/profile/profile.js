@@ -26,4 +26,8 @@ Page({
     goRequest() {
         wx.navigateTo({ url: '/pages/request/request' });
     },
+
+    goLegal() {
+        wx.navigateTo({ url: '/pages/legal/legal' });
+    },
 });

@@ -6,7 +6,10 @@
   'use strict';
 
   var TOKEN_KEY = 'uu-admin-token';
-  var BASE = 'http://localhost:8787';
+  // 与后端同源部署时留空；本地静态服务（8890 等）自动指向本机 8787
+  var BASE = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+    ? (location.port === '8787' ? '' : 'http://localhost:8787')
+    : '';
 
   var STATUS_TEXT = {
     unpaid: '待付款',
@@ -54,6 +57,13 @@
     return escapeHtml(text || '—');
   }
 
+  // 分享链接部署时，接口请求需携带同一个 sharecode
+  function shareSuffix(path) {
+    var m = /[?&]sharecode=([^&]+)/.exec(location.search);
+    if (!m) return '';
+    return (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + m[1];
+  }
+
   function request(path, options) {
     options = options || {};
     var method = options.method || 'GET';
@@ -66,7 +76,7 @@
       body = JSON.stringify(options.body);
     }
 
-    return fetch(BASE + path, { method: method, headers: headers, body: body })
+    return fetch(BASE + path + shareSuffix(path), { method: method, headers: headers, body: body })
       .then(function (res) {
         return res.text().then(function (text) {
           var data = null;
@@ -134,7 +144,7 @@
       return request('/api/admin/users');
     },
     orders: function (status) {
-      return request('/api/orders' + (status ? '?status=' + encodeURIComponent(status) : ''));
+      return request('/api/orders?limit=100' + (status ? '&status=' + encodeURIComponent(status) : ''));
     },
     order: function (id) {
       return request('/api/orders/' + encodeURIComponent(id));

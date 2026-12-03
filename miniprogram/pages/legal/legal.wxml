@@ -1,0 +1,30 @@
+<view class="page">
+    <view class="tabs">
+        <view class="tab {{tab === 'privacy' ? 'on' : ''}}" data-tab="privacy" bindtap="switchTab">隐私政策</view>
+        <view class="tab {{tab === 'terms' ? 'on' : ''}}" data-tab="terms" bindtap="switchTab">用户协议</view>
+    </view>
+
+    <block wx:if="{{tab === 'privacy'}}">
+        <view class="doc">
+            <text class="doc-title">{{privacy.title}}</text>
+            <text class="doc-meta">{{store.name}} · 更新于 {{privacy.updated}}</text>
+            <view class="doc-section" wx:for="{{privacy.sections}}" wx:key="head">
+                <text class="doc-head">{{index + 1}}. {{item.head}}</text>
+                <text class="doc-body">{{item.body}}</text>
+            </view>
+        </view>
+    </block>
+
+    <block wx:else>
+        <view class="doc">
+            <text class="doc-title">{{terms.title}}</text>
+            <text class="doc-meta">{{store.name}} · 更新于 {{terms.updated}}</text>
+            <view class="doc-section" wx:for="{{terms.sections}}" wx:key="head">
+                <text class="doc-head">{{index + 1}}. {{item.head}}</text>
+                <text class="doc-body">{{item.body}}</text>
+            </view>
+        </view>
+    </block>
+
+    <view class="foot">继续使用即表示你已阅读并同意以上内容</view>
+</view>

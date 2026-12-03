@@ -1,0 +1,10 @@
+{
+  "name": "uu-server",
+  "version": "0.3.0",
+  "private": true,
+  "description": "UU优选统一后端：订单、派单、状态机、鉴权",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  }
+}

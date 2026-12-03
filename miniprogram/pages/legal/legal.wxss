@@ -1,0 +1,81 @@
+.tabs {
+    display: flex;
+    background: #FFFFFF;
+    border-bottom: 1rpx solid #EFF1F4;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.tab {
+    flex: 1;
+    text-align: center;
+    padding: 28rpx 0 24rpx;
+    font-size: 29rpx;
+    color: #71767C;
+    position: relative;
+}
+
+.tab.on {
+    color: #111315;
+    font-weight: 600;
+}
+
+.tab.on::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 56rpx;
+    height: 4rpx;
+    margin-left: -28rpx;
+    background: #003B9E;
+    border-radius: 2rpx;
+}
+
+.doc {
+    padding: 36rpx 32rpx 8rpx;
+    background: #FFFFFF;
+}
+
+.doc-title {
+    display: block;
+    font-size: 40rpx;
+    font-weight: 600;
+    color: #111315;
+    letter-spacing: 0.5rpx;
+}
+
+.doc-meta {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 23rpx;
+    color: #8A9098;
+}
+
+.doc-section {
+    margin-top: 40rpx;
+}
+
+.doc-head {
+    display: block;
+    font-size: 29rpx;
+    font-weight: 600;
+    color: #111315;
+    line-height: 1.5;
+}
+
+.doc-body {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 27rpx;
+    line-height: 1.78;
+    color: #4A5158;
+}
+
+.foot {
+    padding: 40rpx 32rpx 64rpx;
+    text-align: center;
+    font-size: 22rpx;
+    color: #9AA0A6;
+}

@@ -8,7 +8,8 @@
     "pages/request/request",
     "pages/checkout/checkout",
     "pages/pay/pay",
-    "pages/order-detail/order-detail"
+    "pages/order-detail/order-detail",
+    "pages/legal/legal"
   ],
   "window": {
     "navigationBarTitleText": "UU优选",

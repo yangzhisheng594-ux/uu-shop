@@ -74,3 +74,37 @@ node server/index.js         # 启动多端后端，默认 http://localhost:8787
 - 当前使用游客 AppID，真机预览与发布前需替换为正式 AppID。
 - 商品图片为占位展示，真实素材需自行准备并填入。
 - 多端后端用 JSON 文件存储，适合单机演示；生产需换数据库并配置正式域名与鉴权。
+
+## 生产就绪能力（v1.0）
+
+后端从"演示可跑"升级为"可交付运营"，关键能力：
+
+| 能力 | 实现位置 | 说明 |
+|---|---|---|
+| 服务端定价 | `server/index.js` | 客户端传入的价格一律忽略，未知商品直接拒绝 |
+| 微信登录 | `server/lib/auth.js` | code2session 换 openid，签发 opaque 会话令牌，库中只存 sha256 |
+| 会话管理 | `server/lib/auth.js` | 7 天有效，滑动续期上限 30 天，单用户最多 10 个会话 |
+| 单一状态机 | `server/lib/domain.js` | 状态文案、合法流转、角色权限集中一处 |
+| 原子持久化 | `server/lib/store.js` | 临时文件 → fsync → rename，损坏自动回退 `.bak` |
+| 下单幂等 | `server/index.js` | `Idempotency-Key` 24 小时去重，重复请求返回首次结果 |
+| 限流 | `server/lib/guard.js` | 登录 20/min、下单 30/min、列表 300/min |
+| 可观测 | `server/index.js` | requestId 贯穿、JSON 访问日志、错误分级 |
+| 健康检查 | `/healthz` | 返回 uptime、数据目录可写性、登录/支付配置状态 |
+| 离线补偿 | `miniprogram/utils/remote-sync.js` | 同步失败入队、指数退避、重启后重放 |
+| 合规页面 | `miniprogram/pages/legal/` | 隐私政策与用户协议，审核必备 |
+
+上线所需的外部资质、部署步骤与验收清单见 `docs/07-商用上线清单.md`。
+
+### 环境变量
+
+复制 `server/.env.example`，上线必须设置 `DEMO_AUTH=0`，否则任何角色都能换取 token。
+
+### 容器部署
+
+```bash
+node tools/build-public.js          # 生成 server/public（后台 + 跑腿页）
+docker build -t uu-shop-api .
+docker run -d -p 8080:8080 -v uu-data:/app/server/data \
+  -e NODE_ENV=production -e DEMO_AUTH=0 \
+  -e WX_APPID=... -e WX_SECRET=... uu-shop-api
+```

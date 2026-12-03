@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UU优选 · 跑腿端预览</title>
+<style>
+  :root {
+    --blue: #003B9E;
+    --blue-dark: #003080;
+    --blue-soft: #EAF0FA;
+    --blue-line: #D6E2F7;
+    --ink: #1B2430;
+    --ink-2: #5B6675;
+    --ink-3: #8A94A2;
+    --line: #E9ECF1;
+    --bg-soft: #F5F6F8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: #EEF0F3;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+    min-height: 100vh;
+  }
+  .screen-title { font-size: 15px; color: var(--ink-2); margin-bottom: 4px; letter-spacing: .3px; }
+  .screen-note { font-size: 12px; color: var(--ink-3); margin-bottom: 18px; }
+  .phone {
+    width: 390px;
+    max-width: 100%;
+    height: 780px;
+    background: #fff;
+    border: 1px solid #DDE1E7;
+    border-radius: 28px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 40px rgba(16, 28, 48, .10);
+  }
+  .nav {
+    flex-shrink: 0;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 600;
+    background: var(--blue);
+    color: #fff;
+    position: relative;
+  }
+  .nav.light { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
+  .nav .back {
+    position: absolute; left: 12px; top: 0; height: 52px; display: flex; align-items: center;
+    font-size: 14px; color: inherit; cursor: pointer; padding: 0 6px; opacity: .9;
+  }
+  .body { flex: 1; overflow-y: auto; background: #fff; }
+  .body::-webkit-scrollbar { width: 0; }
+  .page { padding: 16px 14px 28px; }
+
+  .hero { background: var(--blue); border-radius: 12px; padding: 20px 18px; color: #fff; }
+  .hero-title { font-size: 21px; font-weight: 600; letter-spacing: .5px; }
+  .hero-sub { margin-top: 5px; font-size: 12px; opacity: .88; }
+  .hero-name { font-size: 17px; font-weight: 600; margin-top: 12px; }
+
+  .section { margin-top: 20px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .section-title { font-size: 15px; font-weight: 600; }
+  .section-count { font-size: 12px; color: var(--ink-3); }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .order-id { font-size: 13px; color: var(--ink-2); }
+  .badge { flex-shrink: 0; font-size: 11px; padding: 3px 8px; border-radius: 999px; color: var(--blue); background: var(--blue-soft); border: 1px solid var(--blue-line); }
+  .badge-muted { color: var(--ink-2); background: #F3F5F8; border-color: var(--line); }
+  .badge-warn { color: #9A5B00; background: #FFF6E8; border-color: #F6E0B8; }
+  .badge-ok { color: #177245; background: #EAF7F0; border-color: #CDEBD9; }
+
+  .line { height: 1px; background: var(--line); margin: 10px 0; }
+  .kv { display: flex; align-items: flex-start; margin: 6px 0; }
+  .kv-label { width: 68px; flex-shrink: 0; color: var(--ink-3); font-size: 13px; }
+  .kv-value { flex: 1; font-size: 14px; word-break: break-all; }
+  .amount { color: var(--blue); font-weight: 600; }
+
+  .tip { background: #F5F8FE; border: 1px solid #E1EAF9; border-radius: 8px; padding: 10px 12px; color: #415275; font-size: 12.5px; line-height: 1.6; margin-top: 10px; }
+  .muted { color: var(--ink-3); font-size: 12px; }
+
+  .btn { height: 44px; line-height: 42px; text-align: center; border-radius: 8px; font-size: 15px; font-weight: 600; border: 1px solid transparent; padding: 0 12px; cursor: pointer; width: 100%; background: #fff; font-family: inherit; }
+  .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-primary:active { background: var(--blue-dark); }
+  .btn-primary[disabled] { opacity: .55; cursor: default; }
+  .btn-ghost { color: var(--blue); border-color: var(--blue); }
+  .btn-ghost:active { background: #F5F8FE; }
+  .btn-sm { height: 34px; line-height: 32px; font-size: 13px; width: auto; padding: 0 16px; }
+  .btn-block { width: 100%; margin-top: 12px; }
+
+  .empty { padding: 34px 16px; text-align: center; border: 1px dashed #E2E6EC; border-radius: 10px; }
+  .empty-title { font-size: 15px; color: var(--ink-2); }
+  .empty-desc { margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+  .error-card { background: #FFF8F8; border: 1px solid #F1D6D6; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .error-title { font-size: 14px; font-weight: 600; color: #9B2C2C; margin-bottom: 4px; }
+
+  .card-foot { display: flex; align-items: center; justify-content: space-between; color: var(--blue); font-size: 13px; }
+
+  .tabbar { flex-shrink: 0; height: 58px; display: flex; border-top: 1px solid var(--line); background: #fff; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--ink-3); cursor: pointer; }
+  .tab.on { color: var(--blue); font-weight: 600; }
+  .tab-ico { width: 20px; height: 20px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+  .input { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; font-size: 15px; font-family: inherit; color: var(--ink); background: #fff; outline: none; }
+  .input:focus { border-color: var(--blue); }
+
+  .login-wrap { padding: 48px 22px 0; }
+  .login-title { font-size: 24px; font-weight: 600; letter-spacing: .5px; }
+  .login-sub { margin: 8px 0 28px; font-size: 13px; color: var(--ink-3); line-height: 1.7; }
+
+  .row-between { display: flex; align-items: center; justify-content: space-between; }
+  .list-row { display: flex; align-items: center; justify-content: space-between; padding: 15px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .list-row:last-child { border-bottom: 0; }
+  .list-row .k { color: var(--ink-2); }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 14px 8px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 600; color: var(--blue); }
+  .stat-label { margin-top: 2px; font-size: 11.5px; color: var(--ink-3); }
+
+  .timeline { margin-top: 4px; }
+  .tl-item { display: flex; gap: 10px; padding-bottom: 14px; position: relative; }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); margin-top: 5px; flex-shrink: 0; position: relative; z-index: 1; }
+  .tl-item.on .tl-dot { background: var(--blue); }
+  .tl-item:not(:last-child)::before { content: ''; position: absolute; left: 4px; top: 12px; bottom: 0; width: 1px; background: var(--line); }
+  .tl-name { font-size: 14px; }
+  .tl-item.on .tl-name { color: var(--ink); font-weight: 600; }
+  .tl-item:not(.on) .tl-name { color: var(--ink-3); }
+  .tl-note { font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: rgba(27,36,48,.9); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 99; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="screen-title">UU优选 · 跑腿端</div>
+  <div class="screen-note">浏览器预览版（真实接口 8787，与小程序同一套数据）</div>
+
+  <div class="phone">
+    <div class="nav" id="nav">跑腿工作台</div>
+    <div class="body" id="view"></div>
+    <div class="tabbar" id="tabbar"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const BASE = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+  ? (location.port === '8787' ? '' : 'http://localhost:8787')
+  : '';
+const PICKUP = '华中农业大学校内 · 代购点';
+const STATUS_TEXT = {
+  unpaid: '待付款', purchasing: '待代购', ready: '待取货',
+  delivering: '配送中', done: '已完成', cancelled: '已取消'
+};
+
+const state = {
+  token: localStorage.getItem('uu_runner_token') || '',
+  name: localStorage.getItem('uu_runner_name') || '',
+  view: 'tasks',
+  title: '跑腿工作台',
+  navLight: false,
+  showBack: false,
+  currentId: '',
+  available: [],
+  mine: [],
+  loading: false,
+  error: false,
+  detail: null,
+  claimingId: ''
+};
+
+const view = document.getElementById('view');
+const nav = document.getElementById('nav');
+const tabbar = document.getElementById('tabbar');
+
+function money(v) { const n = Number(v); return (isFinite(n) ? n : 0).toFixed(2); }
+function slotText(slot) {
+  const s = slot || {};
+  const time = s.time || s.label || '时段待定';
+  const date = s.dateText || (s.dayLabel && s.time ? s.dayLabel + ' ' + s.time : '');
+  return date ? date + ' · ' + time : time;
+}
+function withToken(extra) {
+  return Object.assign({ 'Content-Type': 'application/json' }, state.token ? { Authorization: 'Bearer ' + state.token } : {}, extra || {});
+}
+async function call(method, path, body) {
+  const m = /[?&]sharecode=([^&]+)/.exec(location.search);
+  const url = BASE + path + (m ? (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + m[1] : '');
+  const res = await fetch(url, {
+    method,
+    headers: withToken(),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('请求失败 ' + res.status));
+  return data;
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function norm(o) {
+  const addr = o.address || {};
+  return {
+    id: o.id,
+    status: o.status,
+    label: STATUS_TEXT[o.status] || o.status,
+    pickup: PICKUP,
+    addressLine: addr.detail ? (addr.name ? addr.name + ' · ' + addr.detail : addr.detail) : (addr.name || '送达地址待补充'),
+    slot: slotText(o.slot),
+    amount: money(o.total),
+    remark: o.remark || '',
+    createdText: o.createdText || '',
+    needWait: o.status === 'purchasing',
+    finished: o.status === 'done' || o.status === 'cancelled',
+    history: o.history || []
+  };
+}
+
+/* ---------- 渲染 ---------- */
+function renderNav() {
+  nav.className = state.navLight ? 'nav light' : 'nav';
+  nav.textContent = '';
+  if (state.showBack) {
+    const b = document.createElement('div');
+    b.className = 'back';
+    b.textContent = '‹ 返回';
+    b.onclick = () => go('tasks');
+    nav.appendChild(b);
+  }
+  nav.appendChild(document.createTextNode(state.title));
+}
+
+function renderTabbar() {
+  if (!state.token) { tabbar.style.display = 'none'; return; }
+  tabbar.style.display = 'flex';
+  const items = [
+    { k: 'tasks', t: '任务' },
+    { k: 'stats', t: '统计' },
+    { k: 'profile', t: '我的' }
+  ];
+  tabbar.innerHTML = items.map((it) =>
+    '<div class="tab ' + (state.view === it.k ? 'on' : '') + '" data-v="' + it.k + '">' + it.t + '</div>'
+  ).join('');
+  tabbar.querySelectorAll('.tab').forEach((el) => {
+    el.onclick = () => go(el.dataset.v);
+  });
+}
+
+function badgeClass(o) {
+  if (o.finished) return 'badge badge-muted';
+  if (o.needWait) return 'badge badge-warn';
+  return 'badge';
+}
+
+function cardHtml(o, mode) {
+  const btn = mode === 'available'
+    ? '<button class="btn btn-primary btn-block" data-claim="' + o.id + '"' + (state.claimingId === o.id ? ' disabled' : '') + '>'
+      + (state.claimingId === o.id ? '接单中…' : '接单') + '</button>'
+    : '<div class="line"></div><div class="card-foot"><span>查看详情</span><span>›</span></div>';
+  const tip = o.needWait
+    ? '<div class="tip">' + (mode === 'available' ? '代购完成后才能确认取货，接单后请留意状态变化。' : '正在代购中，转为「待取货」后即可确认取货。') + '</div>'
+    : '';
+  return '<div class="card" ' + (mode === 'mine' ? 'data-detail="' + o.id + '"' : '') + '>'
+    + '<div class="card-top"><span class="order-id">订单 ' + o.id + '</span><span class="' + badgeClass(o) + '">' + o.label + '</span></div>'
+    + '<div class="line"></div>'
+    + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + o.pickup + '</span></div>'
+    + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + o.addressLine + '</span></div>'
+    + '<div class="kv"><span class="kv-label">配送时段</span><span class="kv-value">' + o.slot + '</span></div>'
+    + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount">¥' + o.amount + '</span></div>'
+    + tip + btn + '</div>';
+}
+
+function renderTasks() {
+  if (state.loading) {
+    view.innerHTML = '<div class="page"><div class="empty"><div class="empty-title">正在加载任务…</div></div></div>';
+  } else if (state.error) {
+    view.innerHTML = '<div class="page">'
+      + '<div class="error-card"><div class="error-title">任务加载失败</div><div class="muted">请检查后端服务是否已启动（8787），然后重试。</div></div>'
+      + '<button class="btn btn-ghost" id="retry">重新加载</button></div>';
+    view.querySelector('#retry').onclick = () => loadTasks();
+  } else {
+    const avail = state.available.length
+      ? state.available.map((o) => cardHtml(o, 'available')).join('')
+      : '<div class="empty"><div class="empty-title">暂时没有可接任务</div><div class="empty-desc">新任务出现后会自动出现在这里</div></div>';
+    const mine = state.mine.length
+      ? state.mine.map((o) => cardHtml(o, 'mine')).join('')
+      : '<div class="empty"><div class="empty-title">还没有接到配送任务</div><div class="empty-desc">接单后即可在这里查看并完成配送</div></div>';
+    view.innerHTML = '<div class="page">'
+      + '<div class="hero"><div class="hero-title">跑腿工作台</div><div class="hero-sub">取货与送达，按单推进</div><div class="hero-name">' + (state.name || '跑腿员') + '</div></div>'
+      + '<div class="section"><div class="section-head"><span class="section-title">可接任务</span><span class="section-count">' + state.available.length + ' 单</span></div>' + avail + '</div>'
+      + '<div class="section"><div class="section-head"><span class="section-title">我的配送</span><span class="section-count">' + state.mine.length + ' 单</span></div>' + mine + '</div>'
+      + '</div>';
+    view.querySelectorAll('[data-claim]').forEach((el) => {
+      el.onclick = () => claim(el.dataset.claim);
+    });
+    view.querySelectorAll('[data-detail]').forEach((el) => {
+      el.onclick = () => openDetail(el.dataset.detail);
+    });
+  }
+}
+
+function renderDetail() {
+  const d = state.detail;
+  if (!d) {
+    view.innerHTML = '<div class="page"><div class="empty"><div class="empty-title">正在加载…</div></div></div>';
+    return;
+  }
+  const steps = (d.history || []).slice(-6);
+  const tl = steps.map((h) => {
+    const at = h.at || '';
+    return '<div class="tl-item on"><div class="tl-dot"></div><div>'
+      + '<div class="tl-name">' + (STATUS_TEXT[h.status] || h.status) + '</div>'
+      + '<div class="tl-note">' + (at ? at + (h.note ? ' · ' + h.note : '') : (h.note || '')) + '</div></div></div>';
+  }).join('');
+  let action = '';
+  if (d.status === 'ready') {
+    action = '<button class="btn btn-primary btn-block" id="act">确认取货</button>';
+  } else if (d.status === 'delivering') {
+    action = '<button class="btn btn-primary btn-block" id="act">确认送达</button>';
+  } else if (d.status === 'purchasing') {
+    action = '<div class="tip">代购还在进行，转为「待取货」后才能确认取货。</div>';
+  }
+  view.innerHTML = '<div class="page">'
+    + '<div class="card"><div class="card-top"><span class="order-id">订单 ' + d.id + '</span><span class="' + badgeClass(d) + '">' + d.label + '</span></div>'
+    + '<div class="line"></div>'
+    + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + d.pickup + '</span></div>'
+    + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + d.addressLine + '</span></div>'
+    + (d.phone ? '<div class="kv"><span class="kv-label">联系电话</span><span class="kv-value">' + d.phone + '</span></div>' : '')
+    + '<div class="kv"><span class="kv-label">配送时段</span><span class="kv-value">' + d.slot + '</span></div>'
+    + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount">¥' + d.amount + '</span></div>'
+    + (d.remark ? '<div class="kv"><span class="kv-label">备注</span><span class="kv-value">' + d.remark + '</span></div>' : '')
+    + '</div>'
+    + '<div class="section"><div class="section-head"><span class="section-title">配送进度</span></div><div class="timeline">' + (tl || '<div class="muted">暂无记录</div>') + '</div></div>'
+    + action + '</div>';
+  const btn = view.querySelector('#act');
+  if (btn) btn.onclick = () => advance(d);
+}
+
+function renderStats() {
+  const all = state.mine;
+  const done = all.filter((o) => o.status === 'done').length;
+  const doing = all.filter((o) => o.status === 'delivering' || o.status === 'ready').length;
+  const list = all.length
+    ? all.map((o) => '<div class="card"><div class="card-top"><span class="order-id">' + o.id + '</span><span class="' + badgeClass(o) + '">' + o.label + '</span></div>'
+      + '<div class="kv" style="margin-top:8px"><span class="kv-label">送达地址</span><span class="kv-value">' + o.addressLine + '</span></div>'
+      + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount">¥' + o.amount + '</span></div></div>').join('')
+    : '<div class="empty"><div class="empty-title">今天还没有配送记录</div><div class="empty-desc">接单完成后会出现在这里</div></div>';
+  view.innerHTML = '<div class="page">'
+    + '<div class="hero"><div class="hero-title">今日统计</div><div class="hero-sub">' + (state.name || '跑腿员') + ' · 按接单量结算</div></div>'
+    + '<div class="stat-grid"><div class="stat"><div class="stat-num">' + all.length + '</div><div class="stat-label">接单</div></div>'
+    + '<div class="stat"><div class="stat-num">' + done + '</div><div class="stat-label">已完成</div></div>'
+    + '<div class="stat"><div class="stat-num">' + doing + '</div><div class="stat-label">进行中</div></div></div>'
+    + '<div class="section"><div class="section-head"><span class="section-title">今日订单</span><span class="section-count">' + all.length + ' 单</span></div>' + list + '</div>'
+    + '</div>';
+}
+
+function renderProfile() {
+  view.innerHTML = '<div class="page">'
+    + '<div class="hero"><div class="hero-title">我的</div><div class="hero-name">' + (state.name || '跑腿员') + '</div><div class="hero-sub">UU优选 校园代购配送</div></div>'
+    + '<div class="section"><div class="card">'
+    + '<div class="list-row"><span class="k">身份</span><span>跑腿员</span></div>'
+    + '<div class="list-row"><span class="k">联系电话</span><span>138****0000</span></div>'
+    + '<div class="list-row"><span class="k">取货点</span><span>' + PICKUP + '</span></div>'
+    + '<div class="list-row"><span class="k">接单范围</span><span>校内配送</span></div>'
+    + '</div></div>'
+    + '<div class="section"><button class="btn btn-ghost" id="logout">退出登录</button></div>'
+    + '<div class="section muted">后端地址 ' + BASE + '</div>'
+    + '</div>';
+  view.querySelector('#logout').onclick = () => {
+    localStorage.removeItem('uu_runner_token');
+    localStorage.removeItem('uu_runner_name');
+    state.token = '';
+    state.name = '';
+    go('login');
+  };
+}
+
+function renderLogin() {
+  tabbar.style.display = 'none';
+  view.innerHTML = '<div class="login-wrap">'
+    + '<div class="login-title">跑腿工作台</div>'
+    + '<div class="login-sub">登录后查看可接任务与自己的配送单。<br>演示环境，输入姓名即可进入。</div>'
+    + '<div class="field"><label>姓名</label><input class="input" id="name" placeholder="例如 李伟" value="' + (state.name || '') + '"></div>'
+    + '<button class="btn btn-primary" id="login">进入工作台</button>'
+    + '</div>';
+  view.querySelector('#login').onclick = doLogin;
+  view.querySelector('#name').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+}
+
+function render() {
+  renderNav();
+  renderTabbar();
+  if (!state.token) return renderLogin();
+  if (state.view === 'tasks') renderTasks();
+  else if (state.view === 'detail') renderDetail();
+  else if (state.view === 'stats') renderStats();
+  else renderProfile();
+}
+
+/* ---------- 行为 ---------- */
+function go(v, opts) {
+  state.view = v;
+  const map = { tasks: ['跑腿工作台', false, false], stats: ['今日统计', false, false], profile: ['我的', false, false], login: ['登录', false, false], detail: ['配送详情', true, true] };
+  const cfg = map[v] || map.tasks;
+  state.title = cfg[0];
+  state.navLight = cfg[1];
+  state.showBack = cfg[2];
+  render();
+  view.scrollTop = 0;
+}
+
+async function doLogin() {
+  const name = (view.querySelector('#name').value || '').trim() || '李伟';
+  try {
+    const data = await call('POST', '/api/auth/login', { role: 'runner', name: name });
+    state.token = data.token;
+    state.name = (data.user && data.user.name) || name;
+    localStorage.setItem('uu_runner_token', state.token);
+    localStorage.setItem('uu_runner_name', state.name);
+    toast('已进入工作台');
+    go('tasks');
+    loadTasks();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function loadTasks() {
+  state.loading = true;
+  state.error = false;
+  renderTasks();
+  try {
+    const [avail, mine] = await Promise.all([
+      call('GET', '/api/tasks/available'),
+      call('GET', '/api/orders')
+    ]);
+    state.available = (avail.orders || []).map(norm);
+    state.mine = (mine.orders || []).map(norm);
+  } catch (e) {
+    state.error = true;
+  }
+  state.loading = false;
+  renderTasks();
+}
+
+async function claim(id) {
+  if (state.claimingId) return;
+  state.claimingId = id;
+  renderTasks();
+  try {
+    await call('POST', '/api/tasks/claim', { orderId: id });
+    toast('接单成功');
+  } catch (e) {
+    toast(e.message);
+  }
+  state.claimingId = '';
+  loadTasks();
+}
+
+async function openDetail(id) {
+  state.currentId = id;
+  state.detail = null;
+  go('detail');
+  try {
+    const data = await call('GET', '/api/orders/' + encodeURIComponent(id));
+    const o = data.order;
+    const base = norm(o);
+    base.phone = (o.address || {}).phone || '';
+    state.detail = base;
+  } catch (e) {
+    toast(e.message);
+  }
+  renderDetail();
+}
+
+async function advance(d) {
+  const next = d.status === 'ready' ? 'delivering' : 'done';
+  const ok = window.confirm(next === 'delivering' ? '确认已从取货点取到商品？' : '确认已送达用户手中？');
+  if (!ok) return;
+  try {
+    await call('POST', '/api/orders/' + encodeURIComponent(d.id), { status: next });
+    toast(next === 'delivering' ? '已确认取货' : '已确认送达');
+    go('tasks');
+    loadTasks();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+/* 启动 */
+if (state.token) {
+  go('tasks');
+  loadTasks();
+} else {
+  go('login');
+}
+</script>
+</body>
+</html>
