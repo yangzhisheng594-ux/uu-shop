@@ -137,3 +137,16 @@
     font-size: 24rpx;
     color: #8A9098;
 }
+
+.user-card {
+    transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.user-card-hover {
+    background-color: #F4F5F7;
+}
+
+.user-name {
+    font-size: 34rpx;
+    letter-spacing: -0.5rpx;
+}

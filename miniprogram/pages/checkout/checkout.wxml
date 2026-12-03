@@ -105,7 +105,7 @@
         </view>
     </view>
 
-    <view class="bottom-bar submit-bar" wx:if="{{items.length > 0}}">
+    <view class="bottom-bar submit-bar slide-up" wx:if="{{items.length > 0}}">
         <view class="col flex-1">
             <text class="tiny">{{isRequest ? '预估金额' : '实付金额'}}</text>
             <text class="price submit-price">¥{{total}}</text>

@@ -21,7 +21,7 @@
         </view>
     </view>
 
-    <view class="wrap {{cartCount > 0 ? 'with-bar' : ''}}">
+    <view class="wrap fade-up {{cartCount > 0 ? 'with-bar' : ''}}">
         <block wx:if="{{!searching}}">
         <view class="card slots">
             <view class="row-between">
@@ -101,7 +101,7 @@
         <view class="footer-note" wx:if="{{!searching}}">{{store.notice}}</view>
     </view>
 
-    <view class="bottom-bar cart-bar" wx:if="{{cartCount > 0}}">
+    <view class="bottom-bar cart-bar slide-up" wx:if="{{cartCount > 0}}">
         <view class="cart-icon tap" bindtap="goMenu">
             <image src="/assets/icon/cart.png" />
             <view class="badge">{{cartCount}}</view>

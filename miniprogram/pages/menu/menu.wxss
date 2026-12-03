@@ -150,6 +150,7 @@
 }
 
 .add {
+    transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
     width: 56rpx;
     height: 56rpx;
     line-height: 52rpx;

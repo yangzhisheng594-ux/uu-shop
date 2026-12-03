@@ -53,7 +53,7 @@
         </view>
     </view>
 
-    <view class="bottom-bar action-bar">
+    <view class="bottom-bar action-bar slide-up">
         <view class="col action-total">
             <text class="tiny">合计</text>
             <text class="price action-price">¥{{total}}</text>

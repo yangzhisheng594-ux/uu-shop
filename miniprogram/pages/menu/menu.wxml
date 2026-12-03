@@ -24,7 +24,7 @@
                 <text class="title-sm">{{currentCatName}}</text>
                 <text class="tiny"> · {{products.length}} 件</text>
             </view>
-            <view class="prod-item" wx:for="{{products}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
+            <view class="prod-item fade-up" style="animation-delay:{{index < 8 ? index * 30 : 240}}ms" wx:for="{{products}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
                 <image wx:if="{{item.image}}" class="prod-img" src="{{item.image}}" mode="aspectFit" />
                 <view wx:else class="img-ph prod-img">
                     <view class="img-ph-frame">
@@ -39,15 +39,15 @@
                         <text class="price prod-price">¥{{item.price}}</text>
                         <view class="stepper" wx:if="{{item.qty > 0}}">
                             <view class="step-hit tap tap-target" catchtap="minus" data-id="{{item.id}}" data-qty="{{item.qty}}">
-                                <view class="step-btn"><image src="/assets/icon/minus.png" /></view>
+                                <view class="step-btn tap-scale"><image src="/assets/icon/minus.png" /></view>
                             </view>
                             <text class="step-num">{{item.qty}}</text>
                             <view class="step-hit tap tap-target" catchtap="add" data-id="{{item.id}}">
-                                <view class="step-btn step-fill"><image src="/assets/icon/plus.png" /></view>
+                                <view class="step-btn step-fill tap-scale"><image src="/assets/icon/plus.png" /></view>
                             </view>
                         </view>
                         <view class="add-hit tap tap-target" wx:else catchtap="add" data-id="{{item.id}}">
-                            <view class="add">+</view>
+                            <view class="add tap-scale">+</view>
                         </view>
                     </view>
                 </view>
@@ -81,11 +81,11 @@
                 </view>
                 <view class="stepper">
                     <view class="step-hit tap tap-target" catchtap="minus" data-id="{{item.productId}}" data-qty="{{item.qty}}">
-                        <view class="step-btn"><image src="/assets/icon/minus.png" /></view>
+                        <view class="step-btn tap-scale"><image src="/assets/icon/minus.png" /></view>
                     </view>
                     <text class="step-num">{{item.qty}}</text>
                     <view class="step-hit tap tap-target" catchtap="add" data-id="{{item.productId}}">
-                        <view class="step-btn step-fill"><image src="/assets/icon/plus.png" /></view>
+                        <view class="step-btn step-fill tap-scale"><image src="/assets/icon/plus.png" /></view>
                     </view>
                 </view>
             </view>

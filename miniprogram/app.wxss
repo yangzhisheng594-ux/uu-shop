@@ -1,17 +1,30 @@
-/* UU优选 设计基线：品牌深蓝 + 白底 + 大圆角 + 1rpx 细分隔线，不使用渐变与投影
-   全局 token（页面只使用下方既有类名，勿散写颜色值）：
-   背景 #F5F6F8 / 表面 #FFFFFF / 正文 #1A1D21
-   次级文字 #5B6168（≈7:1）/ 三级文字 #71767C（≈4.6:1，白底）
-   品牌 #003B9E / 品牌浅底 #EDF2FB / 细线 #EFF1F4 / 描边 #D9E1EF
-   字号 22 / 24 / 28 / 32 / 42rpx；栅格间距 24rpx；卡片圆角 20rpx，按钮全圆角
-   可点击元素触控高度 ≥88rpx；状态必须同时有文字标签，不能只靠颜色 */
+/* UU优选 设计基线
+   排版：中文标题紧字距，数字统一等宽（tabular-nums），避免价格跳动
+   体积：卡片 16rpx / 按钮 12rpx（不用胶囊，减少模板感）
+   动效：按压 120ms、入场 320ms，统一缓动 cubic-bezier(.2,0,0,1)
+   约束：无渐变、无投影；分隔线用 1rpx；强调色只用于价格与选中态 */
+
 page {
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --dur-press: 120ms;
+    --dur-enter: 320ms;
+
+    --ink: #1A1D21;
+    --ink-2: #5B6168;
+    --ink-3: #7C828A;
+    --line: #EFF1F4;
+    --surface: #FFFFFF;
+    --canvas: #F5F6F8;
+    --brand: #003B9E;
+
     min-height: 100%;
-    background: #F5F6F8;
-    color: #1A1D21;
+    background: var(--canvas);
+    color: var(--ink);
     font-size: 28rpx;
-    line-height: 1.5;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    line-height: 1.55;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
 
 button::after {
@@ -21,7 +34,7 @@ button::after {
 .page {
     box-sizing: border-box;
     min-height: 100vh;
-    background: #F5F6F8;
+    background: var(--canvas);
 }
 
 .page-white {
@@ -33,11 +46,13 @@ button::after {
     padding: 24rpx 24rpx 48rpx;
 }
 
+/* ---------------- 容器 ---------------- */
+
 .card {
     box-sizing: border-box;
-    background: #FFFFFF;
-    border: 1rpx solid #EFF1F4;
-    border-radius: 20rpx;
+    background: var(--surface);
+    border: 1rpx solid var(--line);
+    border-radius: 16rpx;
     padding: 24rpx;
 }
 
@@ -48,7 +63,7 @@ button::after {
 
 .hairline {
     height: 1rpx;
-    background: #EFF1F4;
+    background: var(--line);
 }
 
 .row {
@@ -72,47 +87,80 @@ button::after {
     min-width: 0;
 }
 
+/* ---------------- 文字层级 ----------------
+   44 标题 / 32 段标题 / 29 列表标题 / 28 正文 / 25 辅助 / 22 说明 */
+
 .muted {
-    color: #5B6168;
+    color: var(--ink-2);
 }
 
 .tertiary {
-    color: #71767C;
+    color: var(--ink-3);
 }
 
 .blue {
-    color: #003B9E;
+    color: var(--brand);
 }
 
 .title-lg {
-    font-size: 42rpx;
+    font-size: 44rpx;
     font-weight: 700;
+    line-height: 1.25;
     letter-spacing: -1rpx;
 }
 
 .title {
     font-size: 32rpx;
     font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.4rpx;
 }
 
 .title-sm {
-    font-size: 28rpx;
+    font-size: 29rpx;
     font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.2rpx;
 }
 
 .label {
-    font-size: 24rpx;
-    color: #5B6168;
+    font-size: 25rpx;
+    color: var(--ink-2);
+    line-height: 1.5;
 }
 
 .tiny {
     font-size: 22rpx;
-    color: #71767C;
+    color: var(--ink-3);
+    line-height: 1.55;
+}
+
+.section-title {
+    font-size: 32rpx;
+    font-weight: 600;
+    letter-spacing: -0.4rpx;
+}
+
+.section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 20rpx;
+}
+
+/* 数字：等宽 + 紧字距，金额变化时不左右跳动 */
+.num,
+.price,
+.amount {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.5rpx;
 }
 
 .price {
-    color: #003B9E;
-    font-weight: 700;
+    color: var(--brand);
+    font-weight: 600;
+    font-size: 32rpx;
 }
 
 .ellipsis {
@@ -120,6 +168,16 @@ button::after {
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+
+.ellipsis-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+/* ---------------- 图标 ---------------- */
 
 .icon {
     width: 36rpx;
@@ -139,64 +197,70 @@ button::after {
     flex: none;
 }
 
+/* ---------------- 按钮 ---------------- */
+
 .btn-primary {
     box-sizing: border-box;
     min-height: 88rpx;
-    line-height: 88rpx;
+    line-height: 86rpx;
     padding: 0 40rpx;
-    border-radius: 44rpx;
-    background: #003B9E;
+    border-radius: 12rpx;
+    background: var(--brand);
     color: #FFFFFF;
-    font-size: 28rpx;
+    font-size: 29rpx;
     font-weight: 600;
+    letter-spacing: 0.5rpx;
     text-align: center;
+    transition: background-color var(--dur-press) var(--ease), transform var(--dur-press) var(--ease);
+}
+
+.btn-primary:active {
+    background: #00317F;
+    transform: scale(0.99);
 }
 
 .btn-primary[disabled] {
-    background: #B9C7DF;
-    color: #1A1D21;
+    background: #C3CEE0;
+    color: #FFFFFF;
 }
 
 .btn-ghost {
     box-sizing: border-box;
     min-height: 88rpx;
-    line-height: 88rpx;
+    line-height: 86rpx;
     padding: 0 40rpx;
-    border-radius: 44rpx;
+    border-radius: 12rpx;
     background: #FFFFFF;
-    border: 1rpx solid #D9E1EF;
-    color: #003B9E;
-    font-size: 28rpx;
+    border: 1rpx solid #D5DCE6;
+    color: var(--ink);
+    font-size: 29rpx;
     font-weight: 500;
     text-align: center;
+    transition: background-color var(--dur-press) var(--ease), transform var(--dur-press) var(--ease);
+}
+
+.btn-ghost:active {
+    background: #F2F4F7;
+    transform: scale(0.99);
 }
 
 .pill {
     display: inline-flex;
     align-items: center;
-    padding: 6rpx 18rpx;
-    border-radius: 22rpx;
+    padding: 6rpx 16rpx;
+    border-radius: 8rpx;
     background: #EDF2FB;
-    color: #003B9E;
-    font-size: 24rpx;
+    color: var(--brand);
+    font-size: 22rpx;
+    line-height: 1.4;
 }
 
 .pill-gray {
     background: #F2F3F5;
-    color: #5B6168;
+    color: var(--ink-2);
 }
 
-.section-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 24rpx;
-}
-
-.section-title {
-    font-size: 32rpx;
-    font-weight: 700;
-}
+/* ---------------- 空态 ---------------- */
 
 .empty {
     padding: 96rpx 24rpx;
@@ -210,21 +274,25 @@ button::after {
 }
 
 .empty-title {
-    font-size: 32rpx;
+    font-size: 30rpx;
     font-weight: 600;
+    color: var(--ink-2);
 }
 
 .empty-desc {
-    margin-top: 12rpx;
-    color: #71767C;
-    font-size: 28rpx;
+    margin-top: 10rpx;
+    color: var(--ink-3);
+    font-size: 26rpx;
+    line-height: 1.6;
 }
+
+/* ---------------- 表单 ---------------- */
 
 .field {
     display: flex;
     align-items: center;
     min-height: 100rpx;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid var(--line);
 }
 
 .field:last-child {
@@ -232,44 +300,48 @@ button::after {
 }
 
 .field-label {
-    width: 150rpx;
+    width: 148rpx;
     flex: none;
     font-size: 28rpx;
-    color: #1A1D21;
+    color: var(--ink);
 }
 
 .field-input {
     flex: 1;
     min-width: 0;
-    font-size: 28rpx;
-    color: #1A1D21;
+    font-size: 29rpx;
+    color: var(--ink);
 }
 
 .field-placeholder {
-    color: #71767C;
+    color: #A4AAB2;
 }
 
-/* 点击反馈：按压 + 键盘聚焦均给出可见提示（颜色之外还有透明度/描边变化） */
-.tap:active,
-.btn-primary:active,
-.btn-ghost:active {
-    opacity: 0.65;
+/* ---------------- 交互反馈 ----------------
+   触屏只有按压态：背景微变 + 轻微缩放，替代生硬的透明度跳变 */
+
+.tap,
+.btn-primary,
+.btn-ghost {
+    -webkit-tap-highlight-color: transparent;
 }
 
-.tap:hover,
-.btn-primary:hover,
-.btn-ghost:hover {
-    opacity: 0.85;
+.tap {
+    transition: background-color var(--dur-press) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.tap:focus-visible,
-.btn-primary:focus-visible,
-.btn-ghost:focus-visible {
-    outline: 2rpx solid #003B9E;
-    outline-offset: 2rpx;
+.tap:active {
+    background-color: #F4F5F7;
 }
 
-/* 需要满足 ≥88rpx 触控高度的自定义点击区域统一套用 */
+.tap-scale {
+    transition: transform var(--dur-press) var(--ease);
+}
+
+.tap-scale:active {
+    transform: scale(0.985);
+}
+
 .tap-target {
     box-sizing: border-box;
     display: flex;
@@ -277,7 +349,15 @@ button::after {
     min-height: 88rpx;
 }
 
-/* 仅供读屏使用的状态文字：状态不能只靠颜色表达 */
+/* 键盘/读屏聚焦可见 */
+.tap:focus-visible,
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible {
+    outline: 2rpx solid var(--brand);
+    outline-offset: 2rpx;
+}
+
+/* 仅读屏可见 */
 .sr-only {
     position: absolute;
     width: 1rpx;
@@ -287,6 +367,98 @@ button::after {
     white-space: nowrap;
 }
 
+/* ---------------- 动效 ----------------
+   入场统一 320ms 上浮 12rpx；列表用 .d1~.d5 做 40ms 递进 */
+
+@keyframes uu-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(12rpx);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes uu-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes uu-slide-up {
+    from {
+        opacity: 0;
+        transform: translateY(100%);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes uu-pop {
+    0% { transform: scale(0.82); }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+}
+
+@keyframes uu-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+
+.fade-up {
+    animation: uu-fade-up var(--dur-enter) var(--ease) both;
+}
+
+.fade-in {
+    animation: uu-fade 240ms var(--ease) both;
+}
+
+.slide-up {
+    animation: uu-slide-up 240ms var(--ease) both;
+}
+
+.pop {
+    animation: uu-pop 220ms var(--ease);
+}
+
+.d1 { animation-delay: 40ms; }
+.d2 { animation-delay: 80ms; }
+.d3 { animation-delay: 120ms; }
+.d4 { animation-delay: 160ms; }
+.d5 { animation-delay: 200ms; }
+
+/* 骨架屏：呼吸而非流光，避免大面积渐变 */
+.skeleton {
+    background: #EFF1F4;
+    border-radius: 8rpx;
+    animation: uu-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-line {
+    height: 28rpx;
+    margin-bottom: 16rpx;
+}
+
+.skeleton-line.w60 { width: 60%; }
+.skeleton-line.w40 { width: 40%; }
+
+/* 减少动态偏好：系统开启「减弱动态效果」时只保留淡入 */
+@media (prefers-reduced-motion: reduce) {
+    .fade-up,
+    .fade-in,
+    .slide-up,
+    .pop,
+    .skeleton {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
+
+/* ---------------- 底部操作条 ---------------- */
+
 .bottom-bar {
     position: fixed;
     left: 0;
@@ -294,10 +466,12 @@ button::after {
     bottom: 0;
     box-sizing: border-box;
     background: #FFFFFF;
-    border-top: 1rpx solid #EFF1F4;
+    border-top: 1rpx solid var(--line);
     padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
     z-index: 20;
 }
+
+/* ---------------- 选择控件 ---------------- */
 
 .radio {
     width: 36rpx;
@@ -305,12 +479,13 @@ button::after {
     flex: none;
     box-sizing: border-box;
     border-radius: 18rpx;
-    border: 2rpx solid #D9E1EF;
+    border: 2rpx solid #D5DCE6;
+    transition: border-color var(--dur-press) var(--ease), background-color var(--dur-press) var(--ease);
 }
 
 .radio-on {
-    background: #003B9E;
-    border-color: #003B9E;
+    background: var(--brand);
+    border-color: var(--brand);
 }
 
 .radio-on::after {
@@ -323,7 +498,8 @@ button::after {
     margin: 10rpx auto;
 }
 
-/* 商品图片占位：上传图片后把 .img-ph 换成 image 即可，样式与其他占位保持一致 */
+/* ---------------- 图片占位 ---------------- */
+
 .img-ph {
     display: flex;
     align-items: center;
@@ -338,7 +514,7 @@ button::after {
     position: relative;
     width: 48rpx;
     height: 40rpx;
-    border: 2rpx solid #D9DDE3;
+    border: 2rpx solid #D5DAE1;
     border-radius: 8rpx;
 }
 
@@ -349,7 +525,7 @@ button::after {
     width: 8rpx;
     height: 8rpx;
     border-radius: 4rpx;
-    background: #D9DDE3;
+    background: #D5DAE1;
 }
 
 .img-ph-line {
@@ -358,13 +534,14 @@ button::after {
     right: 7rpx;
     bottom: 7rpx;
     height: 2rpx;
-    background: #D9DDE3;
+    background: #D5DAE1;
 }
 
 .tag-request {
-    padding: 4rpx 12rpx;
-    border-radius: 8rpx;
+    padding: 4rpx 10rpx;
+    border-radius: 6rpx;
     background: #EDF2FB;
-    color: #003B9E;
-    font-size: 22rpx;
+    color: var(--brand);
+    font-size: 21rpx;
+    line-height: 1.5;
 }
