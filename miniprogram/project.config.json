@@ -1,5 +1,5 @@
 {
-  "description": "UU优选门店预约小程序",
+  "description": "UU优选 商店小程序",
   "packOptions": {
     "ignore": [
       {
@@ -20,6 +20,6 @@
   },
   "compileType": "miniprogram",
   "appid": "touristappid",
-  "projectname": "uu-store-booking",
+  "projectname": "uu-shop",
   "miniprogramRoot": "./"
 }

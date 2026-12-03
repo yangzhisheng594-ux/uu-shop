@@ -1,6 +1,4 @@
 {
   "navigationBarTitleText": "UU优选",
-  "usingComponents": {
-    "wechat-login": "../../components/wechat-login/wechat-login"
-  }
+  "usingComponents": {}
 }

@@ -1,108 +1,182 @@
-const { bookings } = require('../../utils/store');
-const { bookingDateText, statusText } = require('../../utils/format');
+const shop = require('../../utils/shop');
 
-const FILTERS = [
-    { key: 'all', text: '全部' },
-    { key: 'booked', text: '待到店' },
-    { key: 'cancelled', text: '已取消' },
+const TABS = [
+    { key: 'all', name: '全部' },
+    { key: 'unpaid', name: '待付款' },
+    { key: 'purchasing', name: '待代购' },
+    { key: 'delivering', name: '配送中' },
+    { key: 'done', name: '已完成' },
 ];
 
-function maskPhone(value) {
-    const phone = String(value || '');
-    if (phone.length !== 11) return phone;
-    return phone.slice(0, 3) + '****' + phone.slice(7);
-}
+const EMPTY = {
+    all: {
+        title: '这里还没有订单',
+        desc: '可以选常用商品，也可以直接写下想买的东西',
+        actions: true,
+    },
+    unpaid: {
+        title: '没有待付款的订单',
+        desc: '完成付款后，我们才会安排去超市采购',
+        actions: true,
+    },
+    purchasing: {
+        title: '没有待代购的订单',
+        desc: '下单付款后，订单会显示在这里',
+        actions: true,
+    },
+    delivering: {
+        title: '没有配送中的订单',
+        desc: '跑腿取货送出后，订单会显示在这里',
+        actions: false,
+    },
+    done: {
+        title: '没有已完成的订单',
+        desc: '确认收货后，订单会显示在这里',
+        actions: false,
+    },
+};
 
 Page({
     data: {
-        authState: 'checking',
-        viewState: 'loading',
-        errorText: '',
-        filters: FILTERS,
-        filter: 'all',
-        allBookings: [],
-        visibleBookings: [],
+        tabs: [],
+        tab: 'all',
+        orders: [],
+        empty: EMPTY.all,
     },
 
     onShow() {
-        this.restore();
-    },
-
-    async restore() {
-        this.setData({ authState: 'checking' });
-        const result = await getApp().ensureSession();
-        if (result.error || !result.data) {
-            getApp().resetSession();
-            this.setData({ authState: 'signed-out', viewState: 'loading' });
-            return;
+        const pending = wx.getStorageSync('uu_orders_filter');
+        if (pending) {
+            wx.removeStorageSync('uu_orders_filter');
+            const known = TABS.some((t) => t.key === pending);
+            this.setData({ tab: known ? pending : 'all' });
         }
-        this.setData({ authState: 'signed-in' });
-        await this.load();
+        this.refresh();
     },
 
-    async load() {
-        this.setData({ viewState: 'loading' });
-        const result = await bookings.list();
-        if (result.error) {
-            this.setData({ viewState: 'error', errorText: result.error.message || '预约记录加载失败' });
-            return;
-        }
-        const rows = (result.data || []).map((row) => ({
-            id: row.id,
-            serviceName: row.service_name,
-            dateText: bookingDateText(row.book_date),
-            timeSlot: row.time_slot,
-            contactName: row.contact_name,
-            phoneText: maskPhone(row.contact_phone),
-            remark: row.remark || '',
-            status: row.status,
-            statusText: statusText(row.status),
-        }));
-        this.setData({ allBookings: rows, viewState: rows.length > 0 ? 'ready' : 'empty' });
-        this.applyFilter(rows);
+    refresh() {
+        const all = shop.getOrders().map((o) => {
+            const key = shop.displayStatus(o);
+            const first = o.items[0] || {};
+            const isRequest = o.kind === 'request' || first.isRequest === true;
+            const slot = o.slot || {};
+            const slotText = (slot.dateText || '') + ' ' + (slot.time || '');
+            const place = slotText.trim() || '配送时段待定';
+            const spec = first.spec || '';
+            return {
+                id: o.id,
+                createdText: o.createdText,
+                count: o.count,
+                total: o.total,
+                firstName: first.name || (isRequest ? '代购需求' : '商品'),
+                subText: spec ? spec + ' · ' + place : place,
+                image: first.image || '',
+                isRequest: isRequest,
+                amountLabel: isRequest ? '预估' : '合计',
+                statusKey: key,
+                statusText: shop.STATUS[key] || '待付款',
+                statusTone: key === 'unpaid' ? 'tone-warn'
+                    : (key === 'done' || key === 'cancelled' ? 'tone-gray' : 'tone-blue'),
+                canCancel: key === 'unpaid',
+                canPay: key === 'unpaid',
+                canConfirm: key === 'delivering',
+                canDetail: key !== 'unpaid',
+            };
+        });
+
+        const counts = { all: all.length };
+        all.forEach((o) => { counts[o.statusKey] = (counts[o.statusKey] || 0) + 1; });
+        const tabs = TABS.map((t) => Object.assign({}, t, { count: counts[t.key] || 0 }));
+
+        const tab = this.data.tab;
+        const orders = all.filter((o) => tab === 'all' || o.statusKey === tab);
+        this.setData({
+            tabs: tabs,
+            orders: orders,
+            empty: EMPTY[tab] || EMPTY.all,
+        });
     },
 
-    applyFilter(rows) {
-        const source = rows || this.data.allBookings;
-        const list = this.data.filter === 'all'
-            ? source
-            : source.filter((item) => item.status === this.data.filter);
-        this.setData({ visibleBookings: list });
+    switchTab(event) {
+        const key = event.currentTarget.dataset.key;
+        const known = TABS.some((t) => t.key === key);
+        if (!known || key === this.data.tab) return;
+        this.setData({ tab: key }, () => this.refresh());
     },
 
-    onFilterTap(event) {
-        this.setData({ filter: event.currentTarget.dataset.key }, () => this.applyFilter());
+    goDetail(event) {
+        if (this.navBusy) return;
+        this.navBusy = true;
+        wx.navigateTo({
+            url: '/pages/order-detail/order-detail?orderId=' + event.currentTarget.dataset.id,
+            complete: () => { this.navBusy = false; },
+        });
     },
 
-    onSignedIn() {
-        getApp().resetSession();
-        this.restore();
+    goPay(event) {
+        if (this.navBusy) return;
+        this.navBusy = true;
+        wx.navigateTo({
+            url: '/pages/pay/pay?orderId=' + event.currentTarget.dataset.id,
+            complete: () => { this.navBusy = false; },
+        });
     },
 
-    handleRetry() {
-        this.load();
-    },
-
-    goIndex() {
-        wx.switchTab({ url: '/pages/index/index' });
-    },
-
-    onCancel(event) {
+    cancel(event) {
+        if (this.busy) return;
+        this.busy = true;
         const id = event.currentTarget.dataset.id;
         wx.showModal({
-            title: '取消预约',
-            content: '确定取消这条预约吗？',
-            confirmText: '取消预约',
-            success: async (result) => {
-                if (!result.confirm) return;
-                const updated = await bookings.update(id, { status: 'cancelled' });
-                if (updated.error || !updated.data) {
-                    wx.showToast({ title: '取消失败，请重试', icon: 'none' });
-                    return;
+            title: '取消订单',
+            content: '取消后不会安排超市采购和跑腿配送，确定取消这笔订单吗？',
+            confirmText: '确定取消',
+            success: (res) => {
+                if (!res.confirm) return;
+                const next = shop.cancelOrder(id);
+                if (next && next.status === 'cancelled') {
+                    wx.showToast({ title: '订单已取消', icon: 'success' });
+                    this.refresh();
                 }
-                wx.showToast({ title: '已取消', icon: 'none' });
-                this.load();
             },
+            complete: () => { this.busy = false; },
+        });
+    },
+
+    confirm(event) {
+        if (this.busy) return;
+        this.busy = true;
+        const id = event.currentTarget.dataset.id;
+        wx.showModal({
+            title: '确认收货',
+            content: '商品已经送到并完成核对了吗？确认后订单将标记为已完成。',
+            confirmText: '确认收货',
+            success: (res) => {
+                if (!res.confirm) return;
+                const next = shop.confirmReceipt(id);
+                if (next && next.status === 'done') {
+                    wx.showToast({ title: '已确认收货', icon: 'success' });
+                    this.refresh();
+                }
+            },
+            complete: () => { this.busy = false; },
+        });
+    },
+
+    goMenu() {
+        if (this.navBusy) return;
+        this.navBusy = true;
+        wx.switchTab({
+            url: '/pages/menu/menu',
+            complete: () => { this.navBusy = false; },
+        });
+    },
+
+    goRequest() {
+        if (this.navBusy) return;
+        this.navBusy = true;
+        wx.navigateTo({
+            url: '/pages/request/request',
+            complete: () => { this.navBusy = false; },
         });
     },
 });

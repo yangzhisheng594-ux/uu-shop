@@ -1,0 +1,64 @@
+<view class="page">
+    <view class="intro">
+        <text class="title">提交代购需求</text>
+        <text class="label">写下想买的日常小东西，我们到超市帮你找。带 * 的为必填项</text>
+    </view>
+
+    <view class="wrap">
+        <view class="card form">
+            <view class="field-group">
+                <view class="field">
+                    <text class="field-label">商品名称<text class="required">*</text></text>
+                    <input class="field-input" value="{{request}}" data-field="request" bindinput="onField"
+                        maxlength="30" placeholder="例如：东方树叶、牙膏" placeholder-class="field-placeholder" />
+                </view>
+                <text wx:if="{{errors.request}}" class="field-error">{{errors.request}}</text>
+            </view>
+
+            <view class="field-group">
+                <view class="field">
+                    <text class="field-label">数量</text>
+                    <input class="field-input" value="{{quantity}}" data-field="quantity" bindinput="onField"
+                        maxlength="20" placeholder="例如：2 瓶 / 1 支" placeholder-class="field-placeholder" />
+                </view>
+            </view>
+
+            <view class="field-group">
+                <view class="field">
+                    <text class="field-label">品牌规格</text>
+                    <input class="field-input" value="{{brand}}" data-field="brand" bindinput="onField"
+                        maxlength="30" placeholder="选填，例如 500ml、原味" placeholder-class="field-placeholder" />
+                </view>
+            </view>
+
+            <view class="field-group">
+                <view class="field">
+                    <text class="field-label">预估金额<text class="required">*</text></text>
+                    <input class="field-input" type="digit" value="{{budget}}" data-field="budget" bindinput="onField"
+                        maxlength="10" placeholder="例如 15" placeholder-class="field-placeholder" />
+                </view>
+                <text wx:if="{{errors.budget}}" class="field-error">{{errors.budget}}</text>
+            </view>
+
+            <view class="field-group field-area">
+                <view class="row-between">
+                    <text class="field-label">补充说明</text>
+                    <text class="tiny">{{remarkLength}}/100</text>
+                </view>
+                <textarea class="field-textarea" value="{{remark}}" data-field="remark" bindinput="onField"
+                    placeholder="选填，写清包装颜色、口味等" placeholder-class="field-placeholder" maxlength="100" />
+            </view>
+        </view>
+
+        <view class="notice">
+            <image class="icon-sm" src="/assets/icon/receipt.png" />
+            <text>我们按你写下的信息采购，实际价格以小票为准，多退少补。</text>
+        </view>
+    </view>
+
+    <view class="bottom-bar submit-bar">
+        <view class="btn-primary full-btn {{submitting ? 'is-busy' : ''}}" bindtap="submit">
+            {{submitting ? '正在提交…' : '下一步 · 填写收货信息'}}
+        </view>
+    </view>
+</view>

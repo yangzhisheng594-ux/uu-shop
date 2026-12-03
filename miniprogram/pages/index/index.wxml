@@ -1,90 +1,115 @@
 <view class="page">
-    <view class="brand row-between">
-        <view class="row">
-            <image class="brand-icon" src="/assets/icons/shop.png" />
-            <view class="brand-text">
-                <text class="title-lg">UU优选</text>
-                <text class="brand-sub">商店 · 门店预约</text>
+    <view class="header">
+        <view class="row-between store-row">
+            <view class="row flex-1">
+                <image class="icon-lg" src="/assets/icon/location.png" />
+                <view class="col store-meta flex-1">
+                    <text class="title store-name ellipsis">{{store.name}}</text>
+                    <text class="tiny ellipsis">{{store.address}}</text>
+                </view>
+            </view>
+            <view class="pill">{{store.service}}</view>
+        </view>
+
+        <view class="search-bar">
+            <image class="icon-sm" src="/assets/icon/search-gray.png" />
+            <input class="search-input" value="{{keyword}}" placeholder="搜索常用商品"
+                placeholder-class="field-placeholder" confirm-type="search" bindinput="onSearch" />
+            <view wx:if="{{keyword}}" class="clear-hit tap-target" bindtap="clearSearch">
+                <image class="icon-sm" src="/assets/icon/close-gray.png" />
             </view>
         </view>
-        <view class="tag {{authState === 'signed-in' ? 'tag-accent' : ''}}" bindtap="goProfile">
-            <text>{{authState === 'signed-in' ? '已登录' : '未登录'}}</text>
-        </view>
     </view>
 
-    <view class="card store-card">
-        <view class="info-row row">
-            <image class="icon" src="/assets/icons/clock.png" />
-            <text class="info-label">营业时间</text>
-            <text class="info-value">09:00 - 19:00</text>
+    <view class="wrap {{cartCount > 0 ? 'with-bar' : ''}}">
+        <block wx:if="{{!searching}}">
+        <view class="card slots">
+            <view class="row-between">
+                <view class="col">
+                    <text class="title-sm">{{slotTitle}}</text>
+                    <text class="tiny slot-date">{{slotDate}}</text>
+                </view>
+                <text class="tiny">每天固定三趟</text>
+            </view>
+            <view class="slot-row">
+                <view class="slot-item {{item.next ? 'slot-next' : ''}}" wx:for="{{windows}}" wx:key="id">
+                    <text class="slot-label">{{item.label}}</text>
+                    <text class="slot-time">{{item.time}}</text>
+                    <text class="slot-state {{item.next ? 'blue' : ''}}">{{item.state}}</text>
+                </view>
+            </view>
+            <view class="hairline"></view>
+            <view class="row slot-note">
+                <image class="icon-sm" src="/assets/icon/clock-gray.png" />
+                <text class="tiny">{{slotNotice}}</text>
+            </view>
         </view>
-        <view class="hairline"></view>
-        <view class="info-row row">
-            <image class="icon" src="/assets/icons/pin.png" />
-            <text class="info-label">门店地址</text>
-            <text class="info-value">华中农业大学校内 · 优选商店</text>
-        </view>
-        <view class="hairline"></view>
-        <view class="info-row row">
-            <image class="icon" src="/assets/icons/phone.png" />
-            <text class="info-label">到店方式</text>
-            <text class="info-value">按预约时段到店</text>
-        </view>
-    </view>
 
-    <view class="card login-card" wx:if="{{authState === 'signed-out'}}">
-        <text class="title">预约前请先登录</text>
-        <text class="muted login-desc">微信授权登录后即可提交预约并查看记录</text>
-        <wechat-login bind:signedin="onSignedIn" />
-    </view>
-
-    <view class="section">
         <view class="section-head">
-            <text class="section-title">可预约服务</text>
-            <text class="label">{{services.length}} 项服务</text>
+            <text class="section-title">按分类找</text>
         </view>
-
-        <view class="card" wx:if="{{viewState === 'loading'}}">
-            <view class="state">
-                <text class="state-title">正在加载服务</text>
-                <text class="state-desc">请稍候</text>
-            </view>
-        </view>
-
-        <view class="card" wx:elif="{{viewState === 'error'}}">
-            <view class="state">
-                <text class="state-title">加载失败</text>
-                <text class="state-desc">{{errorText}}</text>
-                <view class="state-action">
-                    <button class="btn-ghost" bindtap="handleRetry">重新加载</button>
+        <view class="card quick">
+            <view class="quick-item tap" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="goCategory">
+                <view class="quick-icon">
+                    <image src="{{item.icon}}" />
                 </view>
+                <text class="quick-text">{{item.name}}</text>
             </view>
         </view>
+        </block>
 
-        <view class="card" wx:elif="{{viewState === 'empty'}}">
-            <view class="state">
-                <text class="state-title">暂无可预约服务</text>
-                <text class="state-desc">请稍后再来查看</text>
-            </view>
+        <view class="section-head list-head">
+            <text class="section-title">{{searching ? '搜索结果' : '常用清单'}}</text>
+            <view class="see-all tap tap-target" wx:if="{{!searching}}" bindtap="goMenu">查看全部</view>
         </view>
 
-        <view class="service-list" wx:else>
-            <view class="card service-card" wx:for="{{services}}" wx:key="id">
-                <image class="service-image" src="{{item.image}}" mode="aspectFill" />
-                <view class="service-body">
-                    <view class="row-between">
-                        <text class="service-name">{{item.name}}</text>
-                        <text class="service-duration">约 {{item.duration}}</text>
+        <view class="grid" wx:if="{{products.length > 0}}">
+            <view class="card pcard tap" wx:for="{{products}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
+                <image wx:if="{{item.image}}" class="pimg" src="{{item.image}}" mode="aspectFit" />
+                <view wx:else class="img-ph pimg">
+                    <view class="img-ph-frame">
+                        <view class="img-ph-dot"></view>
+                        <view class="img-ph-line"></view>
                     </view>
-                    <text class="service-summary">{{item.summary}}</text>
-                    <view class="service-foot row-between">
-                        <text class="service-note">到店服务 · 无需付款</text>
-                        <button class="book-button" size="mini" data-id="{{item.id}}" bindtap="goBook">预约</button>
+                </view>
+                <text class="pname ellipsis">{{item.name}}</text>
+                <text class="pdesc ellipsis">{{item.spec}}</text>
+                <view class="row-between pfoot">
+                    <text class="price pprice">¥{{item.price}}</text>
+                    <view class="add-hit tap-target" catchtap="addCart" data-id="{{item.id}}">
+                        <view class="add">+</view>
                     </view>
                 </view>
             </view>
         </view>
+
+        <view class="empty" wx:else>
+            <image class="empty-icon" src="/assets/icon/search-gray.png" />
+            <view class="empty-title">清单里没有找到「{{keyword}}」</view>
+            <view class="empty-desc">没找到的商品可以直接提交代购需求，我们帮你去超市找</view>
+            <view class="btn-ghost empty-btn" bindtap="goRequest">提交代购需求</view>
+        </view>
+
+        <view class="request-entry tap" wx:if="{{!searching}}" bindtap="goRequest">
+            <view class="col flex-1">
+                <text class="title-sm">想买清单以外的东西？</text>
+                <text class="label">写下商品名称，我们到超市帮你找</text>
+            </view>
+            <image class="icon" src="/assets/icon/arrow-right.png" />
+        </view>
+
+        <view class="footer-note" wx:if="{{!searching}}">{{store.notice}}</view>
     </view>
 
-    <text class="foot-note">提交后可在「我的预约」查看或取消</text>
+    <view class="bottom-bar cart-bar" wx:if="{{cartCount > 0}}">
+        <view class="cart-icon tap" bindtap="goMenu">
+            <image src="/assets/icon/cart.png" />
+            <view class="badge">{{cartCount}}</view>
+        </view>
+        <view class="col flex-1 cart-meta">
+            <text class="price cart-price">¥{{cartTotal}}</text>
+            <text class="tiny">已选 {{cartCount}} 件</text>
+        </view>
+        <view class="btn-primary cart-btn" bindtap="goCheckout">去结算</view>
+    </view>
 </view>

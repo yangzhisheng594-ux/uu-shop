@@ -1,0 +1,74 @@
+<view class="page product-page" wx:if="{{product}}">
+    <view class="hero">
+        <image wx:if="{{product.image}}" src="{{product.image}}" mode="aspectFit" />
+        <view wx:else class="img-ph hero-ph">
+            <view class="img-ph-frame">
+                <view class="img-ph-dot"></view>
+                <view class="img-ph-line"></view>
+            </view>
+        </view>
+    </view>
+
+    <view class="wrap">
+        <view class="card info">
+            <view class="row-between info-head">
+                <text class="title-lg">{{product.name}}</text>
+                <text class="price price-lg">¥{{product.price}}</text>
+            </view>
+            <view class="row spec-row">
+                <text class="label">规格</text>
+                <text class="spec-value">{{product.spec}}</text>
+            </view>
+            <view class="hairline"></view>
+            <view class="row-between qty-row">
+                <view class="col">
+                    <text class="title-sm">购买数量</text>
+                    <text class="tiny">单件最多 999 件</text>
+                </view>
+                <view class="stepper">
+                    <view class="step-hit tap tap-target" bindtap="changeQty" data-delta="-1">
+                        <view class="step-btn {{qty <= 1 ? 'step-off' : ''}}"><image src="/assets/icon/minus.png" /></view>
+                    </view>
+                    <text class="step-num">{{qty}}</text>
+                    <view class="step-hit tap tap-target" bindtap="changeQty" data-delta="1">
+                        <view class="step-btn step-fill"><image src="/assets/icon/plus.png" /></view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <view class="card delivery">
+            <view class="row">
+                <image class="icon" src="/assets/icon/truck.png" />
+                <text class="title-sm">{{slotTitle}} · 每天固定三趟</text>
+            </view>
+            <view class="window-list">
+                <view class="window-item" wx:for="{{windows}}" wx:key="id">
+                    <text class="window-label">{{item.label}}</text>
+                    <text class="window-time">{{item.time}}</text>
+                    <text class="tiny window-date">{{item.dateText}}</text>
+                </view>
+            </view>
+            <text class="label">我们按清单到超市采购，再由跑腿按所选时段送达</text>
+        </view>
+    </view>
+
+    <view class="bottom-bar action-bar">
+        <view class="col action-total">
+            <text class="tiny">合计</text>
+            <text class="price action-price">¥{{total}}</text>
+        </view>
+        <view class="btn-ghost action-ghost" bindtap="addCart">加入清单</view>
+        <view class="btn-primary action-buy" bindtap="buyNow">立即购买</view>
+    </view>
+</view>
+
+<view class="page" wx:else>
+    <view class="empty not-found">
+        <image class="empty-icon" src="/assets/icon/empty.png" />
+        <view class="empty-title">这款商品暂时下架了</view>
+        <view class="empty-desc">可以回到点单页看看其他商品，或者直接提交代购需求</view>
+        <view class="btn-primary not-found-btn" bindtap="goMenu">回到点单页</view>
+        <view class="btn-ghost not-found-btn" bindtap="goRequest">提交代购需求</view>
+    </view>
+</view>

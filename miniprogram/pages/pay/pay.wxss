@@ -1,0 +1,108 @@
+.pay-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60rpx 0 52rpx;
+    background: #FFFFFF;
+    border-bottom: 1rpx solid #EFF1F4;
+}
+
+.pay-caption {
+    font-size: 26rpx;
+    color: #5B6168;
+}
+
+.pay-amount {
+    margin-top: 16rpx;
+    font-size: 76rpx;
+    font-weight: 700;
+    color: #003B9E;
+    line-height: 1.2;
+}
+
+.pay-order {
+    margin-top: 16rpx;
+    font-size: 22rpx;
+    color: #71767C;
+}
+
+.pay-sub {
+    margin-top: 10rpx;
+    font-size: 22rpx;
+    color: #71767C;
+}
+
+.wrap {
+    padding-top: 24rpx;
+    padding-bottom: 180rpx;
+}
+
+.method {
+    padding: 0 28rpx;
+}
+
+.method-item {
+    padding: 28rpx 0;
+}
+
+.method-icon {
+    width: 52rpx;
+    height: 52rpx;
+    margin-right: 20rpx;
+}
+
+.method-item .tiny {
+    margin-top: 6rpx;
+}
+
+.method-tag {
+    flex: none;
+    padding: 6rpx 16rpx;
+    border-radius: 20rpx;
+    background: #EDF2FB;
+    color: #003B9E;
+    font-size: 22rpx;
+}
+
+.pay-tip {
+    padding: 20rpx 8rpx 28rpx;
+    font-size: 24rpx;
+    line-height: 1.7;
+    color: #5B6168;
+}
+
+.pay-detail {
+    padding: 8rpx 28rpx 24rpx;
+}
+
+.detail-row {
+    padding: 20rpx 0;
+    font-size: 27rpx;
+}
+
+.detail-price {
+    font-size: 34rpx;
+}
+
+.pay-actions {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding: 16rpx 24rpx;
+}
+
+.pay-later {
+    flex: 1;
+    height: 84rpx;
+    line-height: 84rpx;
+    padding: 0;
+    font-size: 28rpx;
+}
+
+.pay-confirm {
+    flex: 2;
+    height: 84rpx;
+    line-height: 84rpx;
+    padding: 0;
+    font-size: 28rpx;
+}

@@ -1,0 +1,115 @@
+<view class="page">
+    <view class="wrap" wx:if="{{items.length > 0}}">
+        <view class="card block">
+            <view class="row block-head">
+                <image class="icon" src="/assets/icon/location.png" />
+                <text class="title-sm">收货信息</text>
+                <text class="label slot-hint">带 * 为必填</text>
+            </view>
+            <view class="field-group">
+                <view class="field">
+                    <text class="field-label">收货人<text class="required">*</text></text>
+                    <input class="field-input" value="{{address.name}}" data-field="name" bindinput="onField"
+                        maxlength="20" placeholder="请填写姓名" placeholder-class="field-placeholder" />
+                </view>
+                <text wx:if="{{errors.name}}" class="field-error">{{errors.name}}</text>
+            </view>
+            <view class="field-group">
+                <view class="field">
+                    <text class="field-label">手机号<text class="required">*</text></text>
+                    <input class="field-input" type="number" maxlength="11" value="{{address.phone}}"
+                        data-field="phone" bindinput="onField" placeholder="11 位手机号" placeholder-class="field-placeholder" />
+                </view>
+                <text wx:if="{{errors.phone}}" class="field-error">{{errors.phone}}</text>
+            </view>
+            <view class="field-group">
+                <view class="field">
+                    <text class="field-label">送达地址<text class="required">*</text></text>
+                    <input class="field-input" value="{{address.detail}}" data-field="detail" bindinput="onField"
+                        maxlength="60" placeholder="如：宿舍区 3 栋 502" placeholder-class="field-placeholder" />
+                </view>
+                <text wx:if="{{errors.detail}}" class="field-error">{{errors.detail}}</text>
+            </view>
+        </view>
+
+        <view class="card block">
+            <view class="row block-head">
+                <image class="icon" src="/assets/icon/clock.png" />
+                <text class="title-sm">配送时段</text>
+                <text class="label slot-hint">今天剩余车次或明天三趟</text>
+            </view>
+            <view class="slot-option {{slotIndex === index ? 'slot-on' : ''}}" wx:for="{{slots}}" wx:key="id"
+                data-index="{{index}}" bindtap="selectSlot">
+                <view class="col flex-1">
+                    <view class="row slot-title">
+                        <text class="title-sm">{{item.dateText}} · {{item.label}}</text>
+                        <text wx:if="{{slotIndex === index}}" class="slot-selected">已选</text>
+                    </view>
+                    <text class="label">{{item.time}} 送达</text>
+                </view>
+                <view class="radio {{slotIndex === index ? 'radio-on' : ''}}"></view>
+            </view>
+            <view wx:if="{{slots.length === 0}}" class="slot-empty">当前没有可选配送时段，请稍后再来下单</view>
+            <text wx:if="{{errors.slot}}" class="field-error slot-error">{{errors.slot}}</text>
+        </view>
+
+        <view class="card block">
+            <view class="row block-head">
+                <image class="icon" src="/assets/icon/cart.png" />
+                <text class="title-sm">{{isRequest ? '代购需求' : '商品清单'}}</text>
+                <text class="label slot-hint">{{countText}}</text>
+            </view>
+            <view class="goods-item" wx:for="{{items}}" wx:key="productId">
+                <image wx:if="{{item.image}}" class="goods-img" src="{{item.image}}" mode="aspectFit" />
+                <view wx:else class="img-ph goods-img">
+                    <view class="img-ph-frame">
+                        <view class="img-ph-dot"></view>
+                        <view class="img-ph-line"></view>
+                    </view>
+                </view>
+                <view class="col flex-1 goods-info">
+                    <view class="row">
+                        <text class="title-sm ellipsis">{{item.name}}</text>
+                        <text wx:if="{{item.isRequest}}" class="tag-request">代购</text>
+                    </view>
+                    <text class="tiny">{{item.spec}} · ¥{{item.price}} × {{item.qty}}</text>
+                </view>
+                <text class="price">¥{{item.subtotal}}</text>
+            </view>
+            <view class="hairline"></view>
+            <view class="row-between total-row">
+                <text class="muted">{{isRequest ? '预估金额' : '实付金额'}}</text>
+                <text class="price total-price">¥{{total}}</text>
+            </view>
+        </view>
+
+        <view class="card block">
+            <view class="field">
+                <text class="field-label">订单备注</text>
+                <input class="field-input" value="{{remark}}" bindinput="onRemark"
+                    maxlength="50" placeholder="选填，如：放楼下即可" placeholder-class="field-placeholder" />
+            </view>
+        </view>
+
+        <view class="checkout-note" wx:if="{{isRequest}}">按预估金额下单，实际采购价以小票为准，多退少补</view>
+        <view class="checkout-note" wx:else>付款后我们到超市采购，再由跑腿按所选时段送达</view>
+    </view>
+
+    <view class="empty" wx:else>
+        <image class="empty-icon" src="/assets/icon/cart-gray.png" />
+        <view class="empty-title">还没有要结算的内容</view>
+        <view class="empty-desc">可以选常用商品，或直接提需求</view>
+        <view class="empty-actions">
+            <view class="btn-ghost empty-btn" bindtap="goRequest">提需求</view>
+            <view class="btn-primary empty-btn" bindtap="goMenu">去点单</view>
+        </view>
+    </view>
+
+    <view class="bottom-bar submit-bar" wx:if="{{items.length > 0}}">
+        <view class="col flex-1">
+            <text class="tiny">{{isRequest ? '预估金额' : '实付金额'}}</text>
+            <text class="price submit-price">¥{{total}}</text>
+        </view>
+        <view class="btn-primary submit-btn {{submitting ? 'is-busy' : ''}}" bindtap="submit">{{submitLabel}}</view>
+    </view>
+</view>

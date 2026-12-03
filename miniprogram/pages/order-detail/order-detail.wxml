@@ -1,0 +1,132 @@
+<view class="page" wx:if="{{order}}">
+    <view class="status-hero">
+        <image class="hero-icon" src="{{statusIcon}}" />
+        <text class="hero-title">{{statusText}}</text>
+        <text class="hero-desc">{{statusDesc}}</text>
+    </view>
+
+    <view class="paid-banner" wx:if="{{paid}}">
+        <image class="icon-sm" src="/assets/icon/check.png" />
+        <text>支付成功，我们按清单去超市采购</text>
+    </view>
+
+    <view class="wrap {{statusKey !== 'purchasing' ? 'with-bar' : ''}}">
+        <view class="card block">
+            <view class="row-between block-head">
+                <text class="title-sm">订单进度</text>
+                <text class="tiny">共 5 步</text>
+            </view>
+            <view class="timeline">
+                <view class="step {{item.done ? 'step-done' : ''}} {{item.active ? 'step-active' : ''}}"
+                    wx:for="{{steps}}" wx:key="title">
+                    <view class="step-rail">
+                        <view class="step-dot"></view>
+                        <view class="step-line" wx:if="{{!item.last}}"></view>
+                    </view>
+                    <view class="col flex-1 step-body">
+                        <view class="row step-head">
+                            <text class="step-title">{{item.title}}</text>
+                            <text class="step-state {{item.active ? 'state-active' : ''}}">{{item.stateText}}</text>
+                        </view>
+                        <text class="tiny">{{item.desc}}</text>
+                    </view>
+                    <text class="tiny step-time">{{item.time}}</text>
+                </view>
+            </view>
+        </view>
+
+        <view class="card block">
+            <view class="row block-head">
+                <image class="icon" src="/assets/icon/truck.png" />
+                <text class="title-sm">配送信息</text>
+            </view>
+            <view class="row-between info-row">
+                <text class="muted">送达时段</text>
+                <text class="blue">{{order.slot.dateText}} {{order.slot.time}}</text>
+            </view>
+            <view class="row-between info-row">
+                <text class="muted">配送方式</text>
+                <text>跑腿送达 · 每天固定三趟</text>
+            </view>
+            <view class="row-between info-row">
+                <text class="muted">采购方式</text>
+                <text>我们到超市代购后送出</text>
+            </view>
+        </view>
+
+        <view class="card block">
+            <view class="row block-head">
+                <image class="icon" src="/assets/icon/location.png" />
+                <text class="title-sm">收货信息</text>
+            </view>
+            <view class="row-between info-row">
+                <text class="muted">收货人</text>
+                <text>{{order.address.name}} {{order.address.phone}}</text>
+            </view>
+            <view class="row-between info-row">
+                <text class="muted">地址</text>
+                <text class="address-text">{{order.address.detail}}</text>
+            </view>
+            <view class="row-between info-row" wx:if="{{order.remark}}">
+                <text class="muted">备注</text>
+                <text class="address-text">{{order.remark}}</text>
+            </view>
+        </view>
+
+        <view class="card block">
+            <view class="row block-head">
+                <image class="icon" src="/assets/icon/cart.png" />
+                <text class="title-sm">{{isRequest ? '代购需求单' : '商品清单'}}</text>
+                <text class="label slot-hint">共 {{order.count}} 件</text>
+            </view>
+            <view class="goods-item" wx:for="{{order.items}}" wx:key="productId">
+                <image wx:if="{{item.image}}" class="goods-img" src="{{item.image}}" mode="aspectFit" />
+                <view wx:else class="img-ph goods-img">
+                    <view class="img-ph-frame">
+                        <view class="img-ph-dot"></view>
+                        <view class="img-ph-line"></view>
+                    </view>
+                </view>
+                <view class="col flex-1 goods-info">
+                    <view class="row">
+                        <text class="title-sm ellipsis">{{item.name}}</text>
+                        <text wx:if="{{item.isRequest}}" class="tag-request">代购需求</text>
+                    </view>
+                    <text class="tiny">{{item.spec}} · ¥{{item.price}} × {{item.qty}}</text>
+                </view>
+                <text class="price">¥{{item.subtotal}}</text>
+            </view>
+            <view class="hairline"></view>
+            <view class="row-between total-row">
+                <text class="muted">{{isRequest ? '预估金额' : '实付金额'}}</text>
+                <text class="price total-price">¥{{order.total}}</text>
+            </view>
+            <view class="request-note" wx:if="{{isRequest}}">
+                <text class="request-note-title">关于预估金额</text>
+                <text class="request-note-text">这是你填写的预算，不是最终货款。我们按超市实际采购小票结算，多退少补。</text>
+            </view>
+        </view>
+
+        <view class="card block meta-block">
+            <view class="row-between info-row">
+                <text class="muted">订单编号</text>
+                <text class="tiny order-id-text">{{order.id}}</text>
+            </view>
+            <view class="row-between info-row">
+                <text class="muted">下单时间</text>
+                <text class="tiny">{{order.createdText}}</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="bottom-bar detail-actions" wx:if="{{statusKey === 'unpaid'}}">
+        <view class="btn-ghost flex-1" bindtap="cancel">取消订单</view>
+        <view class="btn-primary flex-1" bindtap="pay">去支付 ¥{{order.total}}</view>
+    </view>
+    <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'delivering'}}">
+        <view class="btn-primary full-btn" bindtap="confirm">确认收货</view>
+    </view>
+    <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'done' || statusKey === 'cancelled'}}">
+        <view class="btn-ghost full-btn" bindtap="goMenu">再去逛逛</view>
+    </view>
+</view>

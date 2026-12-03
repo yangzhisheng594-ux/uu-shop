@@ -1,19 +1,10 @@
-const { cloud } = require('./utils/cloud');
-
+/** UU优选：纯本地数据层，无登录与云依赖，后续可按需接入后端 */
 App({
     globalData: {
         appName: 'UU优选',
-        storeType: '商店',
     },
 
-    ensureSession() {
-        if (!this.sessionPromise) {
-            this.sessionPromise = cloud.auth.getSession();
-        }
-        return this.sessionPromise;
-    },
-
-    resetSession() {
-        this.sessionPromise = null;
+    onLaunch() {
+        // 预留：接入登录 / 云数据时在此初始化
     },
 });

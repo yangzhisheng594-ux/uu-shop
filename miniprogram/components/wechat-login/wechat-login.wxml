@@ -1,5 +1,0 @@
-<view class="login-box">
-    <button class="btn-primary login-button" bindtap="handleLogin" loading="{{loading}}" disabled="{{loading}}">微信授权登录</button>
-    <text class="login-error" wx:if="{{errorText}}">{{errorText}}</text>
-    <text class="login-hint">登录后即可提交预约、查看预约记录</text>
-</view>

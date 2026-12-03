@@ -1,22 +1,25 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/menu/menu",
     "pages/orders/orders",
     "pages/profile/profile",
-    "pages/book/book",
-    "pages/result/result",
-    "pages/images/images"
+    "pages/product/product",
+    "pages/request/request",
+    "pages/checkout/checkout",
+    "pages/pay/pay",
+    "pages/order-detail/order-detail"
   ],
   "window": {
     "navigationBarTitleText": "UU优选",
-    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f7f7f8",
+    "backgroundColor": "#F5F6F8",
     "backgroundTextStyle": "light"
   },
   "tabBar": {
-    "color": "#9AA0A6",
-    "selectedColor": "#2B6CE0",
+    "color": "#71767C",
+    "selectedColor": "#003B9E",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
@@ -27,8 +30,14 @@
         "selectedIconPath": "assets/tab/home-active.png"
       },
       {
+        "pagePath": "pages/menu/menu",
+        "text": "点单",
+        "iconPath": "assets/tab/cup.png",
+        "selectedIconPath": "assets/tab/cup-active.png"
+      },
+      {
         "pagePath": "pages/orders/orders",
-        "text": "我的预约",
+        "text": "订单",
         "iconPath": "assets/tab/orders.png",
         "selectedIconPath": "assets/tab/orders-active.png"
       },

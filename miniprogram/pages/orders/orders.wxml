@@ -1,79 +1,71 @@
 <view class="page">
-    <view class="head row-between">
-        <text class="title-lg">我的预约</text>
-        <text class="label">UU优选 · 商店</text>
+    <view class="tabs">
+        <view class="tab-item {{tab === item.key ? 'tab-on' : ''}}" wx:for="{{tabs}}" wx:key="key"
+            data-key="{{item.key}}" bindtap="switchTab">
+            <text>{{item.name}}</text>
+            <text wx:if="{{item.count > 0}}" class="tab-count">{{item.count}}</text>
+            <view class="tab-line" wx:if="{{tab === item.key}}"></view>
+        </view>
     </view>
 
-    <view class="card login-card" wx:if="{{authState === 'signed-out'}}">
-        <text class="title">登录后查看预约</text>
-        <text class="muted login-desc">预约记录仅本人可见</text>
-        <wechat-login bind:signedin="onSignedIn" />
+    <view class="wrap" wx:if="{{orders.length > 0}}">
+        <view class="card order-card" wx:for="{{orders}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+            <view class="row-between order-head">
+                <view class="col head-left">
+                    <text class="order-id">订单号 {{item.id}}</text>
+                    <text class="tiny">{{item.createdText}}</text>
+                </view>
+                <text class="status-pill {{item.statusTone}}">{{item.statusText}}</text>
+            </view>
+
+            <view class="row order-goods">
+                <image wx:if="{{item.image}}" class="order-thumb" src="{{item.image}}" mode="aspectFit" />
+                <view wx:else class="img-ph order-thumb">
+                    <view class="img-ph-frame">
+                        <view class="img-ph-dot"></view>
+                        <view class="img-ph-line"></view>
+                    </view>
+                </view>
+                <view class="col flex-1 order-info">
+                    <view class="row name-row">
+                        <text class="title-sm ellipsis">{{item.firstName}}</text>
+                        <text wx:if="{{item.isRequest}}" class="tag-request">代购需求单</text>
+                    </view>
+                    <text class="tiny ellipsis">{{item.subText}}</text>
+                </view>
+                <view class="col amount-col">
+                    <text class="tiny">{{item.amountLabel}}</text>
+                    <text class="price order-total">¥{{item.total}}</text>
+                </view>
+            </view>
+
+            <view class="row-between order-foot">
+                <text class="tiny">共 {{item.count}} 件</text>
+                <text wx:if="{{item.isRequest}}" class="tiny request-hint">按实际采购小票结算，多退少补</text>
+            </view>
+
+            <view class="hairline"></view>
+            <view class="row order-actions">
+                <view class="mini-btn" wx:if="{{item.canCancel}}" catchtap="cancel" data-id="{{item.id}}">取消订单</view>
+                <view class="mini-btn mini-primary" wx:if="{{item.canPay}}" catchtap="goPay" data-id="{{item.id}}">去支付</view>
+                <view class="mini-btn" wx:if="{{item.canDetail}}" catchtap="goDetail" data-id="{{item.id}}">查看详情</view>
+                <view class="mini-btn mini-primary" wx:if="{{item.canConfirm}}" catchtap="confirm" data-id="{{item.id}}">确认收货</view>
+            </view>
+        </view>
     </view>
 
-    <block wx:elif="{{authState === 'signed-in'}}">
-        <view class="filter-row">
-            <view class="filter-chip {{item.key === filter ? 'filter-active' : ''}}" wx:for="{{filters}}" wx:key="key" data-key="{{item.key}}" bindtap="onFilterTap">
-                <text>{{item.text}}</text>
+    <view class="empty" wx:else>
+        <view class="img-ph empty-ph">
+            <view class="img-ph-frame">
+                <view class="img-ph-dot"></view>
+                <view class="img-ph-line"></view>
             </view>
         </view>
-
-        <view class="card" wx:if="{{viewState === 'loading'}}">
-            <view class="state">
-                <text class="state-title">正在加载预约</text>
-                <text class="state-desc">请稍候</text>
-            </view>
+        <view class="empty-title">{{empty.title}}</view>
+        <view class="empty-desc">{{empty.desc}}</view>
+        <view class="empty-actions" wx:if="{{empty.actions}}">
+            <view class="btn-ghost empty-btn" bindtap="goRequest">提需求</view>
+            <view class="btn-primary empty-btn" bindtap="goMenu">去点单</view>
         </view>
-
-        <view class="card" wx:elif="{{viewState === 'error'}}">
-            <view class="state">
-                <text class="state-title">加载失败</text>
-                <text class="state-desc">{{errorText}}</text>
-                <view class="state-action">
-                    <button class="btn-ghost" bindtap="handleRetry">重新加载</button>
-                </view>
-            </view>
-        </view>
-
-        <view class="card" wx:elif="{{viewState === 'empty'}}">
-            <view class="state">
-                <text class="state-title">还没有预约记录</text>
-                <text class="state-desc">在首页选择服务即可预约到店</text>
-                <view class="state-action">
-                    <button class="btn-ghost" bindtap="goIndex">去预约</button>
-                </view>
-            </view>
-        </view>
-
-        <view class="card" wx:elif="{{visibleBookings.length === 0}}">
-            <view class="state">
-                <text class="state-title">该分类下暂无记录</text>
-                <text class="state-desc">可切换其他分类查看</text>
-            </view>
-        </view>
-
-        <view class="order-list" wx:else>
-            <view class="card order-card" wx:for="{{visibleBookings}}" wx:key="id">
-                <view class="row-between">
-                    <text class="order-name">{{item.serviceName}}</text>
-                    <text class="tag {{item.status === 'cancelled' ? '' : 'tag-accent'}}">{{item.statusText}}</text>
-                </view>
-                <view class="hairline order-line"></view>
-                <view class="order-row row">
-                    <image class="icon" src="/assets/icons/calendar.png" />
-                    <text class="order-text">{{item.dateText}} · {{item.timeSlot}}</text>
-                </view>
-                <view class="order-row row">
-                    <image class="icon" src="/assets/icons/user.png" />
-                    <text class="order-text">{{item.contactName}} · {{item.phoneText}}</text>
-                </view>
-                <view class="order-row row" wx:if="{{item.remark}}">
-                    <image class="icon" src="/assets/icons/image.png" />
-                    <text class="order-text">备注：{{item.remark}}</text>
-                </view>
-                <view class="order-foot" wx:if="{{item.status !== 'cancelled'}}">
-                    <button class="cancel-button" size="mini" data-id="{{item.id}}" bindtap="onCancel">取消预约</button>
-                </view>
-            </view>
-        </view>
-    </block>
+    </view>
 </view>

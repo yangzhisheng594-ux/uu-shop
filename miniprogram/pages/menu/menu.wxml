@@ -1,0 +1,106 @@
+<view class="page menu-page">
+    <view class="menu-head">
+        <view class="row-between">
+            <view class="row">
+                <image class="icon" src="/assets/icon/location.png" />
+                <text class="title-sm">{{store.name}}</text>
+            </view>
+            <view class="request-hit tap tap-target" bindtap="goRequest">提交代购需求 ›</view>
+        </view>
+        <text class="tiny">{{store.service}} · {{store.notice}}</text>
+    </view>
+
+    <view class="menu-body">
+        <scroll-view class="cat-list" scroll-y>
+            <view class="cat-item {{currentCat === item.id ? 'cat-active' : ''}}" wx:for="{{categories}}"
+                wx:key="id" data-id="{{item.id}}" bindtap="switchCat">
+                <text>{{item.name}}</text>
+            </view>
+            <view class="cat-bottom"></view>
+        </scroll-view>
+
+        <scroll-view class="prod-list" scroll-y>
+            <view class="cat-title">
+                <text class="title-sm">{{currentCatName}}</text>
+                <text class="tiny"> · {{products.length}} 件</text>
+            </view>
+            <view class="prod-item" wx:for="{{products}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
+                <image wx:if="{{item.image}}" class="prod-img" src="{{item.image}}" mode="aspectFit" />
+                <view wx:else class="img-ph prod-img">
+                    <view class="img-ph-frame">
+                        <view class="img-ph-dot"></view>
+                        <view class="img-ph-line"></view>
+                    </view>
+                </view>
+                <view class="col flex-1 prod-info">
+                    <text class="prod-name ellipsis">{{item.name}}</text>
+                    <text class="tiny">{{item.spec}}</text>
+                    <view class="row-between prod-foot">
+                        <text class="price prod-price">¥{{item.price}}</text>
+                        <view class="stepper" wx:if="{{item.qty > 0}}">
+                            <view class="step-hit tap tap-target" catchtap="minus" data-id="{{item.id}}" data-qty="{{item.qty}}">
+                                <view class="step-btn"><image src="/assets/icon/minus.png" /></view>
+                            </view>
+                            <text class="step-num">{{item.qty}}</text>
+                            <view class="step-hit tap tap-target" catchtap="add" data-id="{{item.id}}">
+                                <view class="step-btn step-fill"><image src="/assets/icon/plus.png" /></view>
+                            </view>
+                        </view>
+                        <view class="add-hit tap tap-target" wx:else catchtap="add" data-id="{{item.id}}">
+                            <view class="add">+</view>
+                        </view>
+                    </view>
+                </view>
+            </view>
+            <view class="list-end">— 清单到底 —</view>
+        </scroll-view>
+    </view>
+
+    <view class="mask" wx:if="{{showCart}}" bindtap="closeCart"></view>
+
+    <view class="cart-panel" wx:if="{{showCart}}">
+        <view class="row-between panel-head">
+            <text class="title-sm">已选清单 · {{cartCount}} 件</text>
+            <view class="clear-hit tap tap-target" bindtap="clearCart">
+                <image class="icon-sm" src="/assets/icon/trash-gray.png" />
+                <text class="label">清空</text>
+            </view>
+        </view>
+        <scroll-view class="panel-list" scroll-y>
+            <view class="panel-item" wx:for="{{cartItems}}" wx:key="productId">
+                <image wx:if="{{item.image}}" class="panel-img" src="{{item.image}}" mode="aspectFit" />
+                <view wx:else class="img-ph panel-img">
+                    <view class="img-ph-frame">
+                        <view class="img-ph-dot"></view>
+                        <view class="img-ph-line"></view>
+                    </view>
+                </view>
+                <view class="col flex-1 panel-info">
+                    <text class="title-sm ellipsis">{{item.name}}</text>
+                    <text class="price">¥{{item.price}}</text>
+                </view>
+                <view class="stepper">
+                    <view class="step-hit tap tap-target" catchtap="minus" data-id="{{item.productId}}" data-qty="{{item.qty}}">
+                        <view class="step-btn"><image src="/assets/icon/minus.png" /></view>
+                    </view>
+                    <text class="step-num">{{item.qty}}</text>
+                    <view class="step-hit tap tap-target" catchtap="add" data-id="{{item.productId}}">
+                        <view class="step-btn step-fill"><image src="/assets/icon/plus.png" /></view>
+                    </view>
+                </view>
+            </view>
+        </scroll-view>
+    </view>
+
+    <view class="bottom-bar menu-bar">
+        <view class="bar-cart tap" bindtap="toggleCart">
+            <image src="/assets/icon/cart.png" />
+            <view class="badge" wx:if="{{cartCount > 0}}">{{cartCount}}</view>
+        </view>
+        <view class="col flex-1 bar-meta">
+            <text class="bar-price">¥{{cartTotal}}</text>
+            <text class="bar-tip">已选 {{cartCount}} 件</text>
+        </view>
+        <view class="bar-btn {{cartCount > 0 ? '' : 'bar-btn-off'}}" bindtap="goCheckout">去结算</view>
+    </view>
+</view>

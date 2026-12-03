@@ -1,10 +1,17 @@
+/* UU优选 设计基线：品牌深蓝 + 白底 + 大圆角 + 1rpx 细分隔线，不使用渐变与投影
+   全局 token（页面只使用下方既有类名，勿散写颜色值）：
+   背景 #F5F6F8 / 表面 #FFFFFF / 正文 #1A1D21
+   次级文字 #5B6168（≈7:1）/ 三级文字 #71767C（≈4.6:1，白底）
+   品牌 #003B9E / 品牌浅底 #EDF2FB / 细线 #EFF1F4 / 描边 #D9E1EF
+   字号 22 / 24 / 28 / 32 / 42rpx；栅格间距 24rpx；卡片圆角 20rpx，按钮全圆角
+   可点击元素触控高度 ≥88rpx；状态必须同时有文字标签，不能只靠颜色 */
 page {
     min-height: 100%;
-    background: #F7F7F8;
-    color: #111315;
+    background: #F5F6F8;
+    color: #1A1D21;
     font-size: 28rpx;
-    line-height: 1.55;
-    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
 }
 
 button::after {
@@ -14,20 +21,34 @@ button::after {
 .page {
     box-sizing: border-box;
     min-height: 100vh;
-    padding: 28rpx 28rpx 64rpx;
+    background: #F5F6F8;
+}
+
+.page-white {
+    background: #FFFFFF;
+}
+
+.wrap {
+    box-sizing: border-box;
+    padding: 24rpx 24rpx 48rpx;
 }
 
 .card {
     box-sizing: border-box;
     background: #FFFFFF;
-    border: 1rpx solid #EDEEEF;
-    border-radius: 16rpx;
-    padding: 28rpx;
+    border: 1rpx solid #EFF1F4;
+    border-radius: 20rpx;
+    padding: 24rpx;
+}
+
+.card-flat {
+    padding: 0;
+    overflow: hidden;
 }
 
 .hairline {
     height: 1rpx;
-    background: #EDEEEF;
+    background: #EFF1F4;
 }
 
 .row {
@@ -41,20 +62,30 @@ button::after {
     justify-content: space-between;
 }
 
+.col {
+    display: flex;
+    flex-direction: column;
+}
+
+.flex-1 {
+    flex: 1;
+    min-width: 0;
+}
+
 .muted {
-    color: #6B7075;
+    color: #5B6168;
 }
 
 .tertiary {
-    color: #9AA0A6;
+    color: #71767C;
 }
 
-.accent {
-    color: #2B6CE0;
+.blue {
+    color: #003B9E;
 }
 
 .title-lg {
-    font-size: 44rpx;
+    font-size: 42rpx;
     font-weight: 700;
     letter-spacing: -1rpx;
 }
@@ -64,135 +95,276 @@ button::after {
     font-weight: 600;
 }
 
-.label {
-    font-size: 24rpx;
-    color: #6B7075;
+.title-sm {
+    font-size: 28rpx;
+    font-weight: 600;
 }
 
-.section {
-    margin-top: 40rpx;
+.label {
+    font-size: 24rpx;
+    color: #5B6168;
+}
+
+.tiny {
+    font-size: 22rpx;
+    color: #71767C;
+}
+
+.price {
+    color: #003B9E;
+    font-weight: 700;
+}
+
+.ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.icon {
+    width: 36rpx;
+    height: 36rpx;
+    flex: none;
+}
+
+.icon-sm {
+    width: 28rpx;
+    height: 28rpx;
+    flex: none;
+}
+
+.icon-lg {
+    width: 44rpx;
+    height: 44rpx;
+    flex: none;
+}
+
+.btn-primary {
+    box-sizing: border-box;
+    min-height: 88rpx;
+    line-height: 88rpx;
+    padding: 0 40rpx;
+    border-radius: 44rpx;
+    background: #003B9E;
+    color: #FFFFFF;
+    font-size: 28rpx;
+    font-weight: 600;
+    text-align: center;
+}
+
+.btn-primary[disabled] {
+    background: #B9C7DF;
+    color: #1A1D21;
+}
+
+.btn-ghost {
+    box-sizing: border-box;
+    min-height: 88rpx;
+    line-height: 88rpx;
+    padding: 0 40rpx;
+    border-radius: 44rpx;
+    background: #FFFFFF;
+    border: 1rpx solid #D9E1EF;
+    color: #003B9E;
+    font-size: 28rpx;
+    font-weight: 500;
+    text-align: center;
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6rpx 18rpx;
+    border-radius: 22rpx;
+    background: #EDF2FB;
+    color: #003B9E;
+    font-size: 24rpx;
+}
+
+.pill-gray {
+    background: #F2F3F5;
+    color: #5B6168;
 }
 
 .section-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 20rpx;
+    margin-bottom: 24rpx;
 }
 
 .section-title {
-    font-size: 30rpx;
-    font-weight: 600;
+    font-size: 32rpx;
+    font-weight: 700;
 }
 
-.icon {
-    width: 32rpx;
-    height: 32rpx;
-    flex: none;
-}
-
-.icon-sm {
-    width: 26rpx;
-    height: 26rpx;
-    flex: none;
-}
-
-.btn-primary {
-    height: 88rpx;
-    line-height: 88rpx;
-    padding: 0 32rpx;
-    border-radius: 12rpx;
-    background: #2B6CE0;
-    color: #FFFFFF;
-    font-size: 28rpx;
-    font-weight: 500;
-}
-
-.btn-primary[disabled] {
-    background: #B7C7E6;
-    color: #FFFFFF;
-}
-
-.btn-ghost {
-    height: 88rpx;
-    line-height: 88rpx;
-    padding: 0 32rpx;
-    border-radius: 12rpx;
-    background: #FFFFFF;
-    border: 1rpx solid #EDEEEF;
-    color: #111315;
-    font-size: 28rpx;
-}
-
-.tag {
-    padding: 4rpx 14rpx;
-    border: 1rpx solid #EDEEEF;
-    border-radius: 8rpx;
-    font-size: 22rpx;
-    color: #6B7075;
-}
-
-.tag-accent {
-    color: #2B6CE0;
-    border-color: #D8E3F8;
-}
-
-.state {
-    padding: 72rpx 24rpx;
+.empty {
+    padding: 96rpx 24rpx;
     text-align: center;
 }
 
-.state-title {
-    font-size: 30rpx;
+.empty-icon {
+    width: 112rpx;
+    height: 112rpx;
+    margin-bottom: 24rpx;
+}
+
+.empty-title {
+    font-size: 32rpx;
     font-weight: 600;
 }
 
-.state-desc {
+.empty-desc {
     margin-top: 12rpx;
-    color: #6B7075;
-    font-size: 26rpx;
+    color: #71767C;
+    font-size: 28rpx;
 }
 
-.state-action {
-    margin-top: 32rpx;
-}
-
-.link {
-    color: #2B6CE0;
-    font-size: 26rpx;
-}
-
-.form-item {
-    padding: 24rpx 0;
-    border-bottom: 1rpx solid #EDEEEF;
-}
-
-.form-label {
-    font-size: 26rpx;
-    color: #6B7075;
-}
-
-.form-value {
+.field {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-top: 12rpx;
-    font-size: 30rpx;
+    min-height: 100rpx;
+    border-bottom: 1rpx solid #EFF1F4;
 }
 
-.form-input {
-    width: 100%;
-    height: 64rpx;
-    margin-top: 12rpx;
-    font-size: 30rpx;
+.field:last-child {
+    border-bottom: none;
 }
 
-.form-error {
-    font-size: 24rpx;
-    color: #C0392B;
-    margin-top: 8rpx;
+.field-label {
+    width: 150rpx;
+    flex: none;
+    font-size: 28rpx;
+    color: #1A1D21;
 }
 
-.field-error {
-    border-bottom-color: #C0392B;
+.field-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 28rpx;
+    color: #1A1D21;
+}
+
+.field-placeholder {
+    color: #71767C;
+}
+
+/* 点击反馈：按压 + 键盘聚焦均给出可见提示（颜色之外还有透明度/描边变化） */
+.tap:active,
+.btn-primary:active,
+.btn-ghost:active {
+    opacity: 0.65;
+}
+
+.tap:hover,
+.btn-primary:hover,
+.btn-ghost:hover {
+    opacity: 0.85;
+}
+
+.tap:focus-visible,
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible {
+    outline: 2rpx solid #003B9E;
+    outline-offset: 2rpx;
+}
+
+/* 需要满足 ≥88rpx 触控高度的自定义点击区域统一套用 */
+.tap-target {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 88rpx;
+}
+
+/* 仅供读屏使用的状态文字：状态不能只靠颜色表达 */
+.sr-only {
+    position: absolute;
+    width: 1rpx;
+    height: 1rpx;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    background: #FFFFFF;
+    border-top: 1rpx solid #EFF1F4;
+    padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+    z-index: 20;
+}
+
+.radio {
+    width: 36rpx;
+    height: 36rpx;
+    flex: none;
+    box-sizing: border-box;
+    border-radius: 18rpx;
+    border: 2rpx solid #D9E1EF;
+}
+
+.radio-on {
+    background: #003B9E;
+    border-color: #003B9E;
+}
+
+.radio-on::after {
+    content: '';
+    display: block;
+    width: 12rpx;
+    height: 12rpx;
+    border-radius: 6rpx;
+    background: #FFFFFF;
+    margin: 10rpx auto;
+}
+
+/* 商品图片占位：上传图片后把 .img-ph 换成 image 即可，样式与其他占位保持一致 */
+.img-ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    background: #F2F3F5;
+    border-radius: 12rpx;
+    flex: none;
+}
+
+.img-ph-frame {
+    position: relative;
+    width: 48rpx;
+    height: 40rpx;
+    border: 2rpx solid #D9DDE3;
+    border-radius: 8rpx;
+}
+
+.img-ph-dot {
+    position: absolute;
+    top: 7rpx;
+    left: 7rpx;
+    width: 8rpx;
+    height: 8rpx;
+    border-radius: 4rpx;
+    background: #D9DDE3;
+}
+
+.img-ph-line {
+    position: absolute;
+    left: 7rpx;
+    right: 7rpx;
+    bottom: 7rpx;
+    height: 2rpx;
+    background: #D9DDE3;
+}
+
+.tag-request {
+    padding: 4rpx 12rpx;
+    border-radius: 8rpx;
+    background: #EDF2FB;
+    color: #003B9E;
+    font-size: 22rpx;
 }

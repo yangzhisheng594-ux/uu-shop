@@ -1,79 +1,76 @@
 <view class="page">
-    <view class="head">
-        <text class="title-lg">我的</text>
-        <text class="head-desc">UU优选 · 商店</text>
-    </view>
-
-    <view class="card login-card" wx:if="{{authState === 'signed-out'}}">
-        <text class="title">微信授权登录</text>
-        <text class="muted login-desc">登录后可以预约服务、管理预约记录与服务图片</text>
-        <wechat-login bind:signedin="onSignedIn" />
-    </view>
-
-    <block wx:elif="{{authState === 'signed-in'}}">
-        <view class="card user-card row">
-            <view class="avatar"><text>{{avatarText}}</text></view>
-            <view class="user-text">
-                <text class="user-name">{{displayName}}</text>
-                <text class="muted user-sub">已通过微信授权登录</text>
-            </view>
+    <view class="user-card">
+        <view class="avatar">
+            <image src="/assets/icon/shop.png" />
         </view>
-
-        <view class="section">
-            <view class="section-head"><text class="section-title">服务</text></view>
-            <view class="card menu-card">
-                <view class="menu-row row-between" bindtap="goOrders">
-                    <view class="row">
-                        <image class="icon" src="/assets/icons/calendar.png" />
-                        <text class="menu-text">我的预约</text>
-                    </view>
-                    <image class="icon-sm" src="/assets/icons/arrow.png" />
-                </view>
-                <view class="hairline"></view>
-                <view class="menu-row row-between" bindtap="goImages">
-                    <view class="row">
-                        <image class="icon" src="/assets/icons/image.png" />
-                        <text class="menu-text">服务图片管理</text>
-                    </view>
-                    <image class="icon-sm" src="/assets/icons/arrow.png" />
-                </view>
-                <view class="hairline"></view>
-                <view class="menu-row row-between" bindtap="showStoreInfo">
-                    <view class="row">
-                        <image class="icon" src="/assets/icons/shop.png" />
-                        <text class="menu-text">门店信息</text>
-                    </view>
-                    <image class="icon-sm" src="/assets/icons/arrow.png" />
-                </view>
-            </view>
-        </view>
-
-        <view class="section">
-            <view class="card menu-card">
-                <view class="menu-row row-between" bindtap="signOut">
-                    <view class="row">
-                        <image class="icon" src="/assets/icons/logout.png" />
-                        <text class="menu-text">退出登录</text>
-                    </view>
-                    <image class="icon-sm" src="/assets/icons/arrow.png" />
-                </view>
-            </view>
-        </view>
-    </block>
-
-    <view class="section" wx:if="{{authState === 'checking'}}">
-        <view class="card">
-            <view class="state">
-                <text class="state-title">正在检查登录状态</text>
-            </view>
+        <view class="col user-meta">
+            <text class="title-lg">{{store.name}}</text>
+            <text class="tiny">{{store.service}}</text>
         </view>
     </view>
 
-    <view class="section store-block">
-        <view class="card">
-            <view class="row"><image class="icon" src="/assets/icons/clock.png" /><text class="store-text">营业时间 09:00 - 19:00</text></view>
-            <view class="hairline store-line"></view>
-            <view class="row"><image class="icon" src="/assets/icons/pin.png" /><text class="store-text">华中农业大学校内 · 优选商店</text></view>
+    <view class="wrap">
+        <view class="card block">
+            <view class="row-between" data-filter="all" bindtap="goOrders">
+                <text class="title-sm">我的订单</text>
+                <view class="row">
+                    <text class="label">全部订单</text>
+                    <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />
+                </view>
+            </view>
+            <view class="hairline"></view>
+            <view class="entries">
+                <view class="entry" data-filter="unpaid" bindtap="goOrders">
+                    <view class="entry-icon"><image src="/assets/icon/wallet.png" /></view>
+                    <text>待付款</text>
+                    <view class="entry-badge" wx:if="{{counts.unpaid > 0}}">{{counts.unpaid}}</view>
+                </view>
+                <view class="entry" data-filter="purchasing" bindtap="goOrders">
+                    <view class="entry-icon"><image src="/assets/icon/shop.png" /></view>
+                    <text>待代购</text>
+                    <view class="entry-badge" wx:if="{{counts.purchasing > 0}}">{{counts.purchasing}}</view>
+                </view>
+                <view class="entry" data-filter="delivering" bindtap="goOrders">
+                    <view class="entry-icon"><image src="/assets/icon/truck.png" /></view>
+                    <text>配送中</text>
+                    <view class="entry-badge" wx:if="{{counts.delivering > 0}}">{{counts.delivering}}</view>
+                </view>
+                <view class="entry" data-filter="done" bindtap="goOrders">
+                    <view class="entry-icon"><image src="/assets/icon/check.png" /></view>
+                    <text>已完成</text>
+                    <view class="entry-badge" wx:if="{{counts.done > 0}}">{{counts.done}}</view>
+                </view>
+            </view>
         </view>
+
+        <view class="request-entry tap" bindtap="goRequest">
+            <view class="col flex-1">
+                <text class="title-sm">提交代购需求</text>
+                <text class="label">超市里没列出来的，直接告诉我们</text>
+            </view>
+            <image class="icon" src="/assets/icon/arrow-right.png" />
+        </view>
+
+        <view class="card block">
+            <view class="row block-head">
+                <image class="icon" src="/assets/icon/truck.png" />
+                <text class="title-sm">配送时间</text>
+            </view>
+            <view class="window-item" wx:for="{{windows}}" wx:key="id">
+                <text>{{item.label}}</text>
+                <text class="blue">{{item.time}}</text>
+            </view>
+            <view class="hairline"></view>
+            <view class="row info-row">
+                <image class="icon-sm" src="/assets/icon/location-gray.png" />
+                <text class="label">{{store.address}}</text>
+            </view>
+            <view class="row info-row">
+                <image class="icon-sm" src="/assets/icon/clock-gray.png" />
+                <text class="label">{{store.notice}}</text>
+            </view>
+        </view>
+
+        <view class="foot">UU优选 · 超市代购配送</view>
     </view>
 </view>

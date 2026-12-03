@@ -1,101 +1,146 @@
-const { services } = require('../../utils/store');
-const { syncServiceImages } = require('../../utils/service-images');
+const shop = require('../../utils/shop');
+
+const CAT_ICONS = {
+    drinks: '/assets/icon/cat-drinks.png',
+    snacks: '/assets/icon/cat-snacks.png',
+    fresh: '/assets/icon/cat-fresh.png',
+    daily: '/assets/icon/cat-daily.png',
+};
+
+const MAX_QTY = 999;
 
 Page({
     data: {
-        authState: 'checking',
-        viewState: 'loading',
-        errorText: '',
-        services: [],
-        rawServices: [],
+        store: shop.STORE,
+        windows: [],
+        slotTitle: '今天配送时间',
+        slotDate: '',
+        slotNotice: '',
+        categories: [],
+        products: [],
+        keyword: '',
+        searching: false,
+        cartCount: 0,
+        cartTotal: 0,
     },
 
-    onShow() {
-        this.restore();
-    },
-
-    async restore() {
-        this.setData({ authState: 'checking' });
-        const result = await getApp().ensureSession();
-        const session = result.data;
-        let signedIn = false;
-        if (result.error || !session) {
-            getApp().resetSession();
-            this.setData({ authState: 'signed-out' });
-        } else {
-            signedIn = true;
-            this.setData({ authState: 'signed-in' });
-        }
-        await this.loadServices();
-        if (signedIn) this.loadImages(session);
-    },
-
-    async loadServices() {
-        this.setData({ viewState: 'loading' });
-        const result = await services.list();
-        if (result.error) {
-            this.setData({
-                viewState: 'error',
-                errorText: result.error.message || '服务加载失败，请检查网络',
-            });
-            return;
-        }
-        const rows = result.data || [];
-        const list = rows.map((row) => ({
-            id: row.id,
-            code: row.code,
-            name: row.name,
-            summary: row.summary,
-            duration: row.duration_min + ' 分钟',
-            placeholder: row.placeholder,
-            image: row.placeholder,
-        }));
+    onLoad() {
         this.setData({
-            rawServices: rows,
-            services: list,
-            viewState: list.length > 0 ? 'ready' : 'empty',
+            categories: shop.CATEGORIES.map((c) => ({
+                id: c.id,
+                name: c.name,
+                icon: CAT_ICONS[c.id],
+            })),
         });
     },
 
-    async loadImages(session) {
-        try {
-            const urls = await syncServiceImages(session, this.data.rawServices);
-            if (!urls || Object.keys(urls).length === 0) return;
-            const list = this.data.services.map((item) => ({
-                ...item,
-                image: urls[item.id] || item.image,
-            }));
-            this.setData({ services: list });
-        } catch (error) {
-            // 云端图片不可用时保留本地占位图，不影响预约主流程。
+    onShow() {
+        this.refresh();
+    },
+
+    refresh() {
+        const now = new Date();
+        const minutes = now.getHours() * 60 + now.getMinutes();
+        const options = shop.getDeliveryOptions();
+        const useTomorrow = options.length > 0 && options[0].dayLabel === '明天';
+
+        let nextFound = false;
+        let active = null;
+        const windows = shop.getWindows().map((w, i) => {
+            const option = options[i] || {};
+            let state;
+            let next = false;
+            if (useTomorrow) {
+                state = '明日可选';
+            } else if (minutes >= w.end) {
+                state = '已发出';
+            } else if (minutes >= w.start) {
+                state = '配送中';
+                active = w;
+            } else if (!nextFound) {
+                state = '即将发出';
+                next = true;
+                nextFound = true;
+            } else {
+                state = '待配送';
+            }
+            return {
+                id: w.id,
+                label: w.label,
+                time: w.time,
+                state: state,
+                next: next,
+                dateText: option.dateText || '',
+            };
+        });
+
+        let slotNotice = '';
+        if (useTomorrow) {
+            slotNotice = '今天三趟都已发出，下单请选明天配送';
+        } else if (nextFound) {
+            slotNotice = '今天还有时段可选，下单后按所选时段送达';
+        } else if (active) {
+            slotNotice = active.label + '正在配送，后续时段仍可下单';
+        } else {
+            slotNotice = '今天时段已安排完，下单可约明天配送';
         }
+
+        const keyword = (this.data.keyword || '').trim();
+        const products = keyword ? shop.searchProducts(keyword) : shop.PRODUCTS.slice(0, 6);
+        this.setData({
+            windows: windows,
+            slotTitle: useTomorrow ? '明天配送时间' : '今天配送时间',
+            slotDate: options.length ? options[0].dateText : '',
+            slotNotice: slotNotice,
+            products: products,
+            searching: !!keyword,
+            cartCount: shop.getCartCount(),
+            cartTotal: shop.getCartTotal(),
+        });
     },
 
-    onSignedIn() {
-        getApp().resetSession();
-        this.restore();
+    onSearch(event) {
+        this.setData({ keyword: event.detail.value }, () => this.refresh());
     },
 
-    handleRetry() {
-        this.loadServices();
+    clearSearch() {
+        this.setData({ keyword: '' }, () => this.refresh());
     },
 
-    goProfile() {
-        wx.switchTab({ url: '/pages/profile/profile' });
+    goMenu() {
+        wx.switchTab({ url: '/pages/menu/menu' });
     },
 
-    goBook(event) {
-        if (this.data.authState !== 'signed-in') {
-            wx.showModal({
-                title: '需要登录',
-                content: '预约前请先完成微信授权登录',
-                confirmText: '去登录',
-                success(result) {
-                    if (result.confirm) wx.switchTab({ url: '/pages/profile/profile' });
-                },
-            });
+    goCategory(event) {
+        wx.setStorageSync('uu_menu_category', event.currentTarget.dataset.id);
+        wx.switchTab({ url: '/pages/menu/menu' });
+    },
+
+    goProduct(event) {
+        wx.navigateTo({ url: '/pages/product/product?id=' + event.currentTarget.dataset.id });
+    },
+
+    goRequest() {
+        wx.navigateTo({ url: '/pages/request/request' });
+    },
+
+    addCart(event) {
+        const id = event.currentTarget.dataset.id;
+        const found = shop.getCart().filter((it) => it.productId === id)[0];
+        if (found && found.qty >= MAX_QTY) {
+            wx.showToast({ title: '单件最多 999 件', icon: 'none' });
             return;
         }
-        wx.navigateTo({ url: '/pages/book/book?serviceId=' + event.currentTarget.dataset.id });
+        shop.addToCart(id, 1);
+        wx.showToast({ title: '已加入清单', icon: 'none', duration: 1000 });
+        this.refresh();
+    },
+
+    goCheckout() {
+        if (this.data.cartCount === 0) {
+            wx.showToast({ title: '请先选商品', icon: 'none' });
+            return;
+        }
+        wx.navigateTo({ url: '/pages/checkout/checkout' });
     },
 });

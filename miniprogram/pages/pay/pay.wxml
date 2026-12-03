@@ -1,0 +1,50 @@
+<view class="page pay-page" wx:if="{{order}}">
+    <view class="pay-top">
+        <text class="pay-caption">{{isRequest ? '预估金额' : '订单金额'}}</text>
+        <text class="pay-amount">¥{{order.total}}</text>
+        <text class="pay-order">订单号 {{order.id}}</text>
+        <text wx:if="{{isRequest}}" class="pay-sub">按实际采购小票结算，多退少补</text>
+    </view>
+
+    <view class="wrap">
+        <view class="card method">
+            <view class="row-between method-item">
+                <view class="row">
+                    <image class="method-icon" src="/assets/icon/wallet.png" />
+                    <view class="col">
+                        <text class="title-sm">微信支付</text>
+                        <text class="tiny">演示通道，不会调起真实收款</text>
+                    </view>
+                </view>
+                <view class="method-tag">演示</view>
+            </view>
+        </view>
+
+        <view class="pay-tip">这是演示收银台：点「确认支付」只把订单更新为「待代购」，不会实际扣款，也不会产生交易记录。接入商户号后可替换为真实收款。</view>
+
+        <view class="card pay-detail">
+            <view class="row-between detail-row">
+                <text class="muted">{{isRequest ? '代购内容' : '商品数量'}}</text>
+                <text>{{isRequest ? '1 项需求' : order.count + ' 件'}}</text>
+            </view>
+            <view class="row-between detail-row">
+                <text class="muted">送达时段</text>
+                <text>{{order.slot.dateText}} {{order.slot.time}}</text>
+            </view>
+            <view class="row-between detail-row">
+                <text class="muted">收货人</text>
+                <text>{{order.address.name}} {{order.address.phone}}</text>
+            </view>
+            <view class="hairline"></view>
+            <view class="row-between detail-row">
+                <text class="muted">{{isRequest ? '预估金额' : '应付金额'}}</text>
+                <text class="price detail-price">¥{{order.total}}</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="bottom-bar pay-actions">
+        <view class="btn-ghost pay-later" bindtap="later">稍后支付</view>
+        <view class="btn-primary pay-confirm" bindtap="pay">确认支付 ¥{{order.total}}</view>
+    </view>
+</view>
