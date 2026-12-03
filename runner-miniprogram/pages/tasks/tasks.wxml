@@ -1,0 +1,103 @@
+<view class="page tasks-page">
+  <view class="hero">
+    <view class="hero-title">跑腿工作台</view>
+    <view class="hero-sub">取货与送达，按单推进</view>
+  </view>
+
+  <view wx:if="{{loadError}}" class="error-card">
+    <view class="error-title">任务加载失败</view>
+    <view class="muted">请检查后端服务是否已启动，然后重试。</view>
+    <button class="btn btn-ghost btn-sm retry-btn" bindtap="onRetry">重新加载</button>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty loading-box">
+    <view class="empty-title">正在加载任务…</view>
+  </view>
+
+  <block wx:else>
+    <view class="section">
+      <view class="section-head">
+        <text class="section-title">可接任务</text>
+        <text class="section-count">{{available.length}} 单</text>
+      </view>
+
+      <view wx:if="{{availableEmpty}}" class="empty">
+        <view class="empty-title">暂时没有可接任务</view>
+        <view class="empty-desc">新任务出现后会自动出现在这里，可下拉刷新</view>
+      </view>
+
+      <view wx:for="{{available}}" wx:key="id" class="card">
+        <view class="card-top">
+          <text class="order-id">订单 {{item.id}}</text>
+          <text class="badge {{item.needWait ? 'badge-warn' : ''}}">{{item.statusLabel}}</text>
+        </view>
+        <view class="line"></view>
+        <view class="kv">
+          <text class="kv-label">取货点</text>
+          <text class="kv-value">{{item.pickup}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">送达地址</text>
+          <text class="kv-value">{{item.addressLine}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">配送时段</text>
+          <text class="kv-value">{{item.slot}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">订单金额</text>
+          <text class="kv-value amount">¥{{item.amount}}</text>
+        </view>
+        <view wx:if="{{item.needWait}}" class="tip claim-tip">代购完成后才能确认取货，接单后请留意状态变化。</view>
+        <button
+          class="btn btn-primary btn-block claim-btn"
+          data-id="{{item.id}}"
+          bindtap="onClaim"
+          disabled="{{claimingId === item.id}}"
+        >{{claimingId === item.id ? '接单中…' : '接单'}}</button>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-head">
+        <text class="section-title">我的配送</text>
+        <text class="section-count">{{mine.length}} 单</text>
+      </view>
+
+      <view wx:if="{{mineEmpty}}" class="empty">
+        <view class="empty-title">还没有接到配送任务</view>
+        <view class="empty-desc">接单后即可在这里查看并完成配送</view>
+      </view>
+
+      <view wx:for="{{mine}}" wx:key="id" class="card task-card" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="card-top">
+          <text class="order-id">订单 {{item.id}}</text>
+          <text class="badge {{item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
+        </view>
+        <view class="line"></view>
+        <view class="kv">
+          <text class="kv-label">取货点</text>
+          <text class="kv-value">{{item.pickup}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">送达地址</text>
+          <text class="kv-value">{{item.addressLine}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">配送时段</text>
+          <text class="kv-value">{{item.slot}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">订单金额</text>
+          <text class="kv-value amount">¥{{item.amount}}</text>
+        </view>
+        <view wx:if="{{item.needWait}}" class="tip claim-tip">正在代购中，转为「待取货」后即可确认取货。</view>
+        <view class="line"></view>
+        <view class="card-foot">
+          <text>查看详情</text>
+          <text>›</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

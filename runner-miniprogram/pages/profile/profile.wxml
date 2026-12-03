@@ -1,0 +1,67 @@
+<view class="page profile-page">
+  <view class="hero profile-hero">
+    <view class="avatar">跑</view>
+    <view class="profile-info">
+      <view class="hero-name">{{name}}</view>
+      <view class="hero-sub">{{role}} · UU优选</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!logged}}" class="section">
+    <button class="btn btn-primary btn-block" bindtap="goLogin">去登录</button>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-title">账号信息</text>
+    </view>
+    <view class="card">
+      <view class="kv">
+        <text class="kv-label">姓名</text>
+        <text class="kv-value">{{name}}</text>
+      </view>
+      <view class="line"></view>
+      <view class="kv">
+        <text class="kv-label">联系电话</text>
+        <text class="kv-value">{{phone}}</text>
+      </view>
+      <view class="line"></view>
+      <view class="kv">
+        <text class="kv-label">角色</text>
+        <text class="kv-value">{{role}}</text>
+      </view>
+      <view class="line"></view>
+      <view class="kv">
+        <text class="kv-label">取货点</text>
+        <text class="kv-value">{{pickup}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-title">配送说明</text>
+    </view>
+    <view class="card">
+      <view class="muted guide-line">1. 在「任务」页接单，任务进入「我的配送」。</view>
+      <view class="muted guide-line">2. 订单转为「待取货」后，到取货点确认取货。</view>
+      <view class="muted guide-line">3. 送达并交给收货人后，确认送达完成订单。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-title">后端地址</text>
+    </view>
+    <view class="card">
+      <view class="base-url">{{baseUrl}}</view>
+      <view class="muted url-note">开发机可用 localhost；手机真机调试请把 utils/api.js 中的 BASE_URL 改成电脑的局域网 IP，手机与电脑需在同一网络。</view>
+    </view>
+  </view>
+
+  <view wx:if="{{logged}}" class="section">
+    <button class="btn btn-ghost btn-block" bindtap="onLogout">退出登录</button>
+  </view>
+
+  <view class="muted center footer-note">UU优选 · 超市代购 · 跑腿送达</view>
+</view>

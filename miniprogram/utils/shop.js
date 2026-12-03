@@ -75,6 +75,18 @@ const STATUS_FLOW = {
 const memoryStore = {};
 const failedKeys = {};
 
+// 后端同步桥：后端不可用时静默降级，不影响本地流程
+let remoteSync = null;
+try {
+    remoteSync = require('./remote-sync');
+} catch (error) {
+    remoteSync = null;
+}
+function syncToRemote(order, action) {
+    if (!remoteSync || !remoteSync.pushOrder) return;
+    try { remoteSync.pushOrder(order, action); } catch (error) { /* 同步失败不阻断本地 */ }
+}
+
 function read(key, fallback) {
     let value;
     let broken = false;
@@ -452,6 +464,7 @@ function createOrder(options) {
     if (items.length === 0) return null;
     const order = buildOrder(items, options);
     clearCart();
+    syncToRemote(order, 'create');
     return order;
 }
 
@@ -513,7 +526,9 @@ function getNextStatuses(status) {
 }
 
 function payOrder(id) {
-    return updateOrder(id, { status: 'purchasing', paidAt: Date.now() });
+    const order = updateOrder(id, { status: 'purchasing', paidAt: Date.now() });
+    syncToRemote(order, 'pay');
+    return order;
 }
 
 function markPurchased(id) {

@@ -1,0 +1,84 @@
+<view class="page detail-page">
+  <view wx:if="{{loadError}}" class="error-card">
+    <view class="error-title">订单信息加载失败</view>
+    <view class="muted">请检查网络或后端服务，然后重试。</view>
+    <button class="btn btn-ghost btn-sm retry-btn" bindtap="onRetry">重新加载</button>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty loading-box">
+    <view class="empty-title">正在加载订单…</view>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{order}}" class="detail-content">
+      <view class="card">
+        <view class="card-top">
+          <text class="order-id">订单 {{order.id}}</text>
+          <text class="badge {{order.finished ? 'badge-muted' : (order.needWait ? 'badge-warn' : '')}}">{{order.statusLabel}}</text>
+        </view>
+        <view class="line"></view>
+        <view class="kv">
+          <text class="kv-label">取货点</text>
+          <text class="kv-value">{{order.pickup}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">收货人</text>
+          <text class="kv-value">{{order.receiver}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">联系电话</text>
+          <text class="kv-value">{{order.phone || '待补充'}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">送达地址</text>
+          <text class="kv-value">{{order.address}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">配送时段</text>
+          <text class="kv-value">{{order.slot}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">订单金额</text>
+          <text class="kv-value amount">¥{{order.amount}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">下单时间</text>
+          <text class="kv-value">{{order.createdText || '—'}}</text>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="section-head">
+          <text class="section-title">备注</text>
+        </view>
+        <view class="muted remark">{{order.remark || '顾客暂无备注'}}</view>
+      </view>
+
+      <view class="section">
+        <view class="section-head">
+          <text class="section-title">订单进度</text>
+        </view>
+        <view class="card">
+          <view wx:for="{{timeline}}" wx:key="key" class="timeline-item">
+            <view class="timeline-dot"></view>
+            <view class="timeline-body">
+              <view class="timeline-title">{{item.statusLabel}}</view>
+              <view class="muted">{{item.atNote}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{actionLabel}}" class="section action-area">
+        <button class="btn btn-primary btn-block" bindtap="onAction" disabled="{{submitting}}">
+          {{submitting ? '正在提交…' : actionLabel}}
+        </button>
+        <view class="muted center action-note">操作前请核对货物与收货信息</view>
+      </view>
+
+      <view wx:else class="section">
+        <view class="tip">{{hint}}</view>
+      </view>
+    </view>
+  </block>
+</view>

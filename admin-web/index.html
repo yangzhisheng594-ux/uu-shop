@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UU优选 · 运营管理后台</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 登录面板 -->
+<div id="login-view" class="login-view">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="login-logo">UU优选</div>
+      <div class="login-sub">运营管理后台 · 超市代购与跑腿配送</div>
+    </div>
+    <div class="login-body">
+      <div class="field">
+        <label for="token-input">演示 Token</label>
+        <input id="token-input" type="text" placeholder="请输入 token，例如 token-admin" autocomplete="off">
+      </div>
+      <div class="login-actions">
+        <button id="login-btn" class="btn btn-primary">登录</button>
+      </div>
+      <div class="quick-login">
+        <span class="quick-login-label">快速登录：</span>
+        <button class="btn btn-sm" data-role="admin">管理员</button>
+        <button class="btn btn-sm" data-role="operator">运营</button>
+      </div>
+      <p class="login-tip">使用前请先启动后端服务，详见 README.md。</p>
+      <div id="login-error" class="login-error hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 后台框架 -->
+<div id="app-view" class="app-view hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      UU优选
+      <small>运营管理后台</small>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#overview" class="nav-item" data-page="overview">概览</a>
+      <a href="#orders" class="nav-item" data-page="orders">订单管理</a>
+      <a href="#products" class="nav-item" data-page="products">商品管理</a>
+      <a href="#staff" class="nav-item" data-page="staff">人员管理</a>
+      <a href="#logs" class="nav-item" data-page="logs">运营日志</a>
+    </nav>
+    <div class="sidebar-foot">超市代购 · 跑腿送达</div>
+  </aside>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-label="展开菜单">&#9776;</button>
+      <div id="page-title" class="topbar-title">概览</div>
+      <div id="topbar-user" class="topbar-user"></div>
+      <button id="logout-btn" class="btn btn-sm" type="button">退出</button>
+    </header>
+    <main id="content" class="content"></main>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/api.js"></script>
+<script src="js/overview.js"></script>
+<script src="js/orders.js"></script>
+<script src="js/products.js"></script>
+<script src="js/staff.js"></script>
+<script src="js/logs.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<view class="page stats-page">
+  <view class="hero">
+    <view class="hero-title">配送统计</view>
+    <view class="hero-sub">当前账号的任务概览</view>
+  </view>
+
+  <view wx:if="{{loadError}}" class="error-card">
+    <view class="error-title">统计加载失败</view>
+    <view class="muted">请检查网络或后端服务，然后重试。</view>
+    <button class="btn btn-ghost btn-sm retry-btn" bindtap="onRetry">重新加载</button>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty loading-box">
+    <view class="empty-title">正在统计…</view>
+  </view>
+
+  <block wx:else>
+    <view class="stat-grid">
+      <view class="stat-card">
+        <view class="stat-num">{{todayCount}}</view>
+        <view class="stat-label">今日接单</view>
+      </view>
+      <view class="stat-card">
+        <view class="stat-num">{{doneCount}}</view>
+        <view class="stat-label">已完成</view>
+      </view>
+      <view class="stat-card">
+        <view class="stat-num">{{activeCount}}</view>
+        <view class="stat-label">进行中</view>
+      </view>
+    </view>
+    <view class="muted stat-note">今日接单按订单创建日期统计；其余为当前账号全部任务。</view>
+
+    <view class="section">
+      <view class="section-head">
+        <text class="section-title">今日订单</text>
+        <text class="section-count">{{todayOrders.length}} 单</text>
+      </view>
+
+      <view wx:if="{{todayEmpty}}" class="empty">
+        <view class="empty-title">今天还没有接到订单</view>
+        <view class="empty-desc">有新任务时，去「任务」页接单吧</view>
+      </view>
+
+      <view wx:for="{{todayOrders}}" wx:key="id" class="card stat-order" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="card-top">
+          <text class="order-id">订单 {{item.id}}</text>
+          <text class="badge {{item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
+        </view>
+        <view class="line"></view>
+        <view class="kv">
+          <text class="kv-label">送达地址</text>
+          <text class="kv-value">{{item.addressLine}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">配送时段</text>
+          <text class="kv-value">{{item.slot}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-label">订单金额</text>
+          <text class="kv-value amount">¥{{item.amount}}</text>
+        </view>
+        <view class="card-foot">
+          <text>查看详情</text>
+          <text>›</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,244 @@
+/* UU优选 · 跑腿端 全局样式
+   深蓝 #003B9E / 白底 / 大圆角 / 细分隔线，无渐变、无投影 */
+
+page {
+  background: #FFFFFF;
+  color: #1B2430;
+  font-size: 28rpx;
+  line-height: 1.55;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+}
+
+.page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 32rpx 28rpx 64rpx;
+  background: #FFFFFF;
+}
+
+.hero {
+  background: #003B9E;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx;
+  color: #FFFFFF;
+}
+
+.hero-title {
+  font-size: 42rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.hero-sub {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  opacity: 0.88;
+}
+
+.hero-name {
+  font-size: 34rpx;
+  font-weight: 600;
+  margin-top: 24rpx;
+}
+
+.section {
+  margin-top: 40rpx;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1B2430;
+}
+
+.section-count {
+  font-size: 24rpx;
+  color: #8A94A2;
+}
+
+.card {
+  box-sizing: border-box;
+  background: #FFFFFF;
+  border: 1rpx solid #E9ECF1;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.order-id {
+  font-size: 26rpx;
+  color: #5B6675;
+}
+
+.badge {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  line-height: 1.4;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  color: #003B9E;
+  background: #EAF0FA;
+  border: 1rpx solid #D6E2F7;
+}
+
+.badge-muted {
+  color: #5B6675;
+  background: #F3F5F8;
+  border-color: #E9ECF1;
+}
+
+.badge-warn {
+  color: #9A5B00;
+  background: #FFF6E8;
+  border-color: #F6E0B8;
+}
+
+.badge-ok {
+  color: #177245;
+  background: #EAF7F0;
+  border-color: #CDEBD9;
+}
+
+.line {
+  height: 1rpx;
+  background: #E9ECF1;
+  margin: 20rpx 0;
+}
+
+.kv {
+  display: flex;
+  align-items: flex-start;
+  margin: 12rpx 0;
+}
+
+.kv-label {
+  width: 136rpx;
+  flex-shrink: 0;
+  color: #8A94A2;
+  font-size: 26rpx;
+}
+
+.kv-value {
+  flex: 1;
+  color: #1B2430;
+  font-size: 28rpx;
+  word-break: break-all;
+}
+
+.amount {
+  color: #003B9E;
+  font-weight: 600;
+}
+
+.muted {
+  color: #8A94A2;
+  font-size: 24rpx;
+}
+
+.center {
+  text-align: center;
+}
+
+.btn {
+  box-sizing: border-box;
+  height: 88rpx;
+  line-height: 86rpx;
+  text-align: center;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  border: 1rpx solid transparent;
+  padding: 0 24rpx;
+}
+
+.btn-primary {
+  background: #003B9E;
+  color: #FFFFFF;
+  border-color: #003B9E;
+}
+
+.btn-primary:active {
+  background: #003080;
+}
+
+.btn-ghost {
+  background: #FFFFFF;
+  color: #003B9E;
+  border-color: #003B9E;
+}
+
+.btn-ghost:active {
+  background: #F5F8FE;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-sm {
+  height: 64rpx;
+  line-height: 62rpx;
+  font-size: 26rpx;
+  padding: 0 32rpx;
+}
+
+.empty {
+  box-sizing: border-box;
+  padding: 72rpx 32rpx;
+  text-align: center;
+  border: 1rpx dashed #E2E6EC;
+  border-radius: 20rpx;
+}
+
+.empty-title {
+  font-size: 30rpx;
+  color: #5B6675;
+}
+
+.empty-desc {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #8A94A2;
+}
+
+.tip {
+  box-sizing: border-box;
+  background: #F5F8FE;
+  border: 1rpx solid #E1EAF9;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  color: #415275;
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
+.error-card {
+  box-sizing: border-box;
+  background: #FFF8F8;
+  border: 1rpx solid #F1D6D6;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8rpx;
+  color: #003B9E;
+  font-size: 26rpx;
+}

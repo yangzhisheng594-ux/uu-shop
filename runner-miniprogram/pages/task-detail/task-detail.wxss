@@ -1,0 +1,59 @@
+.loading-box {
+  margin-top: 48rpx;
+}
+
+.error-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #A33A3A;
+  margin-bottom: 8rpx;
+}
+
+.retry-btn {
+  margin-top: 20rpx;
+}
+
+.remark {
+  color: #5B6675;
+  font-size: 27rpx;
+  line-height: 1.7;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+  padding: 0 0 28rpx 0;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #003B9E;
+  margin: 12rpx 20rpx 0 4rpx;
+  flex-shrink: 0;
+}
+
+.timeline-body {
+  flex: 1;
+}
+
+.timeline-title {
+  font-size: 28rpx;
+  color: #1B2430;
+  font-weight: 600;
+  margin-bottom: 6rpx;
+}
+
+.action-area {
+  padding-bottom: 24rpx;
+}
+
+.action-note {
+  margin-top: 16rpx;
+}
