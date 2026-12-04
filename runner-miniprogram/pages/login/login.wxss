@@ -11,7 +11,7 @@
 
 .field-label {
   font-size: 26rpx;
-  color: #5B6675;
+  color: #4E5664;
   margin-bottom: 16rpx;
 }
 
@@ -19,11 +19,11 @@
   width: 100%;
   height: 72rpx;
   font-size: 30rpx;
-  color: #1B2430;
+  color: #161A20;
 }
 
 .field-placeholder {
-  color: #A4ADBA;
+  color: #9AA1AD;
   font-size: 28rpx;
 }
 

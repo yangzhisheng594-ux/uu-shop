@@ -9,18 +9,18 @@ Page({
   },
 
   onLoad: function () {
-    const user = api.getUser();
-    if (user && (user.displayName || user.name)) {
-      this.setData({
-        hasSession: true,
-        greeting: '上次以「' + (user.displayName || user.name) + '」进入，可直接继续',
-        name: user.displayName || ''
-      });
-    }
+    const user = api.getUser() || {};
+    const displayName = user.displayName || user.name || '';
+    this.setData({
+      hasSession: api.isLogin(),
+      greeting: displayName ? '上次以「' + displayName + '」进入，可直接继续' : '',
+      name: user.displayName || ''
+    });
   },
 
   onNameInput: function (e) {
-    this.setData({ name: e.detail.value });
+    const value = String((e.detail && e.detail.value) || '').slice(0, 20);
+    this.setData({ name: value });
   },
 
   onEnter: function () {

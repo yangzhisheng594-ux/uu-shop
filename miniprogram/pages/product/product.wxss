@@ -4,7 +4,7 @@
     justify-content: center;
     height: 520rpx;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .hero image {
@@ -44,7 +44,7 @@
 
 .spec-value {
     font-size: 27rpx;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .info .hairline {
@@ -75,7 +75,7 @@
     width: 56rpx;
     height: 56rpx;
     border-radius: 28rpx;
-    border: 1rpx solid #D9E1EF;
+    border: 1rpx solid #DCE3F3;
     background: #FFFFFF;
     display: flex;
     align-items: center;
@@ -88,8 +88,8 @@
 }
 
 .step-fill {
-    background: #EDF2FB;
-    border-color: #EDF2FB;
+    background: #EEF1FA;
+    border-color: #EEF1FA;
 }
 
 .step-off {
@@ -121,7 +121,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 16rpx 0;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .window-item:last-child {
@@ -131,7 +131,7 @@
 .window-label {
     flex: 1;
     font-size: 26rpx;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .window-time {
@@ -139,7 +139,7 @@
     text-align: right;
     font-size: 26rpx;
     font-weight: 600;
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .window-date {

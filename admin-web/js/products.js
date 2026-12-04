@@ -51,7 +51,7 @@
         '<td class="nowrap"><button type="button" class="btn-link" data-edit="' + esc(p.id) + '">编辑</button></td>' +
         '</tr>';
     }).join('');
-    if (!rows) rows = '<tr><td colspan="6" class="state">暂无商品</td></tr>';
+    if (!rows) rows = '<tr><td colspan="6"><div class="empty-state">暂无商品</div></td></tr>';
     return '<div class="card"><div class="card-head"><span class="card-title">商品列表</span>' +
       '<span class="muted">共 ' + products.length + ' 件</span></div>' +
       '<div class="table-wrap"><table><thead><tr>' +
@@ -94,14 +94,22 @@
       if (id) product.id = id;
 
       var submit = form.querySelector('[type="submit"]');
-      submit.disabled = true;
-      API.saveProduct(product).then(function () {
-        global.AdminApp.toast('商品已保存');
-        return render(containerRef);
-      }).catch(function (error) {
-        global.AdminApp.toast('保存失败：' + error.message, true);
-        submit.disabled = false;
-      });
+      var save = function () {
+        return Utils.busy(submit, function () { return API.saveProduct(product); })
+          .then(function () {
+            global.AdminApp.toast('商品已保存');
+            return render(containerRef);
+          }).catch(function (error) {
+            global.AdminApp.toast('保存失败：' + error.message, true);
+          });
+      };
+      // 修改已有商品属于敏感操作，需二次确认；新增商品直接提交
+      if (id) {
+        global.AdminApp.confirm('修改商品', '确认保存对商品「' + name + '」的修改？', '确认保存')
+          .then(function (ok) { if (ok) return save(); });
+      } else {
+        save();
+      }
     });
 
     document.getElementById('p-reset').addEventListener('click', resetForm);

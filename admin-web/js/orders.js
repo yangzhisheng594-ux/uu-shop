@@ -14,7 +14,15 @@
     expandedId: null,
     container: null,
     orders: [],
-    users: []
+    users: [],
+    counts: {},
+    totalOrders: null
+  };
+
+  // 派单与订单阶段的对应关系：代购员在待代购阶段介入，跑腿员在待取货/配送中阶段介入
+  var ASSIGN_STATUS = {
+    buyer: ['purchasing'],
+    runner: ['ready', 'delivering']
   };
 
   var TABS = [
@@ -28,17 +36,36 @@
   ];
 
   function userName(id) {
+    var user = findUser(id);
+    return user ? user.name : (id || '—');
+  }
+
+  function findUser(id) {
     for (var i = 0; i < state.users.length; i++) {
-      if (state.users[i].id === id) return state.users[i].name;
+      if (state.users[i].id === id) return state.users[i];
     }
-    return id || '—';
+    return null;
+  }
+
+  function findOrder(id) {
+    for (var i = 0; i < state.orders.length; i++) {
+      if (state.orders[i].id === id) return state.orders[i];
+    }
+    return null;
   }
 
   function renderTabs() {
+    var allCount = state.totalOrders;
+    if (allCount === null || allCount === undefined) {
+      allCount = 0;
+      Object.keys(state.counts).forEach(function (key) { allCount += state.counts[key] || 0; });
+    }
     var html = '<div class="tabs">';
     TABS.forEach(function (tab) {
+      var count = tab.key ? (state.counts[tab.key] || 0) : allCount;
       html += '<button type="button" class="tab' + (state.status === tab.key ? ' active' : '') +
-        '" data-status="' + esc(tab.key) + '">' + esc(tab.label) + '</button>';
+        '" data-status="' + esc(tab.key) + '">' + esc(tab.label) +
+        '<span class="tab-count">' + count + '</span></button>';
     });
     return html + '</div>';
   }
@@ -56,7 +83,7 @@
         '<td class="nowrap"><button type="button" class="btn-link" data-detail="' + esc(order.id) + '">详情</button></td>' +
         '</tr>';
     }).join('');
-    if (!rows) rows = '<tr><td colspan="8" class="state">当前筛选下暂无订单</td></tr>';
+    if (!rows) rows = '<tr><td colspan="8"><div class="empty-state">当前筛选下暂无订单</div></td></tr>';
     return '<div class="card"><div class="table-wrap"><table><thead><tr>' +
       '<th>订单号</th><th>下单时间</th><th>客户</th><th>金额</th>' +
       '<th>状态</th><th>代购员</th><th>跑腿员</th><th>操作</th>' +
@@ -97,7 +124,8 @@
   function timelineHtml(history) {
     if (!history || !history.length) return '<li>暂无记录</li>';
     return history.map(function (entry) {
-      return '<li>' + Utils.statusBadge(entry.status) + '　' + esc(entry.at || '—') +
+      var label = entry.event === 'claim' ? '<span class="badge badge-pickup">跑腿接单</span>' : Utils.statusBadge(entry.status);
+      return '<li>' + label + '　' + esc(entry.at || '—') +
         '　<span class="muted">操作人：' + esc(userName(entry.by)) + '</span>' +
         (entry.note ? '<div class="timeline-note">' + esc(entry.note) + '</div>' : '') +
         '</li>';
@@ -191,7 +219,12 @@
     detailRow.id = 'detail-' + id;
     var td = document.createElement('td');
     td.colSpan = 8;
-    td.innerHTML = '<div class="state">详情加载中…</div>';
+    td.innerHTML = '<div class="skeleton-page" aria-hidden="true">' +
+      '<div class="skeleton skeleton-title"></div>' +
+      '<div class="skeleton skeleton-line" style="width:78%"></div>' +
+      '<div class="skeleton skeleton-line" style="width:62%"></div>' +
+      '<div class="skeleton skeleton-line" style="width:85%"></div>' +
+      '</div>';
     detailRow.appendChild(td);
     tr.parentNode.insertBefore(detailRow, tr.nextSibling);
 
@@ -199,45 +232,73 @@
       td.innerHTML = detailHtml(data.order);
       bindDetailEvents(td, data.order);
     }).catch(function (error) {
-      td.innerHTML = '<div class="state error">详情加载失败：' + esc(error.message) + '</div>';
+      td.innerHTML = Utils.errorState('详情加载失败：' + error.message, 'detail');
     });
   }
 
-  function doAssign(orderId, type, td) {
+  function doAssign(orderId, type, td, button) {
     var select = td.querySelector('[data-select="' + type + '"]');
     var userId = select ? select.value : '';
+    var label = type === 'buyer' ? '代购员' : '跑腿员';
     if (!userId) {
-      global.AdminApp.toast('请先选择人员', true);
+      global.AdminApp.toast('请先选择' + label, true);
       return;
     }
-    var label = type === 'buyer' ? '代购员' : '跑腿员';
-    if (!window.confirm('确认将订单 ' + orderId + ' 指派给「' + userName(userId) + '」担任' + label + '？')) return;
 
-    API.assign(orderId, userId, type).then(function () {
-      global.AdminApp.toast('派单成功');
-      state.expandedId = orderId;
-      return render(state.container);
-    }).catch(function (error) {
-      global.AdminApp.toast('派单失败：' + error.message, true);
+    // 人员角色与订单阶段双重校验，避免派错人
+    var person = findUser(userId);
+    if (!person || person.role !== type) {
+      global.AdminApp.toast('所选人员不是' + label + '，请重新选择', true);
+      return;
+    }
+    var order = findOrder(orderId);
+    if (!order) {
+      global.AdminApp.toast('订单信息已失效，请刷新后重试', true);
+      return;
+    }
+    var allowed = ASSIGN_STATUS[type] || [];
+    if (allowed.indexOf(order.status) < 0) {
+      var phases = allowed.map(function (status) { return STATUS_TEXT[status]; }).join('或');
+      global.AdminApp.toast('当前状态「' + STATUS_TEXT[order.status] + '」不能派' + label +
+        '，仅「' + phases + '」的订单可派' + label, true);
+      return;
+    }
+
+    global.AdminApp.confirm('派单确认',
+      '确认将订单 ' + orderId + ' 指派给「' + person.name + '」担任' + label + '？',
+      '确认派单').then(function (ok) {
+      if (!ok) return;
+      return Utils.busy(button, function () {
+        return API.assign(orderId, userId, type);
+      }).then(function () {
+        global.AdminApp.toast('派单成功');
+        state.expandedId = orderId;
+        return render(state.container);
+      }).catch(function (error) {
+        global.AdminApp.toast('派单失败：' + error.message, true);
+      });
     });
   }
 
-  function doTransition(orderId, target, order) {
-    var message;
-    if (target === 'cancelled') {
-      message = '确认取消订单 ' + orderId + '？取消后不可恢复。';
-    } else {
-      message = '确认将订单 ' + orderId + ' 从「' + STATUS_TEXT[order.status] +
+  function doTransition(orderId, target, order, button) {
+    var danger = target === 'cancelled';
+    var message = danger
+      ? '确认取消订单 ' + orderId + '？取消后不可恢复。'
+      : '确认将订单 ' + orderId + ' 从「' + STATUS_TEXT[order.status] +
         '」推进至「' + STATUS_TEXT[target] + '」？';
-    }
-    if (!window.confirm(message)) return;
 
-    API.transition(orderId, target).then(function () {
-      global.AdminApp.toast('状态已更新');
-      state.expandedId = orderId;
-      return render(state.container);
-    }).catch(function (error) {
-      global.AdminApp.toast('操作失败：' + error.message, true);
+    global.AdminApp.confirm(danger ? '取消订单' : '状态流转', message,
+      danger ? '确认取消' : '确认推进', danger).then(function (ok) {
+      if (!ok) return;
+      return Utils.busy(button, function () {
+        return API.transition(orderId, target);
+      }).then(function () {
+        global.AdminApp.toast('状态已更新');
+        state.expandedId = orderId;
+        return render(state.container);
+      }).catch(function (error) {
+        global.AdminApp.toast('操作失败：' + error.message, true);
+      });
     });
   }
 
@@ -247,9 +308,9 @@
       if (!button || button.disabled) return;
       var action = button.getAttribute('data-action');
       var orderId = button.getAttribute('data-id');
-      if (action === 'assign-buyer') doAssign(orderId, 'buyer', td);
-      else if (action === 'assign-runner') doAssign(orderId, 'runner', td);
-      else if (action === 'transition') doTransition(orderId, button.getAttribute('data-to'), order);
+      if (action === 'assign-buyer') doAssign(orderId, 'buyer', td, button);
+      else if (action === 'assign-runner') doAssign(orderId, 'runner', td, button);
+      else if (action === 'transition') doTransition(orderId, button.getAttribute('data-to'), order, button);
     });
   }
 
@@ -282,9 +343,12 @@
 
   function render(container) {
     state.container = container;
-    return Promise.all([API.orders(state.status), API.users()]).then(function (results) {
+    // counts 来自现有概览接口，不引入新接口；列表只用于渲染当前筛选结果
+    return Promise.all([API.orders(state.status), API.users(), API.overview()]).then(function (results) {
       state.orders = results[0].orders || [];
       state.users = results[1].users || [];
+      state.counts = results[2].counts || {};
+      state.totalOrders = results[2].totalOrders;
       container.innerHTML = '<div class="page-head"><h2>订单管理</h2>' +
         '<span class="page-desc">共 ' + state.orders.length + ' 笔订单</span></div>' +
         '<div class="card mb-16">' + renderTabs() + '</div>' +

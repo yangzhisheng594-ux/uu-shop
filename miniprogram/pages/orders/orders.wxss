@@ -1,7 +1,7 @@
 .tabs {
     display: flex;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .tab-item {
@@ -13,11 +13,11 @@
     justify-content: center;
     gap: 6rpx;
     font-size: 26rpx;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .tab-on {
-    color: #003B9E;
+    color: #4054A8;
     font-weight: 600;
 }
 
@@ -28,8 +28,8 @@
     padding: 0 6rpx;
     box-sizing: border-box;
     border-radius: 15rpx;
-    background: #EDF2FB;
-    color: #003B9E;
+    background: #EEF1FA;
+    color: #4054A8;
     font-size: 20rpx;
     text-align: center;
 }
@@ -42,7 +42,7 @@
     width: 44rpx;
     height: 6rpx;
     border-radius: 3rpx;
-    background: #003B9E;
+    background: #4054A8;
 }
 
 .wrap {
@@ -57,7 +57,7 @@
 
 .order-head {
     padding-bottom: 18rpx;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .head-left {
@@ -68,7 +68,7 @@
 .order-id {
     font-size: 26rpx;
     font-weight: 600;
-    color: #1A1D21;
+    color: #161A20;
 }
 
 .status-pill {
@@ -76,26 +76,26 @@
     margin-left: 16rpx;
     padding: 6rpx 16rpx;
     border-radius: 20rpx;
-    border: 1rpx solid #D9E1EF;
-    background: #EDF2FB;
+    border: 1rpx solid #DCE3F3;
+    background: #EEF1FA;
     font-size: 24rpx;
     font-weight: 600;
 }
 
 .status-pill.tone-warn {
-    border-color: #EBD9C0;
-    background: #FBF5EC;
-    color: #A76119;
+    border-color: #F1DDB2;
+    background: #FFF6E6;
+    color: #9A6700;
 }
 
 .status-pill.tone-gray {
-    border-color: #E3E5E8;
-    background: #F2F3F5;
-    color: #5B6168;
+    border-color: #E7EAEF;
+    background: #F5F7FA;
+    color: #4E5664;
 }
 
 .status-pill.tone-blue {
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .order-goods {
@@ -136,7 +136,7 @@
 
 .request-hint {
     margin-left: 16rpx;
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .order-actions {
@@ -150,8 +150,8 @@
     line-height: 62rpx;
     padding: 0 26rpx;
     border-radius: 32rpx;
-    border: 1rpx solid #D9E1EF;
-    color: #003B9E;
+    border: 1rpx solid #DCE3F3;
+    color: #4054A8;
     font-size: 25rpx;
     text-align: center;
 }
@@ -161,8 +161,8 @@
 }
 
 .mini-primary {
-    border-color: #003B9E;
-    background: #003B9E;
+    border-color: #4054A8;
+    background: #4054A8;
     color: #FFFFFF;
 }
 
@@ -190,5 +190,5 @@
 
 .order-card:active {
     transform: scale(0.994);
-    background-color: #FCFCFD;
+    background-color: #F5F7FA;
 }

@@ -10,26 +10,35 @@
     <button class="btn btn-ghost btn-sm retry-btn" bindtap="onRetry">重新加载</button>
   </view>
 
-  <view wx:if="{{loading}}" class="empty loading-box">
-    <view class="empty-title">正在统计…</view>
+  <view wx:if="{{loading}}" class="skeleton-wrap" aria-hidden="true">
+    <view class="skeleton-card skeleton">
+      <view class="skeleton-line short"></view>
+      <view class="skeleton-line medium"></view>
+    </view>
+    <view class="skeleton-card skeleton">
+      <view class="skeleton-line title medium"></view>
+      <view class="skeleton-line"></view>
+      <view class="skeleton-line short"></view>
+      <view class="skeleton-line medium"></view>
+    </view>
   </view>
 
-  <block wx:else>
+  <view wx:else class="fade-in">
     <view class="stat-grid">
-      <view class="stat-card">
+      <view class="stat-card pressable" hover-class="press" hover-stay-time="120">
         <view class="stat-num">{{todayCount}}</view>
         <view class="stat-label">今日接单</view>
       </view>
-      <view class="stat-card">
+      <view class="stat-card pressable" hover-class="press" hover-stay-time="120">
         <view class="stat-num">{{doneCount}}</view>
         <view class="stat-label">已完成</view>
       </view>
-      <view class="stat-card">
+      <view class="stat-card pressable" hover-class="press" hover-stay-time="120">
         <view class="stat-num">{{activeCount}}</view>
         <view class="stat-label">进行中</view>
       </view>
     </view>
-    <view class="muted stat-note">今日接单按订单创建日期统计；其余为当前账号全部任务。</view>
+    <view class="muted stat-note">今日接单：优先取配送时段为今天的订单；时段不在今天时参考历史接单记录日期，再回退订单创建日期。其余为当前账号全部任务。</view>
 
     <view class="section">
       <view class="section-head">
@@ -42,7 +51,15 @@
         <view class="empty-desc">有新任务时，去「任务」页接单吧</view>
       </view>
 
-      <view wx:for="{{todayOrders}}" wx:key="id" class="card stat-order" data-id="{{item.id}}" bindtap="goDetail">
+      <view
+        wx:for="{{todayOrders}}"
+        wx:key="id"
+        class="card stat-order pressable"
+        data-id="{{item.id}}"
+        bindtap="goDetail"
+        hover-class="press"
+        hover-stay-time="120"
+      >
         <view class="card-top">
           <text class="order-id">订单 {{item.id}}</text>
           <text class="badge {{item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
@@ -66,5 +83,5 @@
         </view>
       </view>
     </view>
-  </block>
+  </view>
 </view>

@@ -21,7 +21,7 @@
         '<td>' + esc(log.detail) + '</td>' +
         '</tr>';
     }).join('');
-    if (!rows) rows = '<tr><td colspan="4" class="state">暂无操作记录</td></tr>';
+    if (!rows) rows = '<tr><td colspan="4"><div class="empty-state">暂无操作记录</div></td></tr>';
     return '<div class="table-wrap"><table><thead><tr>' +
       '<th>时间</th><th>操作人</th><th>动作</th><th>详情</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>';
@@ -31,7 +31,7 @@
     var rows = (windows || []).map(function (w) {
       return '<tr><td>' + esc(w.label) + '</td><td>' + esc(w.time) + '</td></tr>';
     }).join('');
-    if (!rows) rows = '<tr><td colspan="2" class="state">暂无配送时段</td></tr>';
+    if (!rows) rows = '<tr><td colspan="2"><div class="empty-state">暂无配送时段</div></td></tr>';
     return '<div class="table-wrap"><table><thead><tr>' +
       '<th>时段</th><th>时间</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>';

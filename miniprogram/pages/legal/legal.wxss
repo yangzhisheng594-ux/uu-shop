@@ -1,7 +1,7 @@
 .tabs {
     display: flex;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -12,12 +12,12 @@
     text-align: center;
     padding: 28rpx 0 24rpx;
     font-size: 29rpx;
-    color: #71767C;
+    color: #6B7482;
     position: relative;
 }
 
 .tab.on {
-    color: #111315;
+    color: #161A20;
     font-weight: 600;
 }
 
@@ -29,7 +29,7 @@
     width: 56rpx;
     height: 4rpx;
     margin-left: -28rpx;
-    background: #003B9E;
+    background: #4054A8;
     border-radius: 2rpx;
 }
 
@@ -42,7 +42,7 @@
     display: block;
     font-size: 40rpx;
     font-weight: 600;
-    color: #111315;
+    color: #161A20;
     letter-spacing: 0.5rpx;
 }
 
@@ -50,7 +50,7 @@
     display: block;
     margin-top: 12rpx;
     font-size: 23rpx;
-    color: #8A9098;
+    color: #6B7482;
 }
 
 .doc-section {
@@ -61,7 +61,7 @@
     display: block;
     font-size: 29rpx;
     font-weight: 600;
-    color: #111315;
+    color: #161A20;
     line-height: 1.5;
 }
 
@@ -70,12 +70,12 @@
     margin-top: 12rpx;
     font-size: 27rpx;
     line-height: 1.78;
-    color: #4A5158;
+    color: #4E5664;
 }
 
 .foot {
     padding: 40rpx 32rpx 64rpx;
     text-align: center;
     font-size: 22rpx;
-    color: #9AA0A6;
+    color: #9AA1AD;
 }

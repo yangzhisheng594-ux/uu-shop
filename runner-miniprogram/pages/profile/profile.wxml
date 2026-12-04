@@ -54,8 +54,9 @@
       <text class="section-title">后端地址</text>
     </view>
     <view class="card">
-      <view class="base-url">{{baseUrl}}</view>
-      <view class="muted url-note">开发机可用 localhost；手机真机调试请把 utils/api.js 中的 BASE_URL 改成电脑的局域网 IP，手机与电脑需在同一网络。</view>
+      <view class="base-url">{{baseUrlText}}</view>
+      <view wx:if="{{baseUrl}}" class="muted url-note">开发机可用 localhost；手机真机调试请把 utils/api.js 中的 BASE_URL 改成电脑的局域网 IP，手机与电脑需在同一网络。</view>
+      <view wx:else class="muted url-note">同源部署：请求走当前域名，无需手动配置后端地址。</view>
     </view>
   </view>
 

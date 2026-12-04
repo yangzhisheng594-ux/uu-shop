@@ -57,6 +57,53 @@
     return escapeHtml(text || '—');
   }
 
+  // 表格骨架：按指定行列生成占位块，宽度错落避免机械感
+  function skeletonRows(rows, cols) {
+    var html = '';
+    for (var r = 0; r < rows; r++) {
+      html += '<tr class="skeleton-row">';
+      for (var c = 0; c < cols; c++) {
+        var width = 55 + ((r * 3 + c * 7) % 4) * 10;
+        html += '<td><span class="skeleton skeleton-line" style="width:' + width + '%" aria-hidden="true"></span></td>';
+      }
+      html += '</tr>';
+    }
+    return html;
+  }
+
+  // 错误态：message 为展示文案，retryAction 作为 data-retry 的值供外层委托处理
+  function errorState(message, retryAction) {
+    return '<div class="error-state">' +
+      '<div class="error-state-msg">' + escapeHtml(message || '加载失败') + '</div>' +
+      '<button type="button" class="btn btn-sm" data-retry="' + escapeHtml(retryAction || 'retry') + '">重试</button>' +
+      '</div>';
+  }
+
+  // Promise 包装：执行期间禁用按钮并显示「处理中…」，结束恢复；重复调用直接返回 false
+  function busy(button, task) {
+    if (!button || button.getAttribute('data-busy') === '1') return Promise.resolve(false);
+    button.setAttribute('data-busy', '1');
+    var previousDisabled = button.disabled;
+    var previousHTML = button.innerHTML;
+    button.disabled = true;
+    button.classList.add('btn-loading');
+    button.innerHTML = '处理中…';
+
+    function restore() {
+      button.removeAttribute('data-busy');
+      button.classList.remove('btn-loading');
+      button.innerHTML = previousHTML;
+      button.disabled = previousDisabled;
+    }
+    return Promise.resolve().then(task).then(function (result) {
+      restore();
+      return result;
+    }, function (error) {
+      restore();
+      throw error;
+    });
+  }
+
   // 分享链接部署时，接口请求需携带同一个 sharecode
   function shareSuffix(path) {
     var m = /[?&]sharecode=([^&]+)/.exec(location.search);
@@ -118,6 +165,9 @@
     money: money,
     statusBadge: statusBadge,
     shortTime: shortTime,
+    skeletonRows: skeletonRows,
+    errorState: errorState,
+    busy: busy,
     STATUS_TEXT: STATUS_TEXT,
     FLOW: FLOW,
     CATEGORY_TEXT: CATEGORY_TEXT

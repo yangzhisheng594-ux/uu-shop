@@ -108,3 +108,14 @@ docker run -d -p 8080:8080 -v uu-data:/app/server/data \
   -e NODE_ENV=production -e DEMO_AUTH=0 \
   -e WX_APPID=... -e WX_SECRET=... uu-shop-api
 ```
+
+## 统一视觉系统 v2
+
+顾客端、跑腿端、运营后台共用一套 token：靛青品牌色 `#4054A8`、石墨中性灰、语义状态色。完整色板与跨端映射见 `docs/08-视觉系统.md`。
+
+- 迁移脚本：`python tools/recolor.py`（幂等，按映射表替换旧色值）
+- 图标重生成：`python tools/gen_assets.py`（只生成线性 UI 图标，不生成商品图）
+- 三端交互统一：骨架加载、空态引导、错误重试、二次确认、防重复提交、按压反馈
+- 可访问性：辅助文字 `#6B7482` 在白底对比度 4.72:1；状态同时用文字与颜色区分；支持「减弱动态效果」
+
+静态资源同源托管：`node tools/build-public.js` 会把 `admin-web/` 与 `runner-preview/` 复制进 `server/public/`，一次部署即可提供页面与 API。

@@ -3,7 +3,7 @@
     align-items: center;
     padding: 40rpx 32rpx;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .avatar-btn {
@@ -38,7 +38,7 @@
 
 .avatar-plus {
     font-size: 52rpx;
-    color: #B4BAC2;
+    color: #9AA1AD;
     font-weight: 300;
 }
 
@@ -52,12 +52,12 @@
 .avatar-title {
     font-size: 30rpx;
     font-weight: 600;
-    color: #111315;
+    color: #161A20;
 }
 
 .avatar-desc {
     font-size: 24rpx;
-    color: #8A9098;
+    color: #6B7482;
 }
 
 .form {
@@ -70,7 +70,7 @@
     padding: 24rpx 32rpx 0;
     font-size: 23rpx;
     line-height: 1.7;
-    color: #9AA0A6;
+    color: #9AA1AD;
 }
 
 .addr-entry {
@@ -80,12 +80,12 @@
     align-items: center;
     justify-content: space-between;
     background: #FFFFFF;
-    border: 1rpx solid #E9ECF1;
+    border: 1rpx solid #E7EAEF;
     border-radius: 16rpx;
 }
 
 .addr-preview {
     margin-top: 8rpx;
     font-size: 24rpx;
-    color: #8A9098;
+    color: #6B7482;
 }

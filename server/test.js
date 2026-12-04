@@ -101,6 +101,7 @@ async function main() {
         check('跑腿员看到可接任务', () => assert.equal(available.data.orders.length, 1));
         const claim = await request('POST', '/api/tasks/claim', 'token-runner', { orderId: oid });
         check('跑腿员接单成功', () => assert.equal(claim.data.order.runnerId, 'u_runner'));
+        check('接单写入订单历史', () => assert.ok(claim.data.order.history.some((h) => h.note === '跑腿接单')));
         const mine = await request('GET', '/api/orders', 'token-runner');
         check('接单后出现在我的任务', () => assert.equal(mine.data.orders.length, 1));
 

@@ -12,8 +12,8 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'miniprogram', 'assets')
 
-BLUE = (0, 59, 158, 255)      # #003B9E 品牌深蓝
-GRAY = (113, 118, 124, 255)   # #71767C 三级文字灰（与 app.wxss / app.json 对齐）
+BLUE = (64, 84, 168, 255)     # #4054A8 品牌靛青（docs/08-视觉系统.md）
+GRAY = (115, 124, 138, 255)   # #737C8A 辅助文字灰（与 app.wxss / app.json 对齐）
 SS = 4                        # 图标超采样倍率
 
 

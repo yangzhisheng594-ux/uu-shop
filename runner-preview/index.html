@@ -6,41 +6,54 @@
 <title>UU优选 · 跑腿端预览</title>
 <style>
   :root {
-    --blue: #003B9E;
-    --blue-dark: #003080;
-    --blue-soft: #EAF0FA;
-    --blue-line: #D6E2F7;
-    --ink: #1B2430;
-    --ink-2: #5B6675;
-    --ink-3: #8A94A2;
-    --line: #E9ECF1;
-    --bg-soft: #F5F6F8;
+    --brand: #4054A8;
+    --brand-press: #35468D;
+    --brand-deep: #2A3872;
+    --brand-soft: #EEF1FA;
+    --brand-line: #DCE3F3;
+    --ink: #161A20;
+    --ink-2: #4E5664;
+    --ink-3: #6B7482;
+    --ink-4: #9AA1AD;
+    --line: #E7EAEF;
+    --line-strong: #D6DBE3;
+    --canvas: #F5F7FA;
+    --subdued: #EFF1F5;
+    --ok: #1F7A52;
+    --ok-soft: #E8F4EE;
+    --warn: #9A6700;
+    --warn-soft: #FFF6E6;
+    --danger: #C0392B;
+    --danger-soft: #FDEEEC;
+    --ease: cubic-bezier(.2, 0, 0, 1);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0;
-    background: #EEF0F3;
+    background: var(--subdued);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: var(--ink);
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 28px 16px 40px;
+    padding: 24px 16px 40px;
     min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.55;
   }
-  .screen-title { font-size: 15px; color: var(--ink-2); margin-bottom: 4px; letter-spacing: .3px; }
-  .screen-note { font-size: 12px; color: var(--ink-3); margin-bottom: 18px; }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+  .screen-title { font-size: 15px; font-weight: 600; color: var(--ink-2); margin-bottom: 3px; }
+  .screen-note { font-size: 12px; color: var(--ink-3); margin-bottom: 16px; }
   .phone {
     width: 390px;
     max-width: 100%;
     height: 780px;
-    background: #fff;
-    border: 1px solid #DDE1E7;
-    border-radius: 28px;
+    background: #FFFFFF;
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 18px 40px rgba(16, 28, 48, .10);
   }
   .nav {
     flex-shrink: 0;
@@ -50,104 +63,135 @@
     justify-content: center;
     font-size: 16px;
     font-weight: 600;
-    background: var(--blue);
-    color: #fff;
+    letter-spacing: -.3px;
+    background: var(--brand-deep);
+    color: #FFFFFF;
     position: relative;
   }
-  .nav.light { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
+  .nav.light { background: #FFFFFF; color: var(--ink); border-bottom: 1px solid var(--line); }
   .nav .back {
-    position: absolute; left: 12px; top: 0; height: 52px; display: flex; align-items: center;
-    font-size: 14px; color: inherit; cursor: pointer; padding: 0 6px; opacity: .9;
+    position: absolute; left: 10px; top: 0; height: 52px; display: flex; align-items: center;
+    font-size: 14px; color: inherit; cursor: pointer; padding: 0 8px;
   }
-  .body { flex: 1; overflow-y: auto; background: #fff; }
+  .body { flex: 1; overflow-y: auto; background: var(--canvas); }
   .body::-webkit-scrollbar { width: 0; }
-  .page { padding: 16px 14px 28px; }
+  .page { padding: 14px 14px 28px; }
 
-  .hero { background: var(--blue); border-radius: 12px; padding: 20px 18px; color: #fff; }
-  .hero-title { font-size: 21px; font-weight: 600; letter-spacing: .5px; }
-  .hero-sub { margin-top: 5px; font-size: 12px; opacity: .88; }
-  .hero-name { font-size: 17px; font-weight: 600; margin-top: 12px; }
+  .hero { background: var(--brand); border-radius: 12px; padding: 18px 18px; color: #FFFFFF; }
+  .hero-title { font-size: 21px; font-weight: 600; letter-spacing: -.4px; }
+  .hero-sub { margin-top: 4px; font-size: 12px; opacity: .82; }
+  .hero-name { font-size: 16px; font-weight: 600; margin-top: 12px; }
 
-  .section { margin-top: 20px; }
-  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  .section-title { font-size: 15px; font-weight: 600; }
+  .section { margin-top: 18px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+  .section-title { font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
   .section-count { font-size: 12px; color: var(--ink-3); }
-
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .card {
+    background: #FFFFFF; border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px; margin-bottom: 10px;
+    transition: background-color 120ms var(--ease), transform 120ms var(--ease);
+  }
+  .card.press:active { background: var(--subdued); transform: scale(.995); }
   .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .order-id { font-size: 13px; color: var(--ink-2); }
-  .badge { flex-shrink: 0; font-size: 11px; padding: 3px 8px; border-radius: 999px; color: var(--blue); background: var(--blue-soft); border: 1px solid var(--blue-line); }
-  .badge-muted { color: var(--ink-2); background: #F3F5F8; border-color: var(--line); }
-  .badge-warn { color: #9A5B00; background: #FFF6E8; border-color: #F6E0B8; }
-  .badge-ok { color: #177245; background: #EAF7F0; border-color: #CDEBD9; }
-
+  .order-id { font-size: 12.5px; color: var(--ink-2); }
+  .badge { flex-shrink: 0; font-size: 11px; padding: 3px 8px; border-radius: 6px; color: var(--brand); background: var(--brand-soft); border: 1px solid var(--brand-line); }
+  .badge-muted { color: var(--ink-3); background: var(--subdued); border-color: var(--line); }
+  .badge-warn { color: var(--warn); background: var(--warn-soft); border-color: #F1DDB2; }
+  .badge-ok { color: var(--ok); background: var(--ok-soft); border-color: #C6E3D4; }
+  .badge-pickup { color: var(--pickup); background: #EAF1F5; border-color: #C8DCE7; }
   .line { height: 1px; background: var(--line); margin: 10px 0; }
   .kv { display: flex; align-items: flex-start; margin: 6px 0; }
-  .kv-label { width: 68px; flex-shrink: 0; color: var(--ink-3); font-size: 13px; }
-  .kv-value { flex: 1; font-size: 14px; word-break: break-all; }
-  .amount { color: var(--blue); font-weight: 600; }
-
-  .tip { background: #F5F8FE; border: 1px solid #E1EAF9; border-radius: 8px; padding: 10px 12px; color: #415275; font-size: 12.5px; line-height: 1.6; margin-top: 10px; }
+  .kv-label { width: 68px; flex-shrink: 0; color: var(--ink-3); font-size: 12.5px; }
+  .kv-value { flex: 1; font-size: 13.5px; word-break: break-all; }
+  .amount { color: var(--brand); font-weight: 600; }
+  .tip { background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 8px; padding: 9px 11px; color: var(--ink-2); font-size: 12.5px; line-height: 1.6; margin-top: 10px; }
   .muted { color: var(--ink-3); font-size: 12px; }
 
-  .btn { height: 44px; line-height: 42px; text-align: center; border-radius: 8px; font-size: 15px; font-weight: 600; border: 1px solid transparent; padding: 0 12px; cursor: pointer; width: 100%; background: #fff; font-family: inherit; }
-  .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
-  .btn-primary:active { background: var(--blue-dark); }
-  .btn-primary[disabled] { opacity: .55; cursor: default; }
-  .btn-ghost { color: var(--blue); border-color: var(--blue); }
-  .btn-ghost:active { background: #F5F8FE; }
+  .btn {
+    height: 42px; line-height: 40px; text-align: center; border-radius: 8px; font-size: 14px;
+    font-weight: 600; border: 1px solid transparent; padding: 0 12px; cursor: pointer;
+    width: 100%; background: #FFFFFF; font-family: inherit;
+    transition: background-color 120ms var(--ease), transform 120ms var(--ease);
+  }
+  .btn:active:not(:disabled) { transform: scale(.99); }
+  .btn-primary { background: var(--brand); color: #FFFFFF; border-color: var(--brand); }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-press); border-color: var(--brand-press); }
+  .btn-primary:disabled { background: #B9C6E6; border-color: #B9C6E6; cursor: default; }
+  .btn-ghost { color: var(--brand); border-color: var(--brand-line); }
+  .btn-ghost:active { background: var(--brand-soft); }
+  .btn-danger { color: var(--danger); border-color: var(--danger-soft); background: var(--danger-soft); }
   .btn-sm { height: 34px; line-height: 32px; font-size: 13px; width: auto; padding: 0 16px; }
   .btn-block { width: 100%; margin-top: 12px; }
 
-  .empty { padding: 34px 16px; text-align: center; border: 1px dashed #E2E6EC; border-radius: 10px; }
-  .empty-title { font-size: 15px; color: var(--ink-2); }
-  .empty-desc { margin-top: 6px; font-size: 12px; color: var(--ink-3); }
-  .error-card { background: #FFF8F8; border: 1px solid #F1D6D6; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
-  .error-title { font-size: 14px; font-weight: 600; color: #9B2C2C; margin-bottom: 4px; }
+  .empty { padding: 32px 16px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 10px; background: #FFFFFF; }
+  .empty-title { font-size: 14px; color: var(--ink-2); font-weight: 600; }
+  .empty-desc { margin-top: 5px; font-size: 12px; color: var(--ink-3); }
+  .error-card { background: var(--danger-soft); border: 1px solid #F3C9C4; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .error-title { font-size: 14px; font-weight: 600; color: var(--danger); margin-bottom: 3px; }
 
-  .card-foot { display: flex; align-items: center; justify-content: space-between; color: var(--blue); font-size: 13px; }
+  .sk { background: var(--subdued); border-radius: 6px; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+  .sk-card { background: #FFFFFF; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .sk-line { height: 12px; margin-bottom: 10px; }
+  .sk-line.w40 { width: 40%; } .sk-line.w60 { width: 60%; } .sk-line.w80 { width: 80%; }
+  .fade-in { animation: fade 240ms var(--ease) both; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-  .tabbar { flex-shrink: 0; height: 58px; display: flex; border-top: 1px solid var(--line); background: #fff; }
-  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--ink-3); cursor: pointer; }
-  .tab.on { color: var(--blue); font-weight: 600; }
-  .tab-ico { width: 20px; height: 20px; }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; color: var(--brand); font-size: 13px; }
+
+  .tabbar { flex-shrink: 0; height: 58px; display: flex; border-top: 1px solid var(--line); background: #FFFFFF; }
+  .tab { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--ink-3); cursor: pointer; position: relative; }
+  .tab.on { color: var(--brand); font-weight: 600; }
+  .tab.on::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 24px; height: 2px; background: var(--brand); border-radius: 1px; }
 
   .field { margin-bottom: 14px; }
   .field label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
-  .input { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; font-size: 15px; font-family: inherit; color: var(--ink); background: #fff; outline: none; }
-  .input:focus { border-color: var(--blue); }
-
-  .login-wrap { padding: 48px 22px 0; }
-  .login-title { font-size: 24px; font-weight: 600; letter-spacing: .5px; }
-  .login-sub { margin: 8px 0 28px; font-size: 13px; color: var(--ink-3); line-height: 1.7; }
+  .input { width: 100%; height: 42px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 12px; font-size: 14px; font-family: inherit; color: var(--ink); background: #FFFFFF; outline: none; }
+  .input:focus { border-color: var(--brand); }
+  .login-wrap { padding: 44px 22px 0; }
+  .login-title { font-size: 23px; font-weight: 600; letter-spacing: -.5px; }
+  .login-sub { margin: 8px 0 26px; font-size: 13px; color: var(--ink-3); line-height: 1.7; }
 
   .row-between { display: flex; align-items: center; justify-content: space-between; }
-  .list-row { display: flex; align-items: center; justify-content: space-between; padding: 15px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .list-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
   .list-row:last-child { border-bottom: 0; }
-  .list-row .k { color: var(--ink-2); }
-  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 14px 8px; text-align: center; }
-  .stat-num { font-size: 22px; font-weight: 600; color: var(--blue); }
+  .list-row .k { color: var(--ink-3); }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 13px 6px; text-align: center; background: #FFFFFF; }
+  .stat-num { font-size: 21px; font-weight: 600; color: var(--brand); }
   .stat-label { margin-top: 2px; font-size: 11.5px; color: var(--ink-3); }
+  .stat-note { margin-top: 8px; font-size: 11.5px; color: var(--ink-3); }
 
   .timeline { margin-top: 4px; }
   .tl-item { display: flex; gap: 10px; padding-bottom: 14px; position: relative; }
   .tl-item:last-child { padding-bottom: 0; }
-  .tl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); margin-top: 5px; flex-shrink: 0; position: relative; z-index: 1; }
-  .tl-item.on .tl-dot { background: var(--blue); }
+  .tl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); margin-top: 5px; flex-shrink: 0; position: relative; z-index: 1; }
+  .tl-item.on .tl-dot { background: var(--brand); }
   .tl-item:not(:last-child)::before { content: ''; position: absolute; left: 4px; top: 12px; bottom: 0; width: 1px; background: var(--line); }
-  .tl-name { font-size: 14px; }
+  .tl-name { font-size: 13.5px; }
   .tl-item.on .tl-name { color: var(--ink); font-weight: 600; }
   .tl-item:not(.on) .tl-name { color: var(--ink-3); }
   .tl-note { font-size: 12px; color: var(--ink-3); margin-top: 1px; }
 
-  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: rgba(27,36,48,.9); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 99; }
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--ink); color: #FFFFFF; font-size: 13px; padding: 9px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 99; }
   .toast.show { opacity: 1; }
+  .modal-mask { position: fixed; inset: 0; background: rgba(22, 26, 32, .38); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 100; }
+  .modal-mask.show { display: flex; }
+  .modal { width: 100%; max-width: 300px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 20px; animation: fade 160ms var(--ease) both; }
+  .modal-title { font-size: 16px; font-weight: 600; letter-spacing: -.3px; }
+  .modal-msg { font-size: 13px; color: var(--ink-2); line-height: 1.65; margin-top: 8px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+  .modal-actions .btn { flex: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sk, .fade-in, .modal { animation-duration: 1ms !important; }
+    .btn, .card { transition-duration: 1ms !important; }
+  }
 </style>
 </head>
 <body>
   <div class="screen-title">UU优选 · 跑腿端</div>
-  <div class="screen-note">浏览器预览版（真实接口 8787，与小程序同一套数据）</div>
+  <div class="screen-note">浏览器预览版（与小程序同一套后端接口）</div>
 
   <div class="phone">
     <div class="nav" id="nav">跑腿工作台</div>
@@ -156,6 +200,16 @@
   </div>
 
   <div class="toast" id="toast"></div>
+  <div class="modal-mask" id="modal-mask">
+    <div class="modal">
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-msg" id="modal-msg"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modal-cancel">取消</button>
+        <button class="btn btn-primary" id="modal-ok">确认</button>
+      </div>
+    </div>
+  </div>
 
 <script>
 const BASE = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
@@ -170,23 +224,20 @@ const STATUS_TEXT = {
 const state = {
   token: localStorage.getItem('uu_runner_token') || '',
   name: localStorage.getItem('uu_runner_name') || '',
-  view: 'tasks',
-  title: '跑腿工作台',
-  navLight: false,
-  showBack: false,
-  currentId: '',
-  available: [],
-  mine: [],
-  loading: false,
-  error: false,
-  detail: null,
-  claimingId: ''
+  view: 'tasks', title: '跑腿工作台', navLight: false, showBack: false,
+  currentId: '', available: [], mine: [], loading: false, error: false,
+  detail: null, claimingId: '', acting: false, logging: false
 };
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
 const tabbar = document.getElementById('tabbar');
 
+function esc(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
 function money(v) { const n = Number(v); return (isFinite(n) ? n : 0).toFixed(2); }
 function slotText(slot) {
   const s = slot || {};
@@ -200,11 +251,7 @@ function withToken(extra) {
 async function call(method, path, body) {
   const m = /[?&]sharecode=([^&]+)/.exec(location.search);
   const url = BASE + path + (m ? (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + m[1] : '');
-  const res = await fetch(url, {
-    method,
-    headers: withToken(),
-    body: body ? JSON.stringify(body) : undefined
-  });
+  const res = await fetch(url, { method, headers: withToken(), body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || ('请求失败 ' + res.status));
   return data;
@@ -214,25 +261,52 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show'), 1600);
+  toast._t = setTimeout(() => el.classList.remove('show'), 1800);
 }
-
+function confirmBox(title, message, okText, danger) {
+  return new Promise((resolve) => {
+    const mask = document.getElementById('modal-mask');
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-msg').textContent = message;
+    const ok = document.getElementById('modal-ok');
+    ok.textContent = okText || '确认';
+    ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+    mask.classList.add('show');
+    const done = (value) => {
+      mask.classList.remove('show');
+      document.removeEventListener('keydown', onKey);
+      resolve(value);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); };
+    document.getElementById('modal-cancel').onclick = () => done(false);
+    ok.onclick = () => done(true);
+    mask.onclick = (e) => { if (e.target === mask) done(false); };
+    document.addEventListener('keydown', onKey);
+  });
+}
+function isTodayOrder(o) {
+  const s = o.slot || {};
+  if (typeof s.dateText === 'string' && s.dateText.indexOf('今天') === 0) return true;
+  const ts = Number(o.createdAt);
+  if (!ts) return false;
+  const d = new Date(ts), n = new Date();
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+}
 function norm(o) {
   const addr = o.address || {};
   return {
-    id: o.id,
-    status: o.status,
-    label: STATUS_TEXT[o.status] || o.status,
-    pickup: PICKUP,
+    id: o.id, status: o.status, label: STATUS_TEXT[o.status] || o.status,
+    pickup: PICKUP, phone: addr.phone || '',
     addressLine: addr.detail ? (addr.name ? addr.name + ' · ' + addr.detail : addr.detail) : (addr.name || '送达地址待补充'),
-    slot: slotText(o.slot),
-    amount: money(o.total),
-    remark: o.remark || '',
-    createdText: o.createdText || '',
+    slot: slotText(o.slot), amount: money(o.total), remark: o.remark || '',
     needWait: o.status === 'purchasing',
     finished: o.status === 'done' || o.status === 'cancelled',
-    history: o.history || []
+    today: isTodayOrder(o), history: o.history || []
   };
+}
+function skeleton() {
+  const card = '<div class="sk-card"><div class="sk sk-line w40"></div><div class="sk sk-line w80"></div><div class="sk sk-line w60"></div></div>';
+  return '<div class="page fade-in">' + card + card + '</div>';
 }
 
 /* ---------- 渲染 ---------- */
@@ -248,164 +322,151 @@ function renderNav() {
   }
   nav.appendChild(document.createTextNode(state.title));
 }
-
 function renderTabbar() {
   if (!state.token) { tabbar.style.display = 'none'; return; }
   tabbar.style.display = 'flex';
-  const items = [
-    { k: 'tasks', t: '任务' },
-    { k: 'stats', t: '统计' },
-    { k: 'profile', t: '我的' }
-  ];
+  const items = [{ k: 'tasks', t: '任务' }, { k: 'stats', t: '统计' }, { k: 'profile', t: '我的' }];
   tabbar.innerHTML = items.map((it) =>
     '<div class="tab ' + (state.view === it.k ? 'on' : '') + '" data-v="' + it.k + '">' + it.t + '</div>'
   ).join('');
-  tabbar.querySelectorAll('.tab').forEach((el) => {
-    el.onclick = () => go(el.dataset.v);
-  });
+  tabbar.querySelectorAll('.tab').forEach((el) => { el.onclick = () => go(el.dataset.v); });
 }
-
 function badgeClass(o) {
   if (o.finished) return 'badge badge-muted';
   if (o.needWait) return 'badge badge-warn';
+  if (o.status === 'delivering') return 'badge badge-pickup';
   return 'badge';
 }
-
 function cardHtml(o, mode) {
   const btn = mode === 'available'
-    ? '<button class="btn btn-primary btn-block" data-claim="' + o.id + '"' + (state.claimingId === o.id ? ' disabled' : '') + '>'
-      + (state.claimingId === o.id ? '接单中…' : '接单') + '</button>'
+    ? '<button class="btn btn-primary btn-block" data-claim="' + esc(o.id) + '"' + (state.claimingId === o.id ? ' disabled' : '')
+      + '>' + (state.claimingId === o.id ? '接单中…' : '接单') + '</button>'
     : '<div class="line"></div><div class="card-foot"><span>查看详情</span><span>›</span></div>';
   const tip = o.needWait
     ? '<div class="tip">' + (mode === 'available' ? '代购完成后才能确认取货，接单后请留意状态变化。' : '正在代购中，转为「待取货」后即可确认取货。') + '</div>'
     : '';
-  return '<div class="card" ' + (mode === 'mine' ? 'data-detail="' + o.id + '"' : '') + '>'
-    + '<div class="card-top"><span class="order-id">订单 ' + o.id + '</span><span class="' + badgeClass(o) + '">' + o.label + '</span></div>'
+  return '<div class="card' + (mode === 'mine' ? ' press' : '') + '" ' + (mode === 'mine' ? 'data-detail="' + esc(o.id) + '"' : '') + '>'
+    + '<div class="card-top"><span class="order-id num">订单 ' + esc(o.id) + '</span><span class="' + badgeClass(o) + '">' + esc(o.label) + '</span></div>'
     + '<div class="line"></div>'
-    + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + o.pickup + '</span></div>'
-    + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + o.addressLine + '</span></div>'
-    + '<div class="kv"><span class="kv-label">配送时段</span><span class="kv-value">' + o.slot + '</span></div>'
-    + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount">¥' + o.amount + '</span></div>'
+    + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + esc(o.pickup) + '</span></div>'
+    + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + esc(o.addressLine) + '</span></div>'
+    + '<div class="kv"><span class="kv-label">配送时段</span><span class="kv-value">' + esc(o.slot) + '</span></div>'
+    + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount num">¥' + o.amount + '</span></div>'
     + tip + btn + '</div>';
 }
-
 function renderTasks() {
-  if (state.loading) {
-    view.innerHTML = '<div class="page"><div class="empty"><div class="empty-title">正在加载任务…</div></div></div>';
-  } else if (state.error) {
-    view.innerHTML = '<div class="page">'
-      + '<div class="error-card"><div class="error-title">任务加载失败</div><div class="muted">请检查后端服务是否已启动（8787），然后重试。</div></div>'
+  if (state.loading) { view.innerHTML = skeleton(); return; }
+  if (state.error) {
+    view.innerHTML = '<div class="page"><div class="error-card"><div class="error-title">任务加载失败</div>'
+      + '<div class="muted">请检查后端服务是否已启动，然后重试。</div></div>'
       + '<button class="btn btn-ghost" id="retry">重新加载</button></div>';
     view.querySelector('#retry').onclick = () => loadTasks();
-  } else {
-    const avail = state.available.length
-      ? state.available.map((o) => cardHtml(o, 'available')).join('')
-      : '<div class="empty"><div class="empty-title">暂时没有可接任务</div><div class="empty-desc">新任务出现后会自动出现在这里</div></div>';
-    const mine = state.mine.length
-      ? state.mine.map((o) => cardHtml(o, 'mine')).join('')
-      : '<div class="empty"><div class="empty-title">还没有接到配送任务</div><div class="empty-desc">接单后即可在这里查看并完成配送</div></div>';
-    view.innerHTML = '<div class="page">'
-      + '<div class="hero"><div class="hero-title">跑腿工作台</div><div class="hero-sub">取货与送达，按单推进</div><div class="hero-name">' + (state.name || '跑腿员') + '</div></div>'
-      + '<div class="section"><div class="section-head"><span class="section-title">可接任务</span><span class="section-count">' + state.available.length + ' 单</span></div>' + avail + '</div>'
-      + '<div class="section"><div class="section-head"><span class="section-title">我的配送</span><span class="section-count">' + state.mine.length + ' 单</span></div>' + mine + '</div>'
-      + '</div>';
-    view.querySelectorAll('[data-claim]').forEach((el) => {
-      el.onclick = () => claim(el.dataset.claim);
-    });
-    view.querySelectorAll('[data-detail]').forEach((el) => {
-      el.onclick = () => openDetail(el.dataset.detail);
-    });
-  }
-}
-
-function renderDetail() {
-  const d = state.detail;
-  if (!d) {
-    view.innerHTML = '<div class="page"><div class="empty"><div class="empty-title">正在加载…</div></div></div>';
     return;
   }
+  const avail = state.available.length
+    ? state.available.map((o) => cardHtml(o, 'available')).join('')
+    : '<div class="empty"><div class="empty-title">暂时没有可接任务</div><div class="empty-desc">新任务出现后会显示在这里，可关闭再进入刷新</div></div>';
+  const mine = state.mine.length
+    ? state.mine.map((o) => cardHtml(o, 'mine')).join('')
+    : '<div class="empty"><div class="empty-title">还没有接到配送任务</div><div class="empty-desc">接单后即可在这里查看并完成配送</div></div>';
+  view.innerHTML = '<div class="page fade-in">'
+    + '<div class="hero"><div class="hero-title">跑腿工作台</div><div class="hero-sub">取货与送达，按单推进</div>'
+    + '<div class="hero-name">' + esc(state.name || '跑腿员') + '</div></div>'
+    + '<div class="section"><div class="section-head"><span class="section-title">可接任务</span><span class="section-count num">' + state.available.length + ' 单</span></div>' + avail + '</div>'
+    + '<div class="section"><div class="section-head"><span class="section-title">我的配送</span><span class="section-count num">' + state.mine.length + ' 单</span></div>' + mine + '</div>'
+    + '</div>';
+  view.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => claim(el.dataset.claim); });
+  view.querySelectorAll('[data-detail]').forEach((el) => { el.onclick = () => openDetail(el.dataset.detail); });
+}
+function renderDetail() {
+  if (!state.detail) { view.innerHTML = skeleton(); return; }
+  const d = state.detail;
   const steps = (d.history || []).slice(-6);
   const tl = steps.map((h) => {
     const at = h.at || '';
     return '<div class="tl-item on"><div class="tl-dot"></div><div>'
-      + '<div class="tl-name">' + (STATUS_TEXT[h.status] || h.status) + '</div>'
-      + '<div class="tl-note">' + (at ? at + (h.note ? ' · ' + h.note : '') : (h.note || '')) + '</div></div></div>';
+      + '<div class="tl-name">' + esc(h.event === 'claim' ? '跑腿接单' : (STATUS_TEXT[h.status] || h.status)) + '</div>'
+      + '<div class="tl-note">' + esc(at ? at + (h.note ? ' · ' + h.note : '') : (h.note || '')) + '</div></div></div>';
   }).join('');
   let action = '';
-  if (d.status === 'ready') {
+  if (state.acting) {
+    action = '<button class="btn btn-primary btn-block" disabled>处理中…</button>';
+  } else if (d.status === 'ready') {
     action = '<button class="btn btn-primary btn-block" id="act">确认取货</button>';
   } else if (d.status === 'delivering') {
     action = '<button class="btn btn-primary btn-block" id="act">确认送达</button>';
   } else if (d.status === 'purchasing') {
     action = '<div class="tip">代购还在进行，转为「待取货」后才能确认取货。</div>';
+  } else if (d.finished) {
+    action = '<div class="tip">此单已结束，无需继续操作。</div>';
   }
-  view.innerHTML = '<div class="page">'
-    + '<div class="card"><div class="card-top"><span class="order-id">订单 ' + d.id + '</span><span class="' + badgeClass(d) + '">' + d.label + '</span></div>'
+  view.innerHTML = '<div class="page fade-in">'
+    + '<div class="card"><div class="card-top"><span class="order-id num">订单 ' + esc(d.id) + '</span><span class="' + badgeClass(d) + '">' + esc(d.label) + '</span></div>'
     + '<div class="line"></div>'
-    + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + d.pickup + '</span></div>'
-    + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + d.addressLine + '</span></div>'
-    + (d.phone ? '<div class="kv"><span class="kv-label">联系电话</span><span class="kv-value">' + d.phone + '</span></div>' : '')
-    + '<div class="kv"><span class="kv-label">配送时段</span><span class="kv-value">' + d.slot + '</span></div>'
-    + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount">¥' + d.amount + '</span></div>'
-    + (d.remark ? '<div class="kv"><span class="kv-label">备注</span><span class="kv-value">' + d.remark + '</span></div>' : '')
+    + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + esc(d.pickup) + '</span></div>'
+    + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + esc(d.addressLine) + '</span></div>'
+    + (d.phone ? '<div class="kv"><span class="kv-label">联系电话</span><span class="kv-value num">' + esc(d.phone) + '</span></div>' : '')
+    + '<div class="kv"><span class="kv-label">配送时段</span><span class="kv-value">' + esc(d.slot) + '</span></div>'
+    + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount num">¥' + d.amount + '</span></div>'
+    + (d.remark ? '<div class="kv"><span class="kv-label">备注</span><span class="kv-value">' + esc(d.remark) + '</span></div>' : '')
     + '</div>'
     + '<div class="section"><div class="section-head"><span class="section-title">配送进度</span></div><div class="timeline">' + (tl || '<div class="muted">暂无记录</div>') + '</div></div>'
     + action + '</div>';
   const btn = view.querySelector('#act');
   if (btn) btn.onclick = () => advance(d);
 }
-
 function renderStats() {
-  const all = state.mine;
-  const done = all.filter((o) => o.status === 'done').length;
-  const doing = all.filter((o) => o.status === 'delivering' || o.status === 'ready').length;
+  const all = state.mine.filter((o) => o.today);
+  const done = state.mine.filter((o) => o.status === 'done').length;
+  const doing = state.mine.filter((o) => o.status === 'delivering' || o.status === 'ready').length;
   const list = all.length
-    ? all.map((o) => '<div class="card"><div class="card-top"><span class="order-id">' + o.id + '</span><span class="' + badgeClass(o) + '">' + o.label + '</span></div>'
-      + '<div class="kv" style="margin-top:8px"><span class="kv-label">送达地址</span><span class="kv-value">' + o.addressLine + '</span></div>'
-      + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount">¥' + o.amount + '</span></div></div>').join('')
-    : '<div class="empty"><div class="empty-title">今天还没有配送记录</div><div class="empty-desc">接单完成后会出现在这里</div></div>';
-  view.innerHTML = '<div class="page">'
-    + '<div class="hero"><div class="hero-title">今日统计</div><div class="hero-sub">' + (state.name || '跑腿员') + ' · 按接单量结算</div></div>'
-    + '<div class="stat-grid"><div class="stat"><div class="stat-num">' + all.length + '</div><div class="stat-label">接单</div></div>'
-    + '<div class="stat"><div class="stat-num">' + done + '</div><div class="stat-label">已完成</div></div>'
-    + '<div class="stat"><div class="stat-num">' + doing + '</div><div class="stat-label">进行中</div></div></div>'
-    + '<div class="section"><div class="section-head"><span class="section-title">今日订单</span><span class="section-count">' + all.length + ' 单</span></div>' + list + '</div>'
+    ? all.map((o) => '<div class="card press" data-detail="' + esc(o.id) + '"><div class="card-top"><span class="order-id num">' + esc(o.id)
+      + '</span><span class="' + badgeClass(o) + '">' + esc(o.label) + '</span></div>'
+      + '<div class="kv" style="margin-top:8px"><span class="kv-label">送达地址</span><span class="kv-value">' + esc(o.addressLine) + '</span></div>'
+      + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount num">¥' + o.amount + '</span></div></div>').join('')
+    : '<div class="empty"><div class="empty-title">今天还没有配送任务</div><div class="empty-desc">接单完成后会出现在这里</div></div>';
+  view.innerHTML = '<div class="page fade-in">'
+    + '<div class="hero"><div class="hero-title">配送统计</div><div class="hero-sub">' + esc(state.name || '跑腿员') + ' · 当前账号任务概览</div></div>'
+    + '<div class="stat-grid"><div class="stat"><div class="stat-num num">' + all.length + '</div><div class="stat-label">今日任务</div></div>'
+    + '<div class="stat"><div class="stat-num num">' + done + '</div><div class="stat-label">累计完成</div></div>'
+    + '<div class="stat"><div class="stat-num num">' + doing + '</div><div class="stat-label">进行中</div></div></div>'
+    + '<div class="stat-note">今日任务按配送时段为今天统计，时段未定则按接单日期。</div>'
+    + '<div class="section"><div class="section-head"><span class="section-title">今日订单</span><span class="section-count num">' + all.length + ' 单</span></div>' + list + '</div>'
     + '</div>';
+  view.querySelectorAll('[data-detail]').forEach((el) => { el.onclick = () => openDetail(el.dataset.detail); });
 }
-
 function renderProfile() {
-  view.innerHTML = '<div class="page">'
-    + '<div class="hero"><div class="hero-title">我的</div><div class="hero-name">' + (state.name || '跑腿员') + '</div><div class="hero-sub">UU优选 校园代购配送</div></div>'
+  view.innerHTML = '<div class="page fade-in">'
+    + '<div class="hero"><div class="hero-title">我的</div><div class="hero-name">' + esc(state.name || '跑腿员') + '</div><div class="hero-sub">UU优选 · 超市代购配送</div></div>'
     + '<div class="section"><div class="card">'
     + '<div class="list-row"><span class="k">身份</span><span>跑腿员</span></div>'
-    + '<div class="list-row"><span class="k">联系电话</span><span>138****0000</span></div>'
-    + '<div class="list-row"><span class="k">取货点</span><span>' + PICKUP + '</span></div>'
+    + '<div class="list-row"><span class="k">登录状态</span><span>' + (state.token ? '已登录' : '未登录') + '</span></div>'
+    + '<div class="list-row"><span class="k">取货点</span><span>' + esc(PICKUP) + '</span></div>'
     + '<div class="list-row"><span class="k">接单范围</span><span>校内配送</span></div>'
     + '</div></div>'
     + '<div class="section"><button class="btn btn-ghost" id="logout">退出登录</button></div>'
-    + '<div class="section muted">后端地址 ' + BASE + '</div>'
+    + '<div class="section muted">后端地址：' + esc(BASE || '同源部署') + '</div>'
     + '</div>';
-  view.querySelector('#logout').onclick = () => {
-    localStorage.removeItem('uu_runner_token');
-    localStorage.removeItem('uu_runner_name');
-    state.token = '';
-    state.name = '';
-    go('login');
+  view.querySelector('#logout').onclick = async () => {
+    if (await confirmBox('退出登录', '退出后需要重新进入工作台。', '退出', true)) {
+      localStorage.removeItem('uu_runner_token');
+      localStorage.removeItem('uu_runner_name');
+      state.token = ''; state.name = '';
+      go('login');
+    }
   };
 }
-
 function renderLogin() {
   tabbar.style.display = 'none';
-  view.innerHTML = '<div class="login-wrap">'
+  view.innerHTML = '<div class="login-wrap fade-in">'
     + '<div class="login-title">跑腿工作台</div>'
     + '<div class="login-sub">登录后查看可接任务与自己的配送单。<br>演示环境，输入姓名即可进入。</div>'
-    + '<div class="field"><label>姓名</label><input class="input" id="name" placeholder="例如 李伟" value="' + (state.name || '') + '"></div>'
-    + '<button class="btn btn-primary" id="login">进入工作台</button>'
+    + '<div class="field"><label>姓名</label><input class="input" id="name" maxlength="20" placeholder="例如 李伟" value="' + esc(state.name || '') + '"></div>'
+    + '<button class="btn btn-primary" id="login"' + (state.logging ? ' disabled' : '') + '>' + (state.logging ? '进入中…' : '进入工作台') + '</button>'
     + '</div>';
   view.querySelector('#login').onclick = doLogin;
   view.querySelector('#name').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 }
-
 function render() {
   renderNav();
   renderTabbar();
@@ -417,21 +478,25 @@ function render() {
 }
 
 /* ---------- 行为 ---------- */
-function go(v, opts) {
+function go(v) {
   state.view = v;
-  const map = { tasks: ['跑腿工作台', false, false], stats: ['今日统计', false, false], profile: ['我的', false, false], login: ['登录', false, false], detail: ['配送详情', true, true] };
+  const map = {
+    tasks: ['跑腿工作台', false, false], stats: ['配送统计', false, false],
+    profile: ['我的', false, false], login: ['登录', false, false], detail: ['配送详情', true, true]
+  };
   const cfg = map[v] || map.tasks;
-  state.title = cfg[0];
-  state.navLight = cfg[1];
-  state.showBack = cfg[2];
+  state.title = cfg[0]; state.navLight = cfg[1]; state.showBack = cfg[2];
   render();
   view.scrollTop = 0;
 }
-
 async function doLogin() {
-  const name = (view.querySelector('#name').value || '').trim() || '李伟';
+  if (state.logging) return;
+  const input = view.querySelector('#name');
+  const name = (input.value || '').trim().slice(0, 20) || '李伟';
+  state.logging = true;
+  renderLogin();
   try {
-    const data = await call('POST', '/api/auth/login', { role: 'runner', name: name });
+    const data = await call('POST', '/api/auth/login', { role: 'runner', name });
     state.token = data.token;
     state.name = (data.user && data.user.name) || name;
     localStorage.setItem('uu_runner_token', state.token);
@@ -441,17 +506,19 @@ async function doLogin() {
     loadTasks();
   } catch (e) {
     toast(e.message);
+    state.logging = false;
+    renderLogin();
+  } finally {
+    state.logging = false;
   }
 }
-
 async function loadTasks() {
-  state.loading = true;
-  state.error = false;
+  state.loading = true; state.error = false;
   renderTasks();
   try {
     const [avail, mine] = await Promise.all([
       call('GET', '/api/tasks/available'),
-      call('GET', '/api/orders')
+      call('GET', '/api/orders?limit=50')
     ]);
     state.available = (avail.orders || []).map(norm);
     state.mine = (mine.orders || []).map(norm);
@@ -461,9 +528,13 @@ async function loadTasks() {
   state.loading = false;
   renderTasks();
 }
-
 async function claim(id) {
   if (state.claimingId) return;
+  const target = state.available.find((o) => o.id === id);
+  const ok = await confirmBox('确认接单',
+    target ? '订单 ' + id + ' · ' + target.slot + '，取货点：' + target.pickup + '。确认接单？' : '确认接单订单 ' + id + '？',
+    '接单');
+  if (!ok) return;
   state.claimingId = id;
   renderTasks();
   try {
@@ -475,27 +546,27 @@ async function claim(id) {
   state.claimingId = '';
   loadTasks();
 }
-
 async function openDetail(id) {
   state.currentId = id;
   state.detail = null;
   go('detail');
   try {
     const data = await call('GET', '/api/orders/' + encodeURIComponent(id));
-    const o = data.order;
-    const base = norm(o);
-    base.phone = (o.address || {}).phone || '';
-    state.detail = base;
+    state.detail = norm(data.order);
   } catch (e) {
     toast(e.message);
   }
   renderDetail();
 }
-
 async function advance(d) {
+  if (state.acting) return;
   const next = d.status === 'ready' ? 'delivering' : 'done';
-  const ok = window.confirm(next === 'delivering' ? '确认已从取货点取到商品？' : '确认已送达用户手中？');
+  const ok = await confirmBox(next === 'delivering' ? '确认取货' : '确认送达',
+    next === 'delivering' ? '请确认已在取货点拿到货物并核对订单信息。' : '请确认已送达并交给收货人。',
+    next === 'delivering' ? '确认取货' : '确认送达');
   if (!ok) return;
+  state.acting = true;
+  renderDetail();
   try {
     await call('POST', '/api/orders/' + encodeURIComponent(d.id), { status: next });
     toast(next === 'delivering' ? '已确认取货' : '已确认送达');
@@ -503,16 +574,14 @@ async function advance(d) {
     loadTasks();
   } catch (e) {
     toast(e.message);
+    state.acting = false;
+    renderDetail();
+  } finally {
+    state.acting = false;
   }
 }
 
-/* 启动 */
-if (state.token) {
-  go('tasks');
-  loadTasks();
-} else {
-  go('login');
-}
+if (state.token) { go('tasks'); loadTasks(); } else { go('login'); }
 </script>
 </body>
 </html>

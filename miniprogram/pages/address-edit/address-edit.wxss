@@ -13,7 +13,7 @@
     min-height: 88rpx;
     font-size: 29rpx;
     line-height: 1.6;
-    color: #111315;
+    color: #161A20;
     padding: 4rpx 0;
     width: 100%;
 }
@@ -21,14 +21,14 @@
 .err {
     padding: 0 32rpx 14rpx;
     font-size: 23rpx;
-    color: #D93025;
+    color: #C0392B;
     background: #FFFFFF;
 }
 
 .phone-hint {
     padding: 0 32rpx 18rpx;
     font-size: 23rpx;
-    color: #003B9E;
+    color: #4054A8;
     background: #FFFFFF;
 }
 
@@ -40,7 +40,7 @@
 
 .tag-title {
     font-size: 27rpx;
-    color: #6B7075;
+    color: #4E5664;
 }
 
 .tag-list {
@@ -53,16 +53,16 @@
 .tag {
     padding: 12rpx 28rpx;
     font-size: 25rpx;
-    color: #5B6675;
+    color: #4E5664;
     background: #F5F7FA;
-    border: 1rpx solid #EDEEEF;
+    border: 1rpx solid #E7EAEF;
     border-radius: 999rpx;
 }
 
 .tag.on {
-    color: #003B9E;
-    background: #EAF0FA;
-    border-color: #D6E2F7;
+    color: #4054A8;
+    background: #EEF1FA;
+    border-color: #DCE3F3;
 }
 
 .switch-row {
@@ -76,5 +76,5 @@
 
 .switch-label {
     font-size: 29rpx;
-    color: #111315;
+    color: #161A20;
 }

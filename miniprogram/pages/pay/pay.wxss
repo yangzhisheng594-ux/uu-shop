@@ -4,32 +4,32 @@
     align-items: center;
     padding: 60rpx 0 52rpx;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .pay-caption {
     font-size: 26rpx;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .pay-amount {
     margin-top: 16rpx;
     font-size: 76rpx;
     font-weight: 700;
-    color: #003B9E;
+    color: #4054A8;
     line-height: 1.2;
 }
 
 .pay-order {
     margin-top: 16rpx;
     font-size: 22rpx;
-    color: #71767C;
+    color: #6B7482;
 }
 
 .pay-sub {
     margin-top: 10rpx;
     font-size: 22rpx;
-    color: #71767C;
+    color: #6B7482;
 }
 
 .wrap {
@@ -59,8 +59,8 @@
     flex: none;
     padding: 6rpx 16rpx;
     border-radius: 20rpx;
-    background: #EDF2FB;
-    color: #003B9E;
+    background: #EEF1FA;
+    color: #4054A8;
     font-size: 22rpx;
 }
 
@@ -68,7 +68,7 @@
     padding: 20rpx 8rpx 28rpx;
     font-size: 24rpx;
     line-height: 1.7;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .pay-detail {

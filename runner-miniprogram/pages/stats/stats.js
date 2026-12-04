@@ -42,7 +42,7 @@ Page({
     return api.myOrders().then(function (orders) {
       const list = orders || [];
       const todayOrders = list.filter(function (o) {
-        return format.isToday(o.createdAt);
+        return format.isTodayClaim(o);
       }).map(function (o) {
         return format.formatOrder(o, api.PICKUP_ADDRESS);
       });

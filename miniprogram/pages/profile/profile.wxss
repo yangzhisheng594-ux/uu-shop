@@ -3,7 +3,7 @@
     align-items: center;
     padding: 48rpx 32rpx;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .avatar {
@@ -11,7 +11,7 @@
     height: 112rpx;
     flex: none;
     border-radius: 56rpx;
-    background: #F1F6FE;
+    background: #EEF1FA;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -48,7 +48,7 @@
     flex-direction: column;
     align-items: center;
     font-size: 24rpx;
-    color: #6B7075;
+    color: #4E5664;
 }
 
 .entry-icon {
@@ -75,7 +75,7 @@
     padding: 0 6rpx;
     box-sizing: border-box;
     border-radius: 15rpx;
-    background: #003B9E;
+    background: #4054A8;
     color: #FFFFFF;
     font-size: 20rpx;
     text-align: center;
@@ -87,7 +87,7 @@
     margin-bottom: 24rpx;
     padding: 28rpx;
     background: #FFFFFF;
-    border: 1rpx solid #EFF1F4;
+    border: 1rpx solid #E7EAEF;
     border-radius: 20rpx;
 }
 
@@ -118,7 +118,7 @@
     margin-top: 48rpx;
     text-align: center;
     font-size: 22rpx;
-    color: #9AA0A6;
+    color: #9AA1AD;
 }
 
 .avatar-img {
@@ -135,7 +135,7 @@
 .addr-preview {
     margin-top: 8rpx;
     font-size: 24rpx;
-    color: #8A9098;
+    color: #6B7482;
 }
 
 .user-card {
@@ -143,7 +143,7 @@
 }
 
 .user-card-hover {
-    background-color: #F4F5F7;
+    background-color: #EFF1F5;
 }
 
 .user-name {

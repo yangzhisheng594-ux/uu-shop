@@ -73,7 +73,7 @@ const store = createStore({
 const authService = createAuth(store);
 const limiter = guard.createLimiter();
 const startedAt = Date.now();
-const BUILD = 'v1.0.1';
+const BUILD = 'v1.1.0';
 
 /* ---------------- 工具 ---------------- */
 
@@ -550,6 +550,9 @@ async function route(req, res, url, ctx) {
             if (order.runnerId && order.runnerId !== user.id) throw conflict('任务已被接走');
             if (['purchasing', 'ready'].indexOf(order.status) < 0) throw conflict('任务不可接');
             order.runnerId = user.id;
+            if (!Array.isArray(order.history)) order.history = [];
+            // 记录接单事件：跑腿端「今日任务」按接单日统计时依赖此条
+            order.history.push({ status: order.status, event: 'claim', at: nowText(), by: user.id, note: '跑腿接单' });
             addLog(db, '跑腿接单', order.id, user.name);
             return order;
         });

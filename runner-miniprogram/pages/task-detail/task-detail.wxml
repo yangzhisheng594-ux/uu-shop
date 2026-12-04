@@ -5,11 +5,22 @@
     <button class="btn btn-ghost btn-sm retry-btn" bindtap="onRetry">重新加载</button>
   </view>
 
-  <view wx:if="{{loading}}" class="empty loading-box">
-    <view class="empty-title">正在加载订单…</view>
+  <view wx:if="{{loading}}" class="skeleton-wrap" aria-hidden="true">
+    <view class="skeleton-card skeleton">
+      <view class="skeleton-line title medium"></view>
+      <view class="skeleton-line"></view>
+      <view class="skeleton-line"></view>
+      <view class="skeleton-line short"></view>
+      <view class="skeleton-line medium"></view>
+    </view>
+    <view class="skeleton-card skeleton">
+      <view class="skeleton-line title short"></view>
+      <view class="skeleton-line"></view>
+      <view class="skeleton-line medium"></view>
+    </view>
   </view>
 
-  <block wx:else>
+  <view wx:else class="fade-in">
     <view wx:if="{{order}}" class="detail-content">
       <view class="card">
         <view class="card-top">
@@ -69,16 +80,17 @@
         </view>
       </view>
 
-      <view wx:if="{{actionLabel}}" class="section action-area">
-        <button class="btn btn-primary btn-block" bindtap="onAction" disabled="{{submitting}}">
-          {{submitting ? '正在提交…' : actionLabel}}
-        </button>
-        <view class="muted center action-note">操作前请核对货物与收货信息</view>
-      </view>
-
-      <view wx:else class="section">
+      <view wx:if="{{!actionLabel}}" class="section">
         <view class="tip">{{hint}}</view>
       </view>
     </view>
-  </block>
+  </view>
+
+  <!-- 底部操作条固定，长内容不遮挡按钮 -->
+  <view wx:if="{{!loading && order && actionLabel}}" class="detail-footer">
+    <button class="btn btn-primary btn-block" bindtap="onAction" disabled="{{submitting}}">
+      {{submitting ? '处理中…' : actionLabel}}
+    </button>
+    <view class="muted center action-note">操作前请核对货物与收货信息</view>
+  </view>
 </view>

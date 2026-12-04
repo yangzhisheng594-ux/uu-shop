@@ -1,11 +1,11 @@
-.loading-box {
+.skeleton-wrap {
   margin-top: 48rpx;
 }
 
 .error-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #A33A3A;
+  color: #C0392B;
   margin-bottom: 8rpx;
 }
 
@@ -22,7 +22,7 @@
   flex: 1;
   box-sizing: border-box;
   background: #FFFFFF;
-  border: 1rpx solid #E9ECF1;
+  border: 1rpx solid #E7EAEF;
   border-radius: 20rpx;
   padding: 32rpx 8rpx;
   margin-right: 16rpx;
@@ -36,14 +36,14 @@
 .stat-num {
   font-size: 48rpx;
   font-weight: 600;
-  color: #003B9E;
+  color: #4054A8;
   line-height: 1.2;
 }
 
 .stat-label {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #8A94A2;
+  color: #6B7482;
 }
 
 .stat-note {
@@ -51,5 +51,5 @@
 }
 
 .stat-order {
-  border-color: #E2E8F2;
+  border-color: #DCE3F3;
 }

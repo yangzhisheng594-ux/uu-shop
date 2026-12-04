@@ -18,12 +18,12 @@
     "navigationBarTitleText": "UU优选",
     "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#F5F6F8",
+    "backgroundColor": "#F5F7FA",
     "backgroundTextStyle": "light"
   },
   "tabBar": {
-    "color": "#71767C",
-    "selectedColor": "#003B9E",
+    "color": "#6B7482",
+    "selectedColor": "#4054A8",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

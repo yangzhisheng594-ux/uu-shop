@@ -107,11 +107,27 @@ Page({
         : '请确认已送达并交给收货人。',
       confirmText: '确认',
       cancelText: '再想想',
-      confirmColor: '#003B9E',
+      confirmColor: '#4054A8',
       success: function (res) {
         if (res.confirm) that.doUpdate();
       }
     });
+  },
+
+  /** 成功提交后主动通知任务页刷新，避免返回时仍看到旧列表 */
+  notifyTasksRefresh: function () {
+    try {
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+      for (let i = pages.length - 1; i >= 0; i--) {
+        const page = pages[i];
+        if (page && page.route === 'pages/tasks/tasks' && typeof page.loadAll === 'function') {
+          page.loadAll(false);
+          break;
+        }
+      }
+    } catch (e) {
+      // 容错：页面栈不可用时忽略，tasks 页 onShow 仍会自行刷新
+    }
   },
 
   doUpdate: function () {
@@ -125,6 +141,7 @@ Page({
         icon: 'success',
         duration: 1000
       });
+      that.notifyTasksRefresh();
       setTimeout(function () {
         wx.navigateBack({ delta: 1 });
       }, 800);

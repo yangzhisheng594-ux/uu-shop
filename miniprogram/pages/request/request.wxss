@@ -1,7 +1,7 @@
 .intro {
     padding: 44rpx 32rpx 36rpx;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .intro .title {
@@ -26,7 +26,7 @@
 
 /* 错误文案紧贴对应字段显示；状态同时有文字，不只靠颜色 */
 .field-group .field {
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .field-group:last-of-type .field {
@@ -35,13 +35,13 @@
 
 .required {
     margin-left: 4rpx;
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .field-error {
     display: block;
     padding: 8rpx 0 14rpx 150rpx;
-    color: #003B9E;
+    color: #4054A8;
     font-size: 22rpx;
     line-height: 1.4;
 }
@@ -70,8 +70,8 @@
     margin-top: 24rpx;
     padding: 24rpx 28rpx;
     border-radius: 16rpx;
-    background: #F2F7FF;
-    color: #6B7075;
+    background: #EEF1FA;
+    color: #4E5664;
     font-size: 24rpx;
     line-height: 1.6;
 }

@@ -6,7 +6,8 @@ Page({
     name: '跑腿员',
     phone: '—',
     role: '跑腿员',
-    baseUrl: api.BASE_URL,
+    baseUrl: api.BASE_URL || '',
+    baseUrlText: api.BASE_URL || '同源部署',
     pickup: api.PICKUP_ADDRESS
   },
 
@@ -29,7 +30,7 @@ Page({
       content: '退出后需要重新进入工作台。',
       confirmText: '退出',
       cancelText: '取消',
-      confirmColor: '#003B9E',
+      confirmColor: '#4054A8',
       success: function (res) {
         if (res.confirm) {
           api.clearSession();

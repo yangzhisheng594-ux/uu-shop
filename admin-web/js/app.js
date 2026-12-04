@@ -21,25 +21,43 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // 页面级骨架：标题条 + 表格占位块
+  function pageSkeleton() {
+    return '<div class="skeleton-page" aria-hidden="true">' +
+      '<div class="skeleton skeleton-title"></div>' +
+      '<div class="skeleton skeleton-line" style="width:32%"></div>' +
+      '<div class="card" style="margin-top:18px"><div class="table-wrap"><table><tbody>' +
+      Utils.skeletonRows(5, 6) +
+      '</tbody></table></div></div>' +
+      '</div>';
+  }
+
   function showToast(message, isError) {
     var box = $('toast');
-    box.textContent = message;
-    box.className = isError ? 'toast error' : 'toast';
+    box.innerHTML = '<span class="toast-text">' + Utils.escapeHtml(message) + '</span>' +
+      '<button type="button" class="toast-close" aria-label="关闭提示">&times;</button>';
+    box.className = 'toast' + (isError ? ' error' : '');
+    box.querySelector('.toast-close').addEventListener('click', function () {
+      if (toastTimer) clearTimeout(toastTimer);
+      box.classList.add('hidden');
+    });
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { box.classList.add('hidden'); }, 3200);
+  }
+
+  function showLoginError(message) {
+    $('login-error').textContent = message;
+    $('login-error').classList.remove('hidden');
   }
 
   function showLogin(message) {
     $('app-view').classList.add('hidden');
     $('login-view').classList.remove('hidden');
     closeSidebar();
-    var box = $('login-error');
-    if (message) {
-      box.textContent = message;
-      box.classList.remove('hidden');
-    } else {
-      box.textContent = '';
-      box.classList.add('hidden');
+    if (message) showLoginError(message);
+    else {
+      $('login-error').textContent = '';
+      $('login-error').classList.add('hidden');
     }
   }
 
@@ -75,12 +93,12 @@
 
     var content = $('content');
     var seq = ++renderSeq;
-    content.innerHTML = '<div class="state">加载中…</div>';
+    content.innerHTML = pageSkeleton();
     Promise.resolve(pages[page].render(content)).catch(function (error) {
       if (seq !== renderSeq) return;
       content.innerHTML = '<div class="card"><div class="card-body">' +
-        '<div class="state error">加载失败：' + Utils.escapeHtml(error.message) +
-        '</div></div></div>';
+        Utils.errorState('加载失败：' + error.message, 'page') +
+        '</div></div>';
     });
   }
 
@@ -92,44 +110,44 @@
   function loginWithToken(token) {
     token = String(token || '').trim();
     if (!token) {
-      $('login-error').textContent = '请输入 token';
-      $('login-error').classList.remove('hidden');
-      return;
+      showLoginError('请输入 token');
+      return Promise.resolve(false);
     }
     API.setToken(token);
-    API.me().then(function (data) {
+    return API.me().then(function (data) {
       ensureRole(data.user);
       enterApp(data.user);
     }).catch(function (error) {
       API.setToken('');
-      $('login-error').textContent = '登录失败：' + error.message;
-      $('login-error').classList.remove('hidden');
+      showLoginError('登录失败：' + error.message);
     });
   }
 
   function loginByRole(role) {
-    API.login(role).then(function (data) {
+    return API.login(role).then(function (data) {
       API.setToken(data.token);
       ensureRole(data.user);
       enterApp(data.user);
     }).catch(function (error) {
-      $('login-error').textContent = '登录失败：' + error.message;
-      $('login-error').classList.remove('hidden');
+      showLoginError('登录失败：' + error.message);
     });
   }
 
-  // 事件绑定
+  // 事件绑定：按钮与回车共用同一 busy 锁，避免重复提交
   $('login-btn').addEventListener('click', function () {
-    loginWithToken($('token-input').value);
+    Utils.busy(this, function () { return loginWithToken($('token-input').value); });
   });
   $('token-input').addEventListener('keydown', function (event) {
-    if (event.key === 'Enter') loginWithToken(this.value);
+    if (event.key === 'Enter') {
+      Utils.busy($('login-btn'), function () { return loginWithToken($('token-input').value); });
+    }
   });
 
   var quickButtons = document.querySelectorAll('.quick-login [data-role]');
   for (var i = 0; i < quickButtons.length; i++) {
     quickButtons[i].addEventListener('click', function () {
-      loginByRole(this.getAttribute('data-role'));
+      var role = this.getAttribute('data-role');
+      Utils.busy(this, function () { return loginByRole(role); });
     });
   }
 
@@ -152,6 +170,65 @@
     navigate(hash || 'overview');
   });
 
+  // 统一错误态重试：content 内任意 [data-retry] 均重新渲染当前页
+  $('content').addEventListener('click', function (event) {
+    var retry = event.target.closest ? event.target.closest('[data-retry]') : null;
+    if (retry) navigate(currentPage || 'overview');
+  });
+
+  // ---------- 自定义确认弹层 ----------
+  var confirmResolver = null;
+
+  function ensureConfirm() {
+    if ($('confirm-mask')) return;
+    var mask = document.createElement('div');
+    mask.id = 'confirm-mask';
+    mask.className = 'modal-mask hidden';
+    mask.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">' +
+        '<div class="modal-head" id="confirm-title"></div>' +
+        '<div class="modal-body" id="confirm-message"></div>' +
+        '<div class="modal-foot">' +
+          '<button type="button" class="btn" id="confirm-cancel">取消</button>' +
+          '<button type="button" class="btn btn-primary" id="confirm-ok">确定</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+
+    mask.addEventListener('click', function (event) {
+      if (event.target === mask) closeConfirm(false);
+    });
+    $('confirm-cancel').addEventListener('click', function () { closeConfirm(false); });
+    $('confirm-ok').addEventListener('click', function () { closeConfirm(true); });
+    document.addEventListener('keydown', function (event) {
+      if (confirmResolver && event.key === 'Escape') {
+        event.preventDefault();
+        closeConfirm(false);
+      }
+    });
+  }
+
+  function closeConfirm(result) {
+    if (!confirmResolver) return;
+    var resolve = confirmResolver;
+    confirmResolver = null;
+    $('confirm-mask').classList.add('hidden');
+    resolve(result);
+  }
+
+  function confirm(title, message, confirmText, danger) {
+    if (confirmResolver) closeConfirm(false);
+    ensureConfirm();
+    $('confirm-title').textContent = title || '确认操作';
+    $('confirm-message').textContent = message || '';
+    var ok = $('confirm-ok');
+    ok.textContent = confirmText || '确定';
+    ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+    $('confirm-mask').classList.remove('hidden');
+    ok.focus();
+    return new Promise(function (resolve) { confirmResolver = resolve; });
+  }
+
   API.onUnauthorized = function () {
     API.setToken('');
     showLogin('登录已失效，请重新登录');
@@ -159,6 +236,7 @@
 
   global.AdminApp = {
     toast: showToast,
+    confirm: confirm,
     navigate: navigate,
     refresh: function () { navigate(currentPage); },
     getCurrentPage: function () { return currentPage; }

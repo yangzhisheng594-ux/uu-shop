@@ -106,7 +106,7 @@ async function main() {
         const own = await call('GET', '/api/orders/' + oid, 'token-customer');
         step(11, 'C端看到最终状态', own.data.order.status);
 
-        const timeline = own.data.order.history.map((h) => h.status).join(' → ');
+        const timeline = own.data.order.history.map((h) => h.event || h.status).join(' → ');
         console.log('\n状态时间线：' + timeline);
 
         if (own.data.order.status !== 'done') throw new Error('最终状态不是 done');

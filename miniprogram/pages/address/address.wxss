@@ -2,12 +2,12 @@
     margin: 24rpx 28rpx 0;
     padding: 28rpx;
     background: #FFFFFF;
-    border: 1rpx solid #E9ECF1;
+    border: 1rpx solid #E7EAEF;
     border-radius: 16rpx;
 }
 
 .addr-card.on {
-    border-color: #C9D8F2;
+    border-color: #DCE3F3;
 }
 
 .addr-main {
@@ -25,27 +25,27 @@
 .addr-name {
     font-size: 30rpx;
     font-weight: 600;
-    color: #111315;
+    color: #161A20;
 }
 
 .addr-phone {
     font-size: 27rpx;
-    color: #6B7075;
+    color: #4E5664;
 }
 
 .addr-tag {
     font-size: 21rpx;
-    color: #5B6675;
-    background: #F3F5F8;
+    color: #4E5664;
+    background: #EFF1F5;
     border-radius: 6rpx;
     padding: 2rpx 10rpx;
 }
 
 .addr-default {
     font-size: 21rpx;
-    color: #003B9E;
-    background: #EAF0FA;
-    border: 1rpx solid #D6E2F7;
+    color: #4054A8;
+    background: #EEF1FA;
+    border: 1rpx solid #DCE3F3;
     border-radius: 6rpx;
     padding: 2rpx 10rpx;
 }
@@ -54,7 +54,7 @@
     margin-top: 12rpx;
     font-size: 27rpx;
     line-height: 1.6;
-    color: #2B3138;
+    color: #161A20;
 }
 
 .addr-actions {
@@ -63,12 +63,12 @@
     gap: 28rpx;
     margin-top: 22rpx;
     padding-top: 20rpx;
-    border-top: 1rpx solid #EFF1F4;
+    border-top: 1rpx solid #E7EAEF;
 }
 
 .addr-act {
     font-size: 25rpx;
-    color: #6B7075;
+    color: #4E5664;
     padding: 6rpx 4rpx;
 }
 
@@ -76,7 +76,7 @@
     margin: 120rpx 28rpx 0;
     padding: 72rpx 32rpx;
     text-align: center;
-    border: 1rpx dashed #E2E6EC;
+    border: 1rpx dashed #D6DBE3;
     border-radius: 16rpx;
     display: flex;
     flex-direction: column;
@@ -85,17 +85,17 @@
 
 .empty-title {
     font-size: 30rpx;
-    color: #5B6675;
+    color: #4E5664;
 }
 
 .empty-desc {
     font-size: 24rpx;
-    color: #8A9098;
+    color: #6B7482;
 }
 
 .tip-line {
     padding: 28rpx 32rpx 140rpx;
     font-size: 23rpx;
     line-height: 1.7;
-    color: #9AA0A6;
+    color: #9AA1AD;
 }

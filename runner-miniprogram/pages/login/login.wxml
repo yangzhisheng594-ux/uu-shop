@@ -15,7 +15,7 @@
       <input
         class="field-input"
         type="text"
-        maxlength="16"
+        maxlength="20"
         placeholder="填写后仅用于本机显示"
         placeholder-class="field-placeholder"
         value="{{name}}"
@@ -26,10 +26,10 @@
     </view>
   </view>
 
-  <view wx:if="{{hasSession}}" class="tip session-tip">{{greeting}}</view>
+  <view wx:if="{{hasSession && greeting}}" class="tip session-tip">{{greeting}}</view>
 
   <button class="btn btn-primary btn-block enter-btn" bindtap="onEnter" disabled="{{loading}}">
-    {{loading ? '正在进入…' : '一键进入工作台'}}
+    {{loading ? '正在进入…' : (hasSession ? '直接进入工作台' : '一键进入工作台')}}
   </button>
 
   <view class="muted center footer-note">演示环境 · 请勿填写真实个人信息</view>

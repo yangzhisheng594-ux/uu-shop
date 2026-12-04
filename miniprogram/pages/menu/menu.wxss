@@ -8,7 +8,7 @@
     height: 152rpx;
     padding: 12rpx 24rpx;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .menu-head .tiny {
@@ -20,7 +20,7 @@
 
 .request-hit {
     padding-left: 16rpx;
-    color: #003B9E;
+    color: #4054A8;
     font-size: 24rpx;
 }
 
@@ -37,7 +37,7 @@
     width: 180rpx;
     height: 100%;
     flex: none;
-    background: #F5F6F8;
+    background: #F5F7FA;
 }
 
 .cat-item {
@@ -48,14 +48,14 @@
     justify-content: center;
     border-left: 6rpx solid transparent;
     font-size: 27rpx;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .cat-active {
     background: #FFFFFF;
-    color: #003B9E;
+    color: #4054A8;
     font-weight: 600;
-    border-left-color: #003B9E;
+    border-left-color: #4054A8;
 }
 
 .cat-bottom {
@@ -78,7 +78,7 @@
 .prod-item {
     display: flex;
     padding: 24rpx 0;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .prod-img {
@@ -119,7 +119,7 @@
     width: 56rpx;
     height: 56rpx;
     border-radius: 28rpx;
-    border: 1rpx solid #D9E1EF;
+    border: 1rpx solid #DCE3F3;
     background: #FFFFFF;
     display: flex;
     align-items: center;
@@ -132,8 +132,8 @@
 }
 
 .step-fill {
-    background: #EDF2FB;
-    border-color: #EDF2FB;
+    background: #EEF1FA;
+    border-color: #EEF1FA;
 }
 
 .step-num {
@@ -155,7 +155,7 @@
     height: 56rpx;
     line-height: 52rpx;
     border-radius: 28rpx;
-    background: #003B9E;
+    background: #4054A8;
     color: #FFFFFF;
     font-size: 36rpx;
     text-align: center;
@@ -165,7 +165,7 @@
     padding: 36rpx 0 48rpx;
     text-align: center;
     font-size: 22rpx;
-    color: #71767C;
+    color: #6B7482;
 }
 
 .mask {
@@ -193,7 +193,7 @@
 
 .panel-head {
     padding-bottom: 12rpx;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .clear-hit {
@@ -209,7 +209,7 @@
     display: flex;
     align-items: center;
     padding: 12rpx 0;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .panel-img {
@@ -230,7 +230,7 @@
     box-sizing: border-box;
     height: 120rpx;
     padding: 16rpx 24rpx;
-    background: #003B9E;
+    background: #4054A8;
     border-top: none;
 }
 
@@ -261,7 +261,7 @@
     padding: 0 6rpx;
     box-sizing: border-box;
     border-radius: 16rpx;
-    background: #003B9E;
+    background: #4054A8;
     color: #FFFFFF;
     font-size: 20rpx;
     text-align: center;
@@ -289,7 +289,7 @@
     padding: 0 40rpx;
     border-radius: 44rpx;
     background: #FFFFFF;
-    color: #003B9E;
+    color: #4054A8;
     font-size: 28rpx;
     font-weight: 600;
 }

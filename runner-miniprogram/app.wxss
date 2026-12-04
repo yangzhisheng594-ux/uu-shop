@@ -1,9 +1,9 @@
 /* UU优选 · 跑腿端 全局样式
-   深蓝 #003B9E / 白底 / 大圆角 / 细分隔线，无渐变、无投影 */
+   深蓝 #4054A8 / 白底 / 大圆角 / 细分隔线，无渐变、无投影 */
 
 page {
   background: #FFFFFF;
-  color: #1B2430;
+  color: #161A20;
   font-size: 28rpx;
   line-height: 1.55;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
@@ -17,7 +17,7 @@ page {
 }
 
 .hero {
-  background: #003B9E;
+  background: #4054A8;
   border-radius: 24rpx;
   padding: 40rpx 36rpx;
   color: #FFFFFF;
@@ -55,18 +55,18 @@ page {
 .section-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1B2430;
+  color: #161A20;
 }
 
 .section-count {
   font-size: 24rpx;
-  color: #8A94A2;
+  color: #6B7482;
 }
 
 .card {
   box-sizing: border-box;
   background: #FFFFFF;
-  border: 1rpx solid #E9ECF1;
+  border: 1rpx solid #E7EAEF;
   border-radius: 20rpx;
   padding: 28rpx;
   margin-bottom: 20rpx;
@@ -80,7 +80,7 @@ page {
 
 .order-id {
   font-size: 26rpx;
-  color: #5B6675;
+  color: #4E5664;
 }
 
 .badge {
@@ -89,32 +89,32 @@ page {
   line-height: 1.4;
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
-  color: #003B9E;
-  background: #EAF0FA;
-  border: 1rpx solid #D6E2F7;
+  color: #4054A8;
+  background: #EEF1FA;
+  border: 1rpx solid #DCE3F3;
 }
 
 .badge-muted {
-  color: #5B6675;
-  background: #F3F5F8;
-  border-color: #E9ECF1;
+  color: #4E5664;
+  background: #EFF1F5;
+  border-color: #E7EAEF;
 }
 
 .badge-warn {
-  color: #9A5B00;
-  background: #FFF6E8;
-  border-color: #F6E0B8;
+  color: #9A6700;
+  background: #FFF6E6;
+  border-color: #F1DDB2;
 }
 
 .badge-ok {
-  color: #177245;
-  background: #EAF7F0;
-  border-color: #CDEBD9;
+  color: #1F7A52;
+  background: #E8F4EE;
+  border-color: #C6E3D4;
 }
 
 .line {
   height: 1rpx;
-  background: #E9ECF1;
+  background: #E7EAEF;
   margin: 20rpx 0;
 }
 
@@ -127,24 +127,24 @@ page {
 .kv-label {
   width: 136rpx;
   flex-shrink: 0;
-  color: #8A94A2;
+  color: #6B7482;
   font-size: 26rpx;
 }
 
 .kv-value {
   flex: 1;
-  color: #1B2430;
+  color: #161A20;
   font-size: 28rpx;
   word-break: break-all;
 }
 
 .amount {
-  color: #003B9E;
+  color: #4054A8;
   font-weight: 600;
 }
 
 .muted {
-  color: #8A94A2;
+  color: #6B7482;
   font-size: 24rpx;
 }
 
@@ -165,23 +165,23 @@ page {
 }
 
 .btn-primary {
-  background: #003B9E;
+  background: #4054A8;
   color: #FFFFFF;
-  border-color: #003B9E;
+  border-color: #4054A8;
 }
 
 .btn-primary:active {
-  background: #003080;
+  background: #35468D;
 }
 
 .btn-ghost {
   background: #FFFFFF;
-  color: #003B9E;
-  border-color: #003B9E;
+  color: #4054A8;
+  border-color: #4054A8;
 }
 
 .btn-ghost:active {
-  background: #F5F8FE;
+  background: #EEF1FA;
 }
 
 .btn-block {
@@ -199,36 +199,36 @@ page {
   box-sizing: border-box;
   padding: 72rpx 32rpx;
   text-align: center;
-  border: 1rpx dashed #E2E6EC;
+  border: 1rpx dashed #D6DBE3;
   border-radius: 20rpx;
 }
 
 .empty-title {
   font-size: 30rpx;
-  color: #5B6675;
+  color: #4E5664;
 }
 
 .empty-desc {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #8A94A2;
+  color: #6B7482;
 }
 
 .tip {
   box-sizing: border-box;
-  background: #F5F8FE;
-  border: 1rpx solid #E1EAF9;
+  background: #EEF1FA;
+  border: 1rpx solid #DCE3F3;
   border-radius: 16rpx;
   padding: 20rpx 24rpx;
-  color: #415275;
+  color: #2E3D78;
   font-size: 25rpx;
   line-height: 1.6;
 }
 
 .error-card {
   box-sizing: border-box;
-  background: #FFF8F8;
-  border: 1rpx solid #F1D6D6;
+  background: #FDEEEC;
+  border: 1rpx solid #F3C9C4;
   border-radius: 20rpx;
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -239,6 +239,90 @@ page {
   align-items: center;
   justify-content: space-between;
   margin-top: 8rpx;
-  color: #003B9E;
+  color: #4054A8;
   font-size: 26rpx;
+}
+
+/* ---------- 公共交互类 ----------
+   色值取自 docs/08-视觉系统.md：subdued / line-strong / canvas / surface
+   动效只有两档：按压 120ms、入场 320ms，缓动统一 cubic-bezier(.2,0,0,1) */
+
+/* 骨架屏底块：纯色 + 透明度呼吸，不使用渐变 */
+.skeleton {
+  box-sizing: border-box;
+  animation: skeleton-pulse 1200ms cubic-bezier(.4, 0, .2, 1) infinite;
+}
+
+.skeleton-card {
+  box-sizing: border-box;
+  background: #FFFFFF;
+  border: 1rpx solid #E7EAEF;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.skeleton-line {
+  height: 28rpx;
+  border-radius: 8rpx;
+  background: #EFF1F5;
+  margin-bottom: 18rpx;
+}
+
+.skeleton-line:last-child {
+  margin-bottom: 0;
+}
+
+.skeleton-line.title {
+  height: 36rpx;
+  background: #E7EAEF;
+}
+
+.skeleton-line.short {
+  width: 44%;
+}
+
+.skeleton-line.medium {
+  width: 68%;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+
+/* 加载完成后内容平滑入场 */
+.fade-in {
+  animation: fade-in 320ms cubic-bezier(.2, 0, 0, 1) both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 按压反馈：基础类带 120ms 过渡，hover-class="press" 给浅灰底 */
+.pressable {
+  box-sizing: border-box;
+  min-height: 88rpx;
+  transition: background-color 120ms cubic-bezier(.2, 0, 0, 1),
+              border-color 120ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.press {
+  background: #F5F7FA;
+  border-color: #D6DBE3;
+}
+
+/* 系统开启「减弱动态效果」时，动画降到 1ms */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .fade-in {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .pressable {
+    transition-duration: 1ms !important;
+  }
 }

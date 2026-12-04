@@ -1,11 +1,11 @@
-.loading-box {
-  margin-top: 48rpx;
+.skeleton-wrap {
+  margin-top: 40rpx;
 }
 
 .error-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #A33A3A;
+  color: #C0392B;
   margin-bottom: 8rpx;
 }
 
@@ -22,5 +22,5 @@
 }
 
 .task-card {
-  border-color: #E2E8F2;
+  border-color: #DCE3F3;
 }

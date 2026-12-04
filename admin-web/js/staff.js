@@ -15,7 +15,7 @@
         '<td class="muted">' + esc(user.id) + '</td>' +
         '</tr>';
     }).join('');
-    if (!rows) rows = '<tr><td colspan="3" class="state">' + esc(emptyText) + '</td></tr>';
+    if (!rows) rows = '<tr><td colspan="3"><div class="empty-state">' + esc(emptyText) + '</div></td></tr>';
     return '<div class="card mb-16"><div class="card-head">' +
       '<span class="card-title">' + esc(title) + '</span>' +
       '<span class="muted">共 ' + list.length + ' 人</span></div>' +

@@ -10,11 +10,22 @@
     <button class="btn btn-ghost btn-sm retry-btn" bindtap="onRetry">重新加载</button>
   </view>
 
-  <view wx:if="{{loading}}" class="empty loading-box">
-    <view class="empty-title">正在加载任务…</view>
+  <view wx:if="{{loading}}" class="skeleton-wrap" aria-hidden="true">
+    <view class="skeleton-card skeleton">
+      <view class="skeleton-line title medium"></view>
+      <view class="skeleton-line"></view>
+      <view class="skeleton-line short"></view>
+      <view class="skeleton-line medium"></view>
+    </view>
+    <view class="skeleton-card skeleton">
+      <view class="skeleton-line title medium"></view>
+      <view class="skeleton-line"></view>
+      <view class="skeleton-line short"></view>
+      <view class="skeleton-line medium"></view>
+    </view>
   </view>
 
-  <block wx:else>
+  <view wx:else class="fade-in">
     <view class="section">
       <view class="section-head">
         <text class="section-title">可接任务</text>
@@ -23,10 +34,16 @@
 
       <view wx:if="{{availableEmpty}}" class="empty">
         <view class="empty-title">暂时没有可接任务</view>
-        <view class="empty-desc">新任务出现后会自动出现在这里，可下拉刷新</view>
+        <view class="empty-desc">下拉刷新查看最新任务；接到任务后可到「我的配送」跟进</view>
       </view>
 
-      <view wx:for="{{available}}" wx:key="id" class="card">
+      <view
+        wx:for="{{available}}"
+        wx:key="id"
+        class="card pressable"
+        hover-class="press"
+        hover-stay-time="120"
+      >
         <view class="card-top">
           <text class="order-id">订单 {{item.id}}</text>
           <text class="badge {{item.needWait ? 'badge-warn' : ''}}">{{item.statusLabel}}</text>
@@ -66,10 +83,18 @@
 
       <view wx:if="{{mineEmpty}}" class="empty">
         <view class="empty-title">还没有接到配送任务</view>
-        <view class="empty-desc">接单后即可在这里查看并完成配送</view>
+        <view class="empty-desc">去上方「可接任务」接一单，或下拉刷新查看新任务</view>
       </view>
 
-      <view wx:for="{{mine}}" wx:key="id" class="card task-card" data-id="{{item.id}}" bindtap="goDetail">
+      <view
+        wx:for="{{mine}}"
+        wx:key="id"
+        class="card task-card pressable"
+        data-id="{{item.id}}"
+        bindtap="goDetail"
+        hover-class="press"
+        hover-stay-time="120"
+      >
         <view class="card-top">
           <text class="order-id">订单 {{item.id}}</text>
           <text class="badge {{item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
@@ -99,5 +124,5 @@
         </view>
       </view>
     </view>
-  </block>
+  </view>
 </view>

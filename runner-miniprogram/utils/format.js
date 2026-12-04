@@ -30,6 +30,59 @@ function isToday(ts) {
     d.getDate() === n.getDate();
 }
 
+function pad2(n) {
+  return n < 10 ? '0' + n : String(n);
+}
+
+function todayKey() {
+  const n = new Date();
+  return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate());
+}
+
+/** 把 "YYYY-MM-DD HH:mm" / "MM-DD" / "今天 MM-DD" 解析成 YYYY-MM-DD */
+function dateKey(text) {
+  if (typeof text !== 'string' || !text) return '';
+  let m = text.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3]));
+  m = text.match(/(\d{1,2})-(\d{1,2})/);
+  if (m) {
+    const month = Number(m[1]);
+    const day = Number(m[2]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return new Date().getFullYear() + '-' + pad2(month) + '-' + pad2(day);
+    }
+  }
+  return '';
+}
+
+/**
+ * 判断订单是否计入「今日接单」，口径依次回退：
+ * 1. 配送时段日期（slot.date / dateText）等于今天；
+ * 2. history 中跑腿接单记录（备注含「接单」或由该跑腿员产生）的日期等于今天；
+ * 3. 以上都拿不到日期时，回退到订单创建时间 createdAt。
+ */
+function isTodayClaim(order) {
+  const o = order || {};
+  const slot = o.slot || {};
+  const slotDay = dateKey(slot.date) || dateKey(slot.dateText);
+  if (slotDay && slotDay === todayKey()) return true;
+  // 时段日期不在今天时继续往后回退，不直接判否
+
+  const history = Array.isArray(o.history) ? o.history : [];
+  const runnerId = o.runnerId || '';
+  for (let i = 0; i < history.length; i++) {
+    const h = history[i] || {};
+    const note = String(h.note || '');
+    const byRunner = !!runnerId && h.by === runnerId;
+    if (note.indexOf('接单') >= 0 || byRunner) {
+      const day = dateKey(h.at);
+      if (day) return day === todayKey();
+    }
+  }
+
+  return isToday(o.createdAt);
+}
+
 /** 把后端订单转成卡片/详情共用的展示模型 */
 function formatOrder(order, pickupAddress) {
   const o = order || {};
@@ -71,7 +124,7 @@ function timeline(history) {
     const at = h.at || '';
     return {
       key: 'step-' + index,
-      statusLabel: statusLabel(h.status),
+      statusLabel: h.event === 'claim' ? '跑腿接单' : statusLabel(h.status),
       at: at,
       atNote: at && h.note ? at + ' · ' + h.note : at,
       note: h.note || ''
@@ -84,6 +137,7 @@ module.exports = {
   statusLabel: statusLabel,
   slotText: slotText,
   isToday: isToday,
+  isTodayClaim: isTodayClaim,
   formatOrder: formatOrder,
   timeline: timeline
 };

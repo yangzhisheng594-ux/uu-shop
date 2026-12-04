@@ -4,7 +4,7 @@
     align-items: center;
     padding: 48rpx 0 44rpx;
     background: #FFFFFF;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .hero-icon {
@@ -16,7 +16,7 @@
     margin-top: 18rpx;
     font-size: 40rpx;
     font-weight: 700;
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .hero-desc {
@@ -24,7 +24,7 @@
     padding: 0 48rpx;
     text-align: center;
     font-size: 26rpx;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .paid-banner {
@@ -32,8 +32,8 @@
     align-items: center;
     gap: 10rpx;
     padding: 18rpx 24rpx;
-    background: #EDF2FB;
-    color: #003B9E;
+    background: #EEF1FA;
+    color: #4054A8;
     font-size: 24rpx;
 }
 
@@ -82,37 +82,37 @@
     flex: none;
     margin-top: 8rpx;
     border-radius: 10rpx;
-    background: #DDE2E9;
+    background: #D6DBE3;
 }
 
 .step-done .step-dot {
-    background: #003B9E;
+    background: #4054A8;
 }
 
 .step-active .step-dot {
     width: 24rpx;
     height: 24rpx;
     box-sizing: border-box;
-    border: 4rpx solid #003B9E;
+    border: 4rpx solid #4054A8;
     background: #FFFFFF;
 }
 
 .step-line {
     flex: 1;
     width: 2rpx;
-    background: #EFF1F4;
+    background: #E7EAEF;
     margin: 8rpx 0;
 }
 
 .step-done .step-line {
-    background: #C6D8F4;
+    background: #DCE3F3;
 }
 
 .step-body {
     padding-left: 20rpx;
     padding-bottom: 24rpx;
     gap: 8rpx;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .step:last-child .step-body {
@@ -129,25 +129,25 @@
 }
 
 .step-active .step-title {
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .step-state {
     padding: 2rpx 12rpx;
     border-radius: 14rpx;
-    background: #F2F3F5;
-    color: #5B6168;
+    background: #F5F7FA;
+    color: #4E5664;
     font-size: 20rpx;
 }
 
 .step-active .step-state.state-active {
-    background: #EDF2FB;
-    color: #003B9E;
+    background: #EEF1FA;
+    color: #4054A8;
 }
 
 .step-done .step-state {
-    background: #EDF2FB;
-    color: #003B9E;
+    background: #EEF1FA;
+    color: #4054A8;
 }
 
 .step-time {
@@ -209,19 +209,19 @@
     margin-top: 18rpx;
     padding: 18rpx 20rpx;
     border-radius: 14rpx;
-    background: #EDF2FB;
+    background: #EEF1FA;
 }
 
 .request-note-title {
     font-size: 24rpx;
     font-weight: 600;
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .request-note-text {
     font-size: 22rpx;
     line-height: 1.6;
-    color: #5B6168;
+    color: #4E5664;
 }
 
 .meta-block {

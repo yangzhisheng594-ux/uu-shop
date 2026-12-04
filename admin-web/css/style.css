@@ -1,15 +1,16 @@
 /* UU优选 运营管理后台 · 原生样式，无外部依赖 */
 :root {
-  --brand: #003B9E;
-  --brand-dark: #002A73;
-  --brand-soft: #EAF1FB;
-  --text: #1f2937;
-  --text-2: #4b5563;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --bg: #f5f6f8;
+  --brand: #4054A8;
+  --brand-dark: #2A3872;
+  --brand-soft: #EEF1FA;
+  --brand-line: #DCE3F3;
+  --text: #161A20;
+  --text-2: #4E5664;
+  --muted: #6B7482;
+  --line: #E7EAEF;
+  --bg: #F5F7FA;
   --white: #ffffff;
-  --danger: #b91c1c;
+  --danger: #C0392B;
 }
 
 * { box-sizing: border-box; }
@@ -85,8 +86,8 @@ body {
   margin-top: 14px;
   padding: 10px 12px;
   color: var(--danger);
-  background: #fdf2f2;
-  border: 1px solid #f0c9c9;
+  background: #FDEEEC;
+  border: 1px solid #F3C9C4;
   font-size: 13px;
 }
 
@@ -233,6 +234,7 @@ body {
   margin-top: 8px;
   color: var(--brand);
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-value.plain { color: var(--text); }
@@ -248,7 +250,7 @@ table {
 th {
   text-align: left;
   padding: 11px 14px;
-  background: #fafbfc;
+  background: #F5F7FA;
   border-bottom: 1px solid var(--line);
   color: var(--text-2);
   font-weight: 600;
@@ -263,7 +265,7 @@ td {
 
 tbody tr:last-child > td { border-bottom: none; }
 tbody tr.clickable { cursor: pointer; }
-tbody tr.clickable:hover { background: #f8fafc; }
+tbody tr.clickable:hover { background: #F5F7FA; }
 
 .badge {
   display: inline-block;
@@ -275,12 +277,13 @@ tbody tr.clickable:hover { background: #f8fafc; }
   white-space: nowrap;
 }
 
-.badge-unpaid { background: #FFF4E5; color: #B45309; border-color: #FDE3BE; }
-.badge-purchasing { background: #EAF1FB; color: #1D4ED8; border-color: #CFDDF5; }
-.badge-ready { background: #F1EDFB; color: #6D28D9; border-color: #E1D8F6; }
-.badge-delivering { background: #E7F4F2; color: #0F766E; border-color: #CFE9E4; }
-.badge-done { background: #E9F5EC; color: #15803D; border-color: #CFE7D5; }
-.badge-cancelled { background: #F1F2F4; color: #6B7280; border-color: #E2E5E9; }
+.badge-unpaid { background: #FFF6E6; color: #9A6700; border-color: #F1DDB2; }
+.badge-purchasing { background: #EEF1FA; color: #4054A8; border-color: #DCE3F3; }
+.badge-ready { background: #EAF1F5; color: #3E6B82; border-color: #C8DCE7; }
+.badge-delivering { background: #EAF1F5; color: #3E6B82; border-color: #C8DCE7; }
+.badge-done { background: #E8F4EE; color: #1F7A52; border-color: #C6E3D4; }
+.badge-pickup { background: #EAF1F5; color: #3E6B82; border-color: #C8DCE7; }
+.badge-cancelled { background: #EFF1F5; color: #6B7482; border-color: #E7EAEF; }
 
 .btn {
   display: inline-flex;
@@ -312,7 +315,7 @@ tbody tr.clickable:hover { background: #f8fafc; }
   color: var(--white);
 }
 
-.btn-danger { color: var(--danger); border-color: #F0C9C9; }
+.btn-danger { color: var(--danger); border-color: #F3C9C4; }
 .btn-danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
 
 .btn-sm { padding: 4px 10px; font-size: 12px; }
@@ -383,7 +386,7 @@ tbody tr.clickable:hover { background: #f8fafc; }
   border-color: var(--brand);
 }
 
-.field input:disabled { background: #f5f6f8; color: var(--muted); }
+.field input:disabled { background: #F5F7FA; color: var(--muted); }
 
 .form-grid {
   display: grid;
@@ -414,7 +417,7 @@ tbody tr.clickable:hover { background: #f8fafc; }
 .text-right { text-align: right; }
 
 /* ---------- 订单详情 ---------- */
-.detail-row > td { background: #fafbfc; padding: 18px 20px; }
+.detail-row > td { background: #F5F7FA; padding: 18px 20px; }
 
 .detail-grid {
   display: grid;
@@ -483,16 +486,122 @@ tbody tr.clickable:hover { background: #f8fafc; }
   position: fixed;
   top: 70px;
   right: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   max-width: 360px;
   background: var(--white);
   border: 1px solid var(--line);
   border-left: 3px solid var(--brand);
-  padding: 12px 16px;
+  padding: 12px 14px;
   font-size: 13px;
   z-index: 100;
 }
 
 .toast.error { border-left-color: var(--danger); color: var(--danger); }
+.toast-text { flex: 1; min-width: 0; }
+.toast-close {
+  flex: 0 0 auto;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.toast-close:hover { color: var(--text); }
+
+/* ---------- 骨架屏 ---------- */
+.skeleton-page { padding: 4px 0; }
+.skeleton {
+  display: block;
+  background: var(--brand-soft);
+  border-radius: 4px;
+}
+.skeleton-title { width: 180px; height: 22px; margin-bottom: 14px; }
+.skeleton-line { height: 14px; margin: 8px 0; }
+.skeleton-row td .skeleton { margin: 0; height: 12px; }
+
+/* ---------- 空态 / 错误态 ---------- */
+.empty-state {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.error-state { padding: 36px 16px; text-align: center; }
+.error-state-msg { color: var(--danger); font-size: 13px; margin-bottom: 14px; }
+
+/* ---------- 按钮加载态 ---------- */
+.btn.btn-loading:disabled { opacity: 0.7; cursor: wait; }
+
+/* ---------- 自定义确认弹层 ---------- */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(22, 26, 32, 0.45);
+}
+.modal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.modal-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+}
+.modal-body { padding: 20px; color: var(--text-2); font-size: 13px; line-height: 1.7; }
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- 状态筛选计数 ---------- */
+.tab-count {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tab.active .tab-count { background: var(--brand); color: var(--white); }
+
+/* ---------- 焦点可见 ---------- */
+.btn:focus-visible,
+.tab:focus-visible,
+.btn-link:focus-visible,
+.toast-close:focus-visible,
+.modal button:focus-visible,
+[data-retry]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.assign-row select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {

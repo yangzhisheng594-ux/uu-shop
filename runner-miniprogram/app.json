@@ -8,14 +8,14 @@
   ],
   "window": {
     "navigationBarTitleText": "UU优选 · 跑腿",
-    "navigationBarBackgroundColor": "#003B9E",
+    "navigationBarBackgroundColor": "#4054A8",
     "navigationBarTextStyle": "white",
     "backgroundColor": "#FFFFFF",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#8A94A2",
-    "selectedColor": "#003B9E",
+    "color": "#6B7482",
+    "selectedColor": "#4054A8",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

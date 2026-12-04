@@ -1,7 +1,7 @@
 .header {
     background: #FFFFFF;
     padding: 28rpx 24rpx 24rpx;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .store-row {
@@ -23,7 +23,7 @@
     margin-top: 16rpx;
     padding: 0 24rpx;
     border-radius: 44rpx;
-    background: #F5F6F8;
+    background: #F5F7FA;
 }
 
 .search-input {
@@ -31,7 +31,7 @@
     min-width: 0;
     margin-left: 14rpx;
     font-size: 27rpx;
-    color: #1A1D21;
+    color: #161A20;
 }
 
 .clear-hit {
@@ -68,7 +68,7 @@
     align-items: center;
     padding: 18rpx 6rpx;
     margin-right: 12rpx;
-    border: 1rpx solid #EFF1F4;
+    border: 1rpx solid #E7EAEF;
     border-radius: 16rpx;
     background: #FFFFFF;
 }
@@ -78,13 +78,13 @@
 }
 
 .slot-next {
-    border-color: #C6D8F4;
-    background: #F2F7FF;
+    border-color: #DCE3F3;
+    background: #EEF1FA;
 }
 
 .slot-label {
     font-size: 22rpx;
-    color: #6B7075;
+    color: #4E5664;
 }
 
 .slot-time {
@@ -96,7 +96,7 @@
 .slot-state {
     margin-top: 8rpx;
     font-size: 21rpx;
-    color: #6B7075;
+    color: #4E5664;
 }
 
 .slot-note {
@@ -109,7 +109,7 @@
 }
 
 .see-all {
-    color: #5B6168;
+    color: #4E5664;
     font-size: 24rpx;
     padding-left: 24rpx;
 }
@@ -134,7 +134,7 @@
     width: 88rpx;
     height: 88rpx;
     border-radius: 44rpx;
-    background: #F1F6FE;
+    background: #EEF1FA;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -183,7 +183,7 @@
     display: block;
     margin-top: 6rpx;
     font-size: 22rpx;
-    color: #71767C;
+    color: #6B7482;
 }
 
 .pfoot {
@@ -206,7 +206,7 @@
     height: 56rpx;
     line-height: 52rpx;
     border-radius: 28rpx;
-    background: #003B9E;
+    background: #4054A8;
     color: #FFFFFF;
     font-size: 36rpx;
     text-align: center;
@@ -219,7 +219,7 @@
     margin-top: 8rpx;
     padding: 24rpx 28rpx;
     background: #FFFFFF;
-    border: 1rpx solid #EFF1F4;
+    border: 1rpx solid #E7EAEF;
     border-radius: 20rpx;
 }
 
@@ -232,7 +232,7 @@
     margin-top: 40rpx;
     text-align: center;
     font-size: 22rpx;
-    color: #71767C;
+    color: #6B7482;
 }
 
 .empty-btn {
@@ -255,7 +255,7 @@
     width: 88rpx;
     height: 88rpx;
     border-radius: 44rpx;
-    background: #EDF2FB;
+    background: #EEF1FA;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -277,7 +277,7 @@
     padding: 0 6rpx;
     box-sizing: border-box;
     border-radius: 16rpx;
-    background: #003B9E;
+    background: #4054A8;
     color: #FFFFFF;
     font-size: 20rpx;
     text-align: center;

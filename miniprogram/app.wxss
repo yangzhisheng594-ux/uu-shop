@@ -1,4 +1,4 @@
-/* UU优选 设计基线
+/* UU优选 设计基线 v2 · 色板见 docs/08-视觉系统.md
    排版：中文标题紧字距，数字统一等宽（tabular-nums），避免价格跳动
    体积：卡片 16rpx / 按钮 12rpx（不用胶囊，减少模板感）
    动效：按压 120ms、入场 320ms，统一缓动 cubic-bezier(.2,0,0,1)
@@ -9,13 +9,37 @@ page {
     --dur-press: 120ms;
     --dur-enter: 320ms;
 
-    --ink: #1A1D21;
-    --ink-2: #5B6168;
-    --ink-3: #7C828A;
-    --line: #EFF1F4;
+    /* 中性 */
+    --ink: #161A20;
+    --ink-2: #4E5664;
+    --ink-3: #6B7482;
+    --ink-4: #9AA1AD;
+    --line: #E7EAEF;
+    --line-strong: #D6DBE3;
     --surface: #FFFFFF;
-    --canvas: #F5F6F8;
-    --brand: #003B9E;
+    --canvas: #F5F7FA;
+    --subdued: #EFF1F5;
+
+    /* 品牌 */
+    --brand: #4054A8;
+    --brand-press: #35468D;
+    --brand-deep: #2A3872;
+    --brand-soft: #EEF1FA;
+    --brand-line: #DCE3F3;
+
+    /* 语义 */
+    --ok: #1F7A52;
+    --ok-soft: #E8F4EE;
+    --ok-line: #C6E3D4;
+    --warn: #9A6700;
+    --warn-soft: #FFF6E6;
+    --warn-line: #F1DDB2;
+    --danger: #C0392B;
+    --danger-soft: #FDEEEC;
+    --danger-line: #F3C9C4;
+    --pickup: #3E6B82;
+    --pickup-soft: #EAF1F5;
+    --pickup-line: #C8DCE7;
 
     min-height: 100%;
     background: var(--canvas);
@@ -215,12 +239,12 @@ button::after {
 }
 
 .btn-primary:active {
-    background: #00317F;
+    background: var(--brand-press);
     transform: scale(0.99);
 }
 
 .btn-primary[disabled] {
-    background: #C3CEE0;
+    background: #B9C6E6;
     color: #FFFFFF;
 }
 
@@ -231,7 +255,7 @@ button::after {
     padding: 0 40rpx;
     border-radius: 12rpx;
     background: #FFFFFF;
-    border: 1rpx solid #D5DCE6;
+    border: 1rpx solid #D6DBE3;
     color: var(--ink);
     font-size: 29rpx;
     font-weight: 500;
@@ -240,7 +264,7 @@ button::after {
 }
 
 .btn-ghost:active {
-    background: #F2F4F7;
+    background: #EFF1F5;
     transform: scale(0.99);
 }
 
@@ -249,14 +273,14 @@ button::after {
     align-items: center;
     padding: 6rpx 16rpx;
     border-radius: 8rpx;
-    background: #EDF2FB;
+    background: var(--brand-soft);
     color: var(--brand);
     font-size: 22rpx;
     line-height: 1.4;
 }
 
 .pill-gray {
-    background: #F2F3F5;
+    background: #F5F7FA;
     color: var(--ink-2);
 }
 
@@ -314,7 +338,7 @@ button::after {
 }
 
 .field-placeholder {
-    color: #A4AAB2;
+    color: #9AA1AD;
 }
 
 /* ---------------- 交互反馈 ----------------
@@ -331,7 +355,7 @@ button::after {
 }
 
 .tap:active {
-    background-color: #F4F5F7;
+    background-color: var(--subdued);
 }
 
 .tap-scale {
@@ -432,7 +456,7 @@ button::after {
 
 /* 骨架屏：呼吸而非流光，避免大面积渐变 */
 .skeleton {
-    background: #EFF1F4;
+    background: var(--line);
     border-radius: 8rpx;
     animation: uu-pulse 1.4s ease-in-out infinite;
 }
@@ -479,7 +503,7 @@ button::after {
     flex: none;
     box-sizing: border-box;
     border-radius: 18rpx;
-    border: 2rpx solid #D5DCE6;
+    border: 2rpx solid var(--line-strong);
     transition: border-color var(--dur-press) var(--ease), background-color var(--dur-press) var(--ease);
 }
 
@@ -505,7 +529,7 @@ button::after {
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    background: #F2F3F5;
+    background: #F5F7FA;
     border-radius: 12rpx;
     flex: none;
 }
@@ -514,7 +538,7 @@ button::after {
     position: relative;
     width: 48rpx;
     height: 40rpx;
-    border: 2rpx solid #D5DAE1;
+    border: 2rpx solid var(--line-strong);
     border-radius: 8rpx;
 }
 
@@ -525,7 +549,7 @@ button::after {
     width: 8rpx;
     height: 8rpx;
     border-radius: 4rpx;
-    background: #D5DAE1;
+    background: #D6DBE3;
 }
 
 .img-ph-line {
@@ -534,13 +558,13 @@ button::after {
     right: 7rpx;
     bottom: 7rpx;
     height: 2rpx;
-    background: #D5DAE1;
+    background: #D6DBE3;
 }
 
 .tag-request {
     padding: 4rpx 10rpx;
     border-radius: 6rpx;
-    background: #EDF2FB;
+    background: var(--brand-soft);
     color: var(--brand);
     font-size: 21rpx;
     line-height: 1.5;

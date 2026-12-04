@@ -65,7 +65,7 @@
 
     <view class="switch-row">
         <text class="switch-label">设为默认地址</text>
-        <switch checked="{{form.isDefault}}" color="#003B9E" bindchange="onDefault" />
+        <switch checked="{{form.isDefault}}" color="#4054A8" bindchange="onDefault" />
     </view>
 
     <view class="bottom-bar">

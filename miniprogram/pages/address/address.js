@@ -58,7 +58,7 @@ Page({
             title: '删除地址',
             content: '删除后不影响已下单的订单。',
             confirmText: '删除',
-            confirmColor: '#D93025',
+            confirmColor: '#C0392B',
             success: (res) => {
                 if (!res.confirm) return;
                 shop.removeAddress(id);

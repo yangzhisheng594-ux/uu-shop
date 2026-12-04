@@ -18,7 +18,7 @@
 
 /* 错误文案紧贴字段；文字说明状态，不只靠颜色 */
 .field-group .field {
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .field-group:last-of-type .field {
@@ -27,13 +27,13 @@
 
 .required {
     margin-left: 4rpx;
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .field-error {
     display: block;
     padding: 8rpx 0 14rpx 150rpx;
-    color: #003B9E;
+    color: #4054A8;
     font-size: 22rpx;
     line-height: 1.4;
 }
@@ -44,7 +44,7 @@
     min-height: 88rpx;
     padding: 20rpx 16rpx;
     border-radius: 12rpx;
-    border-bottom: 1rpx solid #EFF1F4;
+    border-bottom: 1rpx solid #E7EAEF;
 }
 
 .slot-option:last-of-type {
@@ -52,7 +52,7 @@
 }
 
 .slot-on {
-    background: #EDF2FB;
+    background: #EEF1FA;
 }
 
 .slot-option .label {
@@ -66,13 +66,13 @@
 .slot-selected {
     padding: 2rpx 10rpx;
     border-radius: 8rpx;
-    background: #003B9E;
+    background: #4054A8;
     color: #FFFFFF;
     font-size: 20rpx;
 }
 
 .slot-on .title-sm {
-    color: #003B9E;
+    color: #4054A8;
 }
 
 .slot-option .radio {
@@ -82,7 +82,7 @@
 .slot-empty {
     padding: 32rpx 0;
     text-align: center;
-    color: #5B6168;
+    color: #4E5664;
     font-size: 24rpx;
 }
 
@@ -124,7 +124,7 @@
     margin: 8rpx 0 40rpx;
     text-align: center;
     font-size: 22rpx;
-    color: #71767C;
+    color: #6B7482;
 }
 
 .submit-bar {
@@ -166,6 +166,6 @@
 }
 
 .addr-link {
-    color: #003B9E;
+    color: #4054A8;
     padding: 4rpx 0 4rpx 12rpx;
 }
