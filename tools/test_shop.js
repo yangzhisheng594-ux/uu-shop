@@ -498,6 +498,65 @@ test('地址簿上限 20 条', () => {
     ok(shop.getAddresses().length <= 20);
 });
 
+section('12.6 订单增强能力');
+shop = loadShop();
+test('reorder 把已完成订单商品重新加入购物车', () => {
+    shop.clearCart();
+    const order = shop.createDirectOrder({ productId: 'water', qty: 2 });
+    const result = shop.reorder(order.id);
+    ok(result && result.added === 1 && result.skipped === false, 'reorder 未加购');
+    eq(shop.getCart().length, 1);
+    eq(shop.getCart()[0].productId, 'water');
+    eq(shop.getCart()[0].qty, 2);
+});
+test('reorder 不动需求单', () => {
+    shop.clearCart();
+    const req = shop.createRequestOrder({ request: '牙膏', budget: 10 });
+    const result = shop.reorder(req.id);
+    ok(result && result.skipped === true && result.added === 0, '需求单应跳过');
+    eq(shop.getCart().length, 0);
+    eq(shop.reorder('no-such-id'), null);
+});
+test('cancelOrder 写入取消原因且兼容旧调用', () => {
+    const a = shop.createDirectOrder({ productId: 'water', qty: 1 });
+    const cancelled = shop.cancelOrder(a.id, '填错地址');
+    eq(cancelled.status, 'cancelled');
+    eq(cancelled.cancelReason, '填错地址');
+    eq(shop.getOrder(a.id).cancelReason, '填错地址');
+    const b = shop.createDirectOrder({ productId: 'milk', qty: 1 });
+    eq(shop.cancelOrder(b.id).cancelReason, '');
+});
+test('旧订单缺订单号等新字段不崩且回退为空', () => {
+    setRaw(KEYS.orders, [{ id: 'OLD-1', status: 'done', items: [{ productId: 'water', qty: 1 }] }]);
+    const old = shop.getOrder('OLD-1');
+    ok(old, '旧订单被过滤');
+    eq(old.orderNumber, '');
+    eq(old.cancelReason, '');
+    eq(old.remindAt, null);
+    eq(old.remindCount, 0);
+    eq(shop.reorder('OLD-1').added, 1);
+});
+test('催单时间与次数脏数据容错', () => {
+    setRaw(KEYS.orders, [
+        { id: 'R1', status: 'purchasing', remindAt: 'abc', remindCount: 'oops' },
+        { id: 'R2', status: 'purchasing', remindAt: 1700000000000, remindCount: 2 },
+    ]);
+    const bad = shop.getOrder('R1');
+    eq(bad.remindAt, null);
+    eq(bad.remindCount, 0);
+    const good = shop.getOrder('R2');
+    eq(good.remindAt, 1700000000000);
+    eq(good.remindCount, 2);
+});
+test('退款中状态可识别且允许流转到取消', () => {
+    eq(shop.STATUS.refunding, '退款中');
+    ok(shop.isValidTransition('refunding', 'cancelled'));
+    const order = shop.createDirectOrder({ productId: 'water', qty: 1 });
+    setRaw(KEYS.orders, [Object.assign({}, order, { status: 'refunding', paymentStatus: 'refunding' })]);
+    eq(shop.getOrder(order.id).status, 'refunding');
+    eq(shop.displayStatus(shop.getOrder(order.id)), 'refunding');
+});
+
 section('13. 业务文案');
 test('shop.js 不含咖啡相关文案', () => {
     const source = fs.readFileSync(SHOP_PATH, 'utf8');

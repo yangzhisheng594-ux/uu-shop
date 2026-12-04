@@ -31,6 +31,7 @@
                 <text wx:if="{{errors.detail}}" class="field-error">{{errors.detail}}</text>
             </view>
         </view>
+        <view class="scope-hint">配送范围：校内；超出范围订单可能无法安排</view>
 
         <view class="card block">
             <view class="row block-head">

@@ -19,6 +19,7 @@ const STATUS_TEXT = {
   ready: '待取货',
   delivering: '配送中',
   done: '已完成',
+  refunding: '退款中',
   cancelled: '已取消'
 };
 
@@ -225,6 +226,15 @@ function updateStatus(id, status) {
   });
 }
 
+/** 拒单：退回任务池，必须填写原因（后端缺 reason 返回 400） */
+function rejectTask(orderId, reason) {
+  return request({
+    url: '/api/tasks/reject',
+    method: 'POST',
+    data: { orderId: orderId, reason: reason }
+  });
+}
+
 module.exports = {
   BASE_URL: BASE_URL,
   STATUS_TEXT: STATUS_TEXT,
@@ -244,5 +254,6 @@ module.exports = {
   claim: claim,
   myOrders: myOrders,
   orderDetail: orderDetail,
-  updateStatus: updateStatus
+  updateStatus: updateStatus,
+  rejectTask: rejectTask
 };

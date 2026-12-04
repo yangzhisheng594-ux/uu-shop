@@ -46,8 +46,25 @@ const STATES = {
         },
     },
     done: { text: '已完成', next: {} },
+    refunding: {
+        text: '退款中',
+        next: { cancelled: [ROLES.OPERATOR, ROLES.ADMIN] },
+    },
     cancelled: { text: '已取消', next: {} },
 };
+
+/**
+ * 拒单规则：代购员/跑腿员把已分配给自己的单退回任务池。
+ * 苍穹外卖「拒单」会直接取消订单；本平台是代购配送，退回池子更合理，
+ * 已付款订单不受影响，由平台重新派单。
+ */
+const REJECT_ALLOWED = {
+    purchasing: [ROLES.BUYER, ROLES.OPERATOR, ROLES.ADMIN],
+    ready: [ROLES.RUNNER, ROLES.OPERATOR, ROLES.ADMIN],
+};
+
+/** 用户催单：仅未结束的订单可催，同一单 60 秒内不重复提醒 */
+const REMIND_ALLOWED = ['purchasing', 'ready', 'delivering'];
 
 /** 兼容旧接口：状态 → 可流转目标列表 */
 const FLOW = Object.keys(STATES).reduce((acc, key) => {
@@ -107,6 +124,8 @@ module.exports = {
     STATES,
     FLOW,
     STATUS_TEXT,
+    REJECT_ALLOWED,
+    REMIND_ALLOWED,
     canTransition,
     canViewOrder,
     toCents,

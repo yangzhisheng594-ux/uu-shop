@@ -119,3 +119,12 @@ docker run -d -p 8080:8080 -v uu-data:/app/server/data \
 - 可访问性：辅助文字 `#6B7482` 在白底对比度 4.72:1；状态同时用文字与颜色区分；支持「减弱动态效果」
 
 静态资源同源托管：`node tools/build-public.js` 会把 `admin-web/` 与 `runner-preview/` 复制进 `server/public/`，一次部署即可提供页面与 API。
+
+## 订单能力（对标苍穹外卖）
+
+实际读取 `shuhongfan/sky-take-out`（1588 star）的 `OrderServiceImpl.java`、`sky.sql` 与三端页面源码后补齐：独立订单号、取消原因、退款中状态、再来一单、用户催单（60 秒去重）、代购/跑腿拒单、后台订单搜索、经营统计。逐项对照与刻意保留的差异见 `docs/09-对标苍穹外卖.md`。
+
+```bash
+node server/test.js        # 50 项后端集成断言（含上述新能力）
+node tools/e2e.js          # 11 步三端全链路
+```

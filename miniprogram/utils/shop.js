@@ -59,7 +59,9 @@ const PRODUCTS = [
 const STATUS = {
     unpaid: '待付款',
     purchasing: '待代购',
+    ready: '待取货',
     delivering: '配送中',
+    refunding: '退款中',
     done: '已完成',
     cancelled: '已取消',
 };
@@ -67,11 +69,16 @@ const STATUS = {
 // 合法的订单状态流转：非法跳转一律忽略，不静默写入
 const STATUS_FLOW = {
     unpaid: ['purchasing', 'cancelled'],
-    purchasing: ['delivering', 'done', 'cancelled'],
+    purchasing: ['ready', 'delivering', 'done', 'cancelled'],
+    ready: ['delivering', 'done'],
     delivering: ['done'],
+    refunding: ['cancelled'],
     done: [],
     cancelled: [],
 };
+
+// 取消原因选项，供订单列表/详情的弹窗复用
+const CANCEL_REASONS = ['不想要了', '填错地址', '改买别的', '其他'];
 
 // 存储不可用（超配额/被禁用）时保留本会话内存态，保证页面流程不中断
 const memoryStore = {};
@@ -246,8 +253,18 @@ function normalizeOrder(raw) {
     const countRaw = toNumber(raw.count);
     const createdAt = safeTimestamp(raw.createdAt, 0);
     const status = STATUS[raw.status] ? raw.status : 'unpaid';
+    const numberRaw = raw.orderNumber;
+    const orderNumber = (typeof numberRaw === 'string' ||
+        (typeof numberRaw === 'number' && Number.isFinite(numberRaw)))
+        ? String(numberRaw).slice(0, 32) : '';
     return {
         id: id,
+        orderNumber: orderNumber,
+        cancelReason: typeof raw.cancelReason === 'string' ? raw.cancelReason.slice(0, 100) : '',
+        remindAt: raw.remindAt === null || raw.remindAt === undefined ? null : safeTimestamp(raw.remindAt, null),
+        remindCount: safeCounter(raw.remindCount),
+        cancelledAt: raw.cancelledAt === null || raw.cancelledAt === undefined ? null : safeTimestamp(raw.cancelledAt, null),
+        paymentStatus: typeof raw.paymentStatus === 'string' ? raw.paymentStatus.slice(0, 20) : '',
         createdAt: createdAt,
         createdText: typeof raw.createdText === 'string' && raw.createdText
             ? raw.createdText
@@ -552,6 +569,13 @@ function buildOrder(items, options) {
     const safeItems = Array.isArray(items) ? items.map(normalizeOrderItem).filter(Boolean) : [];
     const order = {
         id: nextOrderId(),
+        // 12 位订单号由后端生成并回写；本地单暂缺，页面回退 id
+        orderNumber: '',
+        cancelReason: '',
+        remindAt: null,
+        remindCount: 0,
+        cancelledAt: null,
+        paymentStatus: 'unpaid',
         createdAt: now,
         createdText: formatTime(now),
         items: safeItems,
@@ -650,8 +674,27 @@ function markPurchased(id) {
     return updateOrder(id, { purchasedAt: Date.now() });
 }
 
-function cancelOrder(id) {
-    return updateOrder(id, { status: 'cancelled' });
+/** 兼容旧调用：不传 reason 时写入空串 */
+function cancelOrder(id, reason) {
+    const text = typeof reason === 'string' ? reason.slice(0, 100) : '';
+    const order = updateOrder(id, { status: 'cancelled', cancelReason: text, cancelledAt: Date.now() });
+    if (order && order.status === 'cancelled') syncToRemote(order, 'cancel');
+    return order;
+}
+
+/**
+ * 再来一单：把已完成/已取消订单里的商品重新加入购物车。
+ * 需求单（含旧订单里的需求条目）跳过，不写入购物车。
+ * 返回 { added, skipped }；订单不存在返回 null。
+ */
+function reorder(orderId) {
+    const order = getOrder(orderId);
+    if (!order) return null;
+    if (order.kind === 'request') return { added: 0, skipped: true };
+    const items = (Array.isArray(order.items) ? order.items : []).filter((it) =>
+        it && !it.isRequest && it.productId !== 'request' && getProduct(it.productId));
+    items.forEach((it) => addToCart(it.productId, it.qty));
+    return { added: items.length, skipped: false };
 }
 
 function confirmReceipt(id) {
@@ -700,6 +743,7 @@ module.exports = {
     CATEGORIES,
     PRODUCTS,
     STATUS,
+    CANCEL_REASONS,
     formatTime,
     getWindows,
     getDeliveryOptions,
@@ -729,6 +773,7 @@ module.exports = {
     createOrder,
     createDirectOrder,
     createRequestOrder,
+    reorder,
     payOrder,
     markPurchased,
     cancelOrder,

@@ -46,7 +46,7 @@ function send(method, path, body, headers) {
 
 function request(method, path, body, callback) {
     send(method, path, body).then((res) => {
-        if (callback) callback(res.ok, res.data);
+        if (callback) callback(res.ok, res.data, res.status || 0);
     });
 }
 
@@ -97,6 +97,16 @@ function jobFromOrder(order, action) {
             nextAt: 0,
         };
     }
+    if (action === 'cancel') {
+        return {
+            key: 'cancel:' + order.id,
+            kind: 'cancel',
+            orderId: order.id,
+            payload: { status: 'cancelled', reason: order.cancelReason || '' },
+            attempts: 0,
+            nextAt: 0,
+        };
+    }
     return {
         key: 'pay:' + order.id,
         kind: 'pay',
@@ -132,6 +142,20 @@ function pushOrder(order, action) {
         if (res.ok) return;
         job.lastStatus = res.status;
         if (retryLater(job)) enqueue(job);
+    });
+}
+
+/**
+ * 用户催单：立即请求后端，结果通过回调交给页面。
+ * 失败不入重试队列——催单是一次性动作，不能在没有确认成功时假装成功。
+ */
+function remind(orderId, callback) {
+    if (!orderId) {
+        if (callback) callback(false, null, 0);
+        return;
+    }
+    request('POST', '/api/orders/' + encodeURIComponent(orderId) + '/remind', {}, (ok, data, status) => {
+        if (callback) callback(ok, data, status);
     });
 }
 
@@ -194,10 +218,19 @@ function pullOrders(callback) {
             local.forEach((o) => { map[o.id] = o; });
             data.orders.forEach((remote) => {
                 if (map[remote.id]) {
+                    // 已付款订单取消后后端记 paymentStatus=refunding，C 端按退款中展示
+                    const remoteStatus = remote.status === 'cancelled' && remote.paymentStatus === 'refunding'
+                        ? 'refunding' : remote.status;
                     map[remote.id] = Object.assign({}, map[remote.id], {
-                        status: remote.status,
+                        status: remoteStatus,
                         runnerId: remote.runnerId,
                         history: remote.history,
+                        orderNumber: remote.orderNumber || map[remote.id].orderNumber || '',
+                        paymentStatus: remote.paymentStatus || '',
+                        cancelReason: remote.cancelReason || map[remote.id].cancelReason || '',
+                        cancelledAt: remote.cancelledAt || map[remote.id].cancelledAt || null,
+                        remindAt: remote.remindAt || map[remote.id].remindAt || null,
+                        remindCount: remote.remindCount || 0,
                     });
                 }
             });
@@ -209,4 +242,4 @@ function pullOrders(callback) {
     });
 }
 
-module.exports = { pushOrder, pullOrders, flush, request, BASE, QUEUE_KEY };
+module.exports = { pushOrder, pullOrders, flush, remind, request, BASE, QUEUE_KEY };

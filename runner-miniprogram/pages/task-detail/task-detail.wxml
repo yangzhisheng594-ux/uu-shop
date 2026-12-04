@@ -24,9 +24,10 @@
     <view wx:if="{{order}}" class="detail-content">
       <view class="card">
         <view class="card-top">
-          <text class="order-id">订单 {{order.id}}</text>
-          <text class="badge {{order.finished ? 'badge-muted' : (order.needWait ? 'badge-warn' : '')}}">{{order.statusLabel}}</text>
+          <text class="order-id">订单 {{order.orderNumber}}</text>
+          <text class="badge {{order.refunding ? 'badge-refund' : (order.finished ? 'badge-muted' : (order.needWait ? 'badge-warn' : ''))}}">{{order.statusLabel}}</text>
         </view>
+        <view wx:if="{{order.remindCount > 0}}" class="remind-tag">客户催过 {{order.remindCount}} 次</view>
         <view class="line"></view>
         <view class="kv">
           <text class="kv-label">取货点</text>
@@ -88,9 +89,12 @@
 
   <!-- 底部操作条固定，长内容不遮挡按钮 -->
   <view wx:if="{{!loading && order && actionLabel}}" class="detail-footer">
-    <button class="btn btn-primary btn-block" bindtap="onAction" disabled="{{submitting}}">
-      {{submitting ? '处理中…' : actionLabel}}
-    </button>
+    <view class="detail-actions">
+      <button class="btn btn-primary" bindtap="onAction" disabled="{{submitting}}">
+        {{submitting ? '处理中…' : actionLabel}}
+      </button>
+      <button wx:if="{{canReject}}" class="btn btn-ghost reject-btn" bindtap="onReject" disabled="{{submitting}}">无法配送</button>
+    </view>
     <view class="muted center action-note">操作前请核对货物与收货信息</view>
   </view>
 </view>

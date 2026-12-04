@@ -5,16 +5,16 @@
         <text class="hero-desc">{{statusDesc}}</text>
     </view>
 
-    <view class="paid-banner" wx:if="{{paid}}">
+    <view class="paid-banner" wx:if="{{paidBanner}}">
         <image class="icon-sm" src="/assets/icon/check.png" />
         <text>支付成功，我们按清单去超市采购</text>
     </view>
 
-    <view class="wrap {{statusKey !== 'purchasing' ? 'with-bar' : ''}}">
+    <view class="wrap with-bar">
         <view class="card block">
             <view class="row-between block-head">
                 <text class="title-sm">订单进度</text>
-                <text class="tiny">共 5 步</text>
+                <text class="tiny">共 {{steps.length}} 步</text>
             </view>
             <view class="timeline">
                 <view class="step {{item.done ? 'step-done' : ''}} {{item.active ? 'step-active' : ''}}"
@@ -109,12 +109,20 @@
 
         <view class="card block meta-block">
             <view class="row-between info-row">
-                <text class="muted">订单编号</text>
-                <text class="tiny order-id-text">{{order.id}}</text>
+                <text class="muted">订单号</text>
+                <text class="tiny order-id-text">{{order.orderNumber || order.id}}</text>
             </view>
             <view class="row-between info-row">
                 <text class="muted">下单时间</text>
                 <text class="tiny">{{order.createdText}}</text>
+            </view>
+            <view class="row-between info-row" wx:if="{{order.cancelReason}}">
+                <text class="muted">取消原因</text>
+                <text class="address-text">{{order.cancelReason}}</text>
+            </view>
+            <view class="row-between info-row" wx:if="{{remindText}}">
+                <text class="muted">上次催单</text>
+                <text class="tiny">{{remindText}}</text>
             </view>
         </view>
     </view>
@@ -124,9 +132,15 @@
         <view class="btn-primary flex-1" bindtap="pay">去支付 ¥{{order.total}}</view>
     </view>
     <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'delivering'}}">
-        <view class="btn-primary full-btn" bindtap="confirm">确认收货</view>
+        <view class="btn-ghost flex-1" wx:if="{{canRemind}}" bindtap="remind">催一下</view>
+        <view class="btn-primary flex-1" bindtap="confirm">确认收货</view>
     </view>
-    <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'done' || statusKey === 'cancelled'}}">
-        <view class="btn-ghost full-btn" bindtap="goMenu">再去逛逛</view>
+    <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'purchasing' || statusKey === 'ready'}}">
+        <view class="btn-primary full-btn" wx:if="{{canRemind}}" bindtap="remind">催一下</view>
+    </view>
+    <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'done' || statusKey === 'cancelled' || statusKey === 'refunding'}}">
+        <view class="btn-primary flex-1" wx:if="{{canReorder}}" bindtap="reorder">再来一单</view>
+        <view class="btn-primary flex-1" wx:elif="{{isRequest}}" bindtap="goRequest">去提需求</view>
+        <view class="btn-ghost flex-1" bindtap="goMenu">再去逛逛</view>
     </view>
 </view>

@@ -54,6 +54,24 @@
   margin-bottom: 6rpx;
 }
 
+.detail-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.detail-actions .btn {
+  flex: 1;
+}
+
+.reject-btn {
+  color: #4E5664;
+  border-color: #D6DBE3;
+}
+
+.reject-btn:active {
+  background: #EFF1F5;
+}
+
 .detail-footer {
   position: fixed;
   left: 0;

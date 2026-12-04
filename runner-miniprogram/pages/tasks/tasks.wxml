@@ -45,9 +45,10 @@
         hover-stay-time="120"
       >
         <view class="card-top">
-          <text class="order-id">订单 {{item.id}}</text>
-          <text class="badge {{item.needWait ? 'badge-warn' : ''}}">{{item.statusLabel}}</text>
+          <text class="order-id">订单 {{item.orderNumber}}</text>
+          <text class="badge {{item.refunding ? 'badge-refund' : (item.needWait ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
         </view>
+        <view wx:if="{{item.remindCount > 0}}" class="remind-tag">客户催过 {{item.remindCount}} 次</view>
         <view class="line"></view>
         <view class="kv">
           <text class="kv-label">取货点</text>
@@ -96,9 +97,10 @@
         hover-stay-time="120"
       >
         <view class="card-top">
-          <text class="order-id">订单 {{item.id}}</text>
-          <text class="badge {{item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
+          <text class="order-id">订单 {{item.orderNumber}}</text>
+          <text class="badge {{item.refunding ? 'badge-refund' : (item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : ''))}}">{{item.statusLabel}}</text>
         </view>
+        <view wx:if="{{item.remindCount > 0}}" class="remind-tag">客户催过 {{item.remindCount}} 次</view>
         <view class="line"></view>
         <view class="kv">
           <text class="kv-label">取货点</text>

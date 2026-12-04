@@ -19,7 +19,7 @@ const { createAuth } = require('./lib/auth');
 const domain = require('./lib/domain');
 const guard = require('./lib/guard');
 
-const { ROLES, STATES, FLOW, STATUS_TEXT, canTransition, canViewOrder, toCents, toYuan } = domain;
+const { ROLES, STATES, FLOW, STATUS_TEXT, REJECT_ALLOWED, REMIND_ALLOWED, canTransition, canViewOrder, toCents, toYuan } = domain;
 const { HttpError, badRequest, unauthorized, forbidden, notFound, conflict, readBody, send, accessLog } = guard;
 
 const ROOT = __dirname;
@@ -73,7 +73,7 @@ const store = createStore({
 const authService = createAuth(store);
 const limiter = guard.createLimiter();
 const startedAt = Date.now();
-const BUILD = 'v1.1.0';
+const BUILD = 'v1.2.0';
 
 /* ---------------- 工具 ---------------- */
 
@@ -90,6 +90,23 @@ function publicUser(u) {
         role: u.role,
         phone: u.phone ? String(u.phone).replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') : '',
     };
+}
+
+/** 对外订单号：日期 + 6 位序号，便于客服口头核对（内部 id 仍用于 API） */
+function nextOrderNumber(db) {
+    const d = new Date();
+    const p = (n) => (n < 10 ? '0' + n : '' + n);
+    const prefix = String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate());
+    const used = {};
+    db.orders.forEach((o) => { if (o.orderNumber) used[o.orderNumber] = true; });
+    let seq = (db.orderSeq || 0) + 1;
+    let number = prefix + String(seq).padStart(6, '0');
+    while (used[number]) {
+        seq += 1;
+        number = prefix + String(seq).padStart(6, '0');
+    }
+    db.orderSeq = seq;
+    return number;
 }
 
 function addLog(db, action, detail, actor) {
@@ -388,6 +405,7 @@ async function route(req, res, url, ctx) {
 
             const order = {
                 id: clientId || 'UU' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(3).toString('hex').toUpperCase(),
+                orderNumber: '',
                 createdAt: Date.now(),
                 createdText: nowText(),
                 items,
@@ -403,6 +421,7 @@ async function route(req, res, url, ctx) {
                 customerId: user.id,
                 paidAt: null, purchasedAt: null, deliveredAt: null, doneAt: null, cancelledAt: null,
                 runnerId: null, buyerId: null, receipt: '',
+                cancelReason: '', remindAt: null, remindCount: 0,
                 history: [{ status: 'unpaid', at: nowText(), by: user.id, note: '' }],
             };
 
@@ -410,6 +429,7 @@ async function route(req, res, url, ctx) {
                 if (findOrder(db, order.id)) {
                     order.id = 'UU' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(3).toString('hex').toUpperCase();
                 }
+                order.orderNumber = nextOrderNumber(db);
                 db.orders.unshift(order);
                 addLog(db, '创建订单', order.id + ' ¥' + order.total, user.name);
             });
@@ -496,6 +516,7 @@ async function route(req, res, url, ctx) {
                     if (to === 'done') order.doneAt = Date.now();
                     if (to === 'cancelled') {
                         order.cancelledAt = Date.now();
+                        order.cancelReason = String(body.reason || body.note || '').slice(0, 100);
                         if (order.paymentStatus !== 'unpaid') order.paymentStatus = 'refunding';
                     }
                     addLog(db, '状态流转', order.id + ' → ' + STATUS_TEXT[to], user.name);
@@ -504,6 +525,56 @@ async function route(req, res, url, ctx) {
                 return reply(200, { order: updated });
             }
         }
+    }
+
+    /* --- 用户催单：对应苍穹外卖 reminder，写日志供运营端查看 --- */
+    const remindMatch = pathname.match(/^\/api\/orders\/([A-Za-z0-9_-]+)\/remind$/);
+    if (method === 'POST' && remindMatch) {
+        requireRole(user, [ROLES.CUSTOMER, ROLES.OPERATOR, ROLES.ADMIN], req);
+        if (!limiter.hit('remind:' + user.id, 10, 60 * 1000)) {
+            throw new HttpError(429, '催单过于频繁', 'RATE_LIMITED');
+        }
+        const updated = store.mutate((db) => {
+            const order = findOrder(db, remindMatch[1]);
+            if (!order) throw notFound('订单不存在');
+            if (!canViewOrder(user, order)) throw forbidden('无权操作');
+            if (REMIND_ALLOWED.indexOf(order.status) < 0) throw conflict('订单已结束，无需催单');
+            if (order.remindAt && Date.now() - order.remindAt < 60 * 1000) {
+                throw conflict('刚刚催过单，请稍后再试');
+            }
+            order.remindAt = Date.now();
+            order.remindCount = (order.remindCount || 0) + 1;
+            addLog(db, '客户催单', order.id + ' 第' + order.remindCount + '次', user.name);
+            return order;
+        });
+        return reply(200, { order: updated });
+    }
+
+    /* --- 拒单：代购/跑腿员退回任务池 --- */
+    if (method === 'POST' && pathname === '/api/tasks/reject') {
+        requireRole(user, [ROLES.BUYER, ROLES.RUNNER, ROLES.OPERATOR, ROLES.ADMIN], req);
+        const body = await readBody(req);
+        const orderId = String(body.orderId || '');
+        const reason = String(body.reason || '').slice(0, 60);
+        if (!reason) throw badRequest('请填写拒单原因');
+
+        const updated = store.mutate((db) => {
+            const order = findOrder(db, orderId);
+            if (!order) throw notFound('订单不存在');
+            const allowed = REJECT_ALLOWED[order.status] || [];
+            if (allowed.indexOf(user.role) < 0) throw conflict('当前状态不可拒单');
+            if (user.role === ROLES.BUYER && order.buyerId !== user.id) throw forbidden('无权拒单');
+            if (user.role === ROLES.RUNNER && order.runnerId !== user.id) throw forbidden('无权拒单');
+            if (user.role === ROLES.BUYER) order.buyerId = null;
+            else if (user.role === ROLES.RUNNER) order.runnerId = null;
+            order.history.push({
+                status: order.status, event: 'reject', at: nowText(), by: user.id,
+                note: '拒单：' + reason,
+            });
+            addLog(db, '拒单', order.id + ' ' + reason, user.name);
+            return order;
+        });
+        return reply(200, { order: updated });
     }
 
     /* --- 派单 --- */
@@ -559,6 +630,67 @@ async function route(req, res, url, ctx) {
         return reply(200, { order: updated });
     }
 
+    /* --- 运营：订单搜索（订单号 / 手机号 / 客户姓名 / 日期） --- */
+    if (method === 'GET' && pathname === '/api/admin/search') {
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
+        const keyword = String(url.searchParams.get('keyword') || '').trim().toLowerCase().slice(0, 40);
+        const status = String(url.searchParams.get('status') || '');
+        const date = String(url.searchParams.get('date') || '');
+        let list = store.db.orders.slice();
+        if (status && STATES[status]) list = list.filter((o) => o.status === status);
+        if (date) list = list.filter((o) => (o.createdText || '').slice(0, 10) === date);
+        if (keyword) {
+            list = list.filter((o) => {
+                const fields = [o.id, o.orderNumber, (o.address || {}).phone, (o.address || {}).name]
+                    .map((v) => String(v || '').toLowerCase());
+                return fields.some((v) => v.indexOf(keyword) >= 0);
+            });
+        }
+        const total = list.length;
+        const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+        const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+        return reply(200, {
+            orders: list.slice(offset, offset + limit), total, limit, offset,
+            hasMore: offset + limit < total,
+        });
+    }
+
+    /* --- 运营：经营统计（近 N 天，按日聚合） --- */
+    if (method === 'GET' && pathname === '/api/admin/statistics') {
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
+        const days = Math.min(30, Math.max(1, Number(url.searchParams.get('days')) || 7));
+        const byDay = {};
+        const byStatus = {};
+        Object.keys(STATES).forEach((s) => { byStatus[s] = 0; });
+        const today = new Date();
+        for (let i = days - 1; i >= 0; i--) {
+            const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+            const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            byDay[key] = { orders: 0, revenueCents: 0, done: 0 };
+        }
+        store.db.orders.forEach((o) => {
+            if (STATES[o.status]) byStatus[o.status] += 1;
+            const day = String(o.createdText || '').slice(0, 10);
+            if (byDay[day] && o.status !== 'cancelled' && o.status !== 'refunding') {
+                byDay[day].orders += 1;
+                byDay[day].revenueCents += toCents(o.total);
+                if (o.status === 'done') byDay[day].done += 1;
+            }
+        });
+        const series = Object.keys(byDay).map((day) => ({
+            day, orders: byDay[day].orders,
+            revenue: toYuan(byDay[day].revenueCents), done: byDay[day].done,
+        }));
+        const totalRevenueCents = series.reduce((s, x) => s + toCents(x.revenue), 0);
+        return reply(200, {
+            days, series, byStatus,
+            totalOrders: store.db.orders.length,
+            totalRevenue: toYuan(totalRevenueCents),
+            reminders: store.db.orders.reduce((s, o) => s + (o.remindCount || 0), 0),
+            rejected: store.db.logs.filter((l) => l.action === '拒单').length,
+        });
+    }
+
     /* --- 运营看板 --- */
     if (method === 'GET' && pathname === '/api/admin/overview') {
         requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
@@ -576,6 +708,7 @@ async function route(req, res, url, ctx) {
             buyers: db.users.filter((u) => u.role === ROLES.BUYER).map(publicUser),
             logs: db.logs.slice(0, 20),
             windows: WINDOWS,
+            reminders: db.orders.reduce((s, o) => s + (o.remindCount || 0), 0),
             payMode: process.env.WX_PAY_MCHID ? 'wechat' : 'demo',
         });
     }

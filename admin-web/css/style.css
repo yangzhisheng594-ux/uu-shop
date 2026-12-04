@@ -585,6 +585,77 @@ tbody tr.clickable:hover { background: #F5F7FA; }
 }
 .tab.active .tab-count { background: var(--brand); color: var(--white); }
 
+/* ---------- 订单搜索与分页 ---------- */
+.search-bar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.search-field { flex: 1 1 180px; min-width: 160px; }
+.search-actions { display: flex; gap: 8px; padding-bottom: 1px; }
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pager-info { color: var(--muted); font-size: 13px; margin-right: auto; }
+
+/* ---------- 催单与退款标记 ---------- */
+.remind-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+  border-radius: 3px;
+  color: #2E3D78;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.badge-refunding { background: #EEF1FA; color: #2E3D78; border-color: #B9C6E6; }
+.badge-reject { background: #FDEEEC; color: #C0392B; border-color: #F3C9C4; }
+.badge-remind { background: #FFF6E6; color: #9A6700; border-color: #F1DDB2; }
+.refund-notice {
+  margin-top: 16px;
+  padding: 10px 12px;
+  background: #FFF6E6;
+  border: 1px solid #F1DDB2;
+  color: #9A6700;
+  font-size: 13px;
+}
+
+/* ---------- 经营统计 ---------- */
+.range-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.range-switch .btn.active {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+.bar-cell { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+.bar-num {
+  min-width: 52px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bar-track {
+  display: block;
+  flex: 1;
+  max-width: 220px;
+  height: 8px;
+  background: var(--line);
+}
+.bar-fill { display: block; height: 100%; background: var(--brand); }
+
+/* ---------- 原因输入弹层 ---------- */
+.prompt-error { margin-top: 8px; color: var(--danger); font-size: 12px; }
+
 /* ---------- 焦点可见 ---------- */
 .btn:focus-visible,
 .tab:focus-visible,

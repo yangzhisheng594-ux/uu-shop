@@ -112,6 +112,26 @@ page {
   border-color: #C6E3D4;
 }
 
+/* 退款中：品牌浅底，避免误读为失败 */
+.badge-refund {
+  color: #2E3D78;
+  background: #EEF1FA;
+  border-color: #DCE3F3;
+}
+
+/* 客户催单标记：克制的浅色标签，不使用危险色 */
+.remind-tag {
+  display: inline-block;
+  margin-top: 12rpx;
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  background: #EEF1FA;
+  border: 1rpx solid #DCE3F3;
+  color: #2E3D78;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
 .line {
   height: 1rpx;
   background: #E7EAEF;

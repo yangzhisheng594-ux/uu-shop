@@ -169,6 +169,52 @@ async function main() {
         check('健康检查可用', () => assert.equal(health.status, 200));
         check('健康检查报告数据可写', () => assert.equal(health.data.dbWritable, true));
 
+        // ---- 苍穹外卖对齐能力 ----
+        console.log('\n14. 订单号 / 催单 / 拒单 / 搜索 / 统计');
+        const newOrder = await request('POST', '/api/orders', 'token-customer', {
+            items: [{ productId: 'tissue', qty: 2 }],
+            address: { name: '赵六', phone: '13600136000', detail: '9栋301' },
+        });
+        const oid2 = newOrder.data.order.id;
+        check('订单有独立订单号', () => assert.match(newOrder.data.order.orderNumber, /^\d{12}$/));
+
+        const remindUnpaid = await request('POST', '/api/orders/' + oid2 + '/remind', 'token-customer', {});
+        check('未付款订单不能催单', () => assert.equal(remindUnpaid.status, 409));
+        await request('POST', '/api/orders/' + oid2, 'token-customer', { status: 'purchasing' });
+        const remind = await request('POST', '/api/orders/' + oid2 + '/remind', 'token-customer', {});
+        check('用户可催单', () => assert.equal(remind.data.order.remindCount, 1));
+        const remindAgain = await request('POST', '/api/orders/' + oid2 + '/remind', 'token-customer', {});
+        check('60 秒内重复催单被拒', () => assert.equal(remindAgain.status, 409));
+
+        const assignB = await request('POST', '/api/orders/assign', 'token-ops', {
+            orderId: oid2, userId: 'u_buyer', type: 'buyer',
+        });
+        check('代购员接单成功', () => assert.equal(assignB.data.order.buyerId, 'u_buyer'));
+        const reject = await request('POST', '/api/tasks/reject', 'token-buyer', {
+            orderId: oid2, reason: '该商品缺货',
+        });
+        check('拒单后退回任务池', () => assert.equal(reject.data.order.buyerId, null));
+        check('拒单不改变订单状态', () => assert.equal(reject.data.order.status, 'purchasing'));
+        const rejectAgain = await request('POST', '/api/tasks/reject', 'token-buyer', {
+            orderId: oid2, reason: '再拒一次',
+        });
+        check('非本人不能重复拒单', () => assert.equal(rejectAgain.status, 403));
+
+        const search = await request('GET', '/api/admin/search?keyword=13600136000', 'token-admin');
+        check('按手机号搜索命中', () => assert.ok(search.data.orders.some((o) => o.id === oid2)));
+        const searchMiss = await request('GET', '/api/admin/search?keyword=不存在的号码', 'token-admin');
+        check('搜索无结果返回空', () => assert.equal(searchMiss.data.orders.length, 0));
+        const stat = await request('GET', '/api/admin/statistics?days=7', 'token-admin');
+        check('统计返回 7 天序列', () => assert.equal(stat.data.series.length, 7));
+        check('统计包含状态分布', () => assert.ok(stat.data.byStatus.unpaid >= 0));
+        check('统计包含催单总数', () => assert.ok(stat.data.reminders >= 1));
+
+        const cancelPaid = await request('POST', '/api/orders/' + oid2, 'token-customer', {
+            status: 'cancelled', reason: '不需要了',
+        });
+        check('取消写入原因', () => assert.equal(cancelPaid.data.order.cancelReason, '不需要了'));
+        check('已付款取消进入退款中', () => assert.equal(cancelPaid.data.order.paymentStatus, 'refunding'));
+
         console.log('\n通过 ' + passed + ' 项断言');
     } finally {
         child.kill();

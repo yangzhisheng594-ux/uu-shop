@@ -5,6 +5,7 @@ const TABS = [
     { key: 'unpaid', name: '待付款' },
     { key: 'purchasing', name: '待代购' },
     { key: 'delivering', name: '配送中' },
+    { key: 'refunding', name: '退款中' },
     { key: 'done', name: '已完成' },
 ];
 
@@ -27,6 +28,11 @@ const EMPTY = {
     delivering: {
         title: '没有配送中的订单',
         desc: '跑腿取货送出后，订单会显示在这里',
+        actions: false,
+    },
+    refunding: {
+        title: '没有退款中的订单',
+        desc: '已付款订单取消后，退款进度会显示在这里',
         actions: false,
     },
     done: {
@@ -65,6 +71,7 @@ Page({
             const spec = first.spec || '';
             return {
                 id: o.id,
+                orderNumber: o.orderNumber || o.id,
                 createdText: o.createdText,
                 count: o.count,
                 total: o.total,
@@ -75,7 +82,7 @@ Page({
                 amountLabel: isRequest ? '预估' : '合计',
                 statusKey: key,
                 statusText: shop.STATUS[key] || '待付款',
-                statusTone: key === 'unpaid' ? 'tone-warn'
+                statusTone: key === 'unpaid' || key === 'refunding' ? 'tone-warn'
                     : (key === 'done' || key === 'cancelled' ? 'tone-gray' : 'tone-blue'),
                 canCancel: key === 'unpaid',
                 canPay: key === 'unpaid',
@@ -126,19 +133,26 @@ Page({
         if (this.busy) return;
         this.busy = true;
         const id = event.currentTarget.dataset.id;
-        wx.showModal({
-            title: '取消订单',
-            content: '取消后不会安排超市采购和跑腿配送，确定取消这笔订单吗？',
-            confirmText: '确定取消',
-            success: (res) => {
-                if (!res.confirm) return;
-                const next = shop.cancelOrder(id);
-                if (next && next.status === 'cancelled') {
-                    wx.showToast({ title: '订单已取消', icon: 'success' });
-                    this.refresh();
-                }
+        wx.showActionSheet({
+            itemList: shop.CANCEL_REASONS,
+            success: (sheet) => {
+                const reason = shop.CANCEL_REASONS[sheet.tapIndex] || '';
+                wx.showModal({
+                    title: '取消订单',
+                    content: '取消原因：' + reason + '。取消后不会安排采购和配送，确定取消这笔订单吗？',
+                    confirmText: '确定取消',
+                    success: (res) => {
+                        if (!res.confirm) return;
+                        const next = shop.cancelOrder(id, reason);
+                        if (next && next.status === 'cancelled') {
+                            wx.showToast({ title: '订单已取消', icon: 'success' });
+                            this.refresh();
+                        }
+                    },
+                    complete: () => { this.busy = false; },
+                });
             },
-            complete: () => { this.busy = false; },
+            fail: () => { this.busy = false; },
         });
     },
 

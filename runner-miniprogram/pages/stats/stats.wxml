@@ -61,8 +61,8 @@
         hover-stay-time="120"
       >
         <view class="card-top">
-          <text class="order-id">订单 {{item.id}}</text>
-          <text class="badge {{item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
+          <text class="order-id">订单 {{item.orderNumber}}</text>
+          <text class="badge {{item.refunding ? 'badge-refund' : (item.finished ? 'badge-muted' : (item.needWait ? 'badge-warn' : ''))}}">{{item.statusLabel}}</text>
         </view>
         <view class="line"></view>
         <view class="kv">

@@ -88,6 +88,8 @@ function formatOrder(order, pickupAddress) {
   const o = order || {};
   const addr = o.address || {};
   const status = o.status || '';
+  // 后端目前把退款中记在 paymentStatus，状态机中也保留 refunding 状态，两者都识别
+  const refunding = status === 'refunding' || (status === 'cancelled' && o.paymentStatus === 'refunding');
 
   const receiver = addr.name || '收货人待确认';
   const detail = addr.detail || '送达地址待补充';
@@ -97,8 +99,10 @@ function formatOrder(order, pickupAddress) {
 
   return {
     id: o.id || '',
+    orderNumber: o.orderNumber || o.id || '',
     status: status,
-    statusLabel: statusLabel(status),
+    statusLabel: refunding ? '退款中' : statusLabel(status),
+    refunding: refunding,
     pickup: pickupAddress || api.PICKUP_ADDRESS,
     receiver: receiver,
     phone: addr.phone || '',
@@ -112,7 +116,8 @@ function formatOrder(order, pickupAddress) {
     needWait: status === 'purchasing',
     canPickup: status === 'ready',
     canDeliver: status === 'delivering',
-    finished: status === 'done' || status === 'cancelled',
+    finished: status === 'done' || status === 'cancelled' || status === 'refunding',
+    remindCount: Number(o.remindCount) || 0,
     runnerId: o.runnerId || ''
   };
 }

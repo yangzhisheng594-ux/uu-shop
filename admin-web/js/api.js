@@ -16,6 +16,7 @@
     purchasing: '待代购',
     ready: '待取货',
     delivering: '配送中',
+    refunding: '退款中',
     done: '已完成',
     cancelled: '已取消'
   };
@@ -25,6 +26,7 @@
     purchasing: ['ready', 'cancelled'],
     ready: ['delivering', 'cancelled'],
     delivering: ['done'],
+    refunding: ['cancelled'],
     done: [],
     cancelled: []
   };
@@ -197,16 +199,39 @@
     orders: function (status) {
       return request('/api/orders?limit=100' + (status ? '&status=' + encodeURIComponent(status) : ''));
     },
+    // 运营搜索：后端按关键词 / 状态 / 日期过滤并分页，不在前端内存过滤
+    searchOrders: function (params) {
+      params = params || {};
+      var query = [];
+      ['keyword', 'status', 'date', 'limit', 'offset'].forEach(function (key) {
+        var value = params[key];
+        if (value !== undefined && value !== null && value !== '') {
+          query.push(key + '=' + encodeURIComponent(value));
+        }
+      });
+      return request('/api/admin/search' + (query.length ? '?' + query.join('&') : ''));
+    },
+    // 经营统计：近 N 天按日聚合，N 由后端限制在 1~30
+    statistics: function (days) {
+      return request('/api/admin/statistics?days=' + encodeURIComponent(days || 7));
+    },
+    // 拒单：订单退回任务池，reason 为必填原因
+    reject: function (orderId, reason) {
+      return request('/api/tasks/reject', {
+        method: 'POST',
+        body: { orderId: orderId, reason: reason || '' }
+      });
+    },
     order: function (id) {
       return request('/api/orders/' + encodeURIComponent(id));
     },
     assign: function (orderId, userId, type) {
       return request('/api/orders/assign', { method: 'POST', body: { orderId: orderId, userId: userId, type: type } });
     },
-    transition: function (orderId, status, note) {
+    transition: function (orderId, status, note, reason) {
       return request('/api/orders/' + encodeURIComponent(orderId), {
         method: 'POST',
-        body: { status: status, note: note || '' }
+        body: { status: status, note: note || '', reason: reason || '' }
       });
     },
     saveProduct: function (product) {

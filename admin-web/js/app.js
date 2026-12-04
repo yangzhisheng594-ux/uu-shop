@@ -11,6 +11,7 @@
   var TITLES = {
     overview: '概览',
     orders: '订单管理',
+    statistics: '经营统计',
     products: '商品管理',
     staff: '人员管理',
     logs: '运营日志'
@@ -229,6 +230,97 @@
     return new Promise(function (resolve) { confirmResolver = resolve; });
   }
 
+  // ---------- 自定义输入弹层：拒单 / 取消订单等需要填写原因的场景 ----------
+  var promptResolver = null;
+
+  function showPromptError(message) {
+    $('prompt-error').textContent = message;
+    $('prompt-error').classList.remove('hidden');
+  }
+
+  function ensurePrompt() {
+    if ($('prompt-mask')) return;
+    var mask = document.createElement('div');
+    mask.id = 'prompt-mask';
+    mask.className = 'modal-mask hidden';
+    mask.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="prompt-title">' +
+        '<div class="modal-head" id="prompt-title"></div>' +
+        '<div class="modal-body">' +
+          '<div id="prompt-message"></div>' +
+          '<div class="field" style="margin-top:12px">' +
+            '<label for="prompt-input" id="prompt-label">原因</label>' +
+            '<textarea id="prompt-input" rows="3"></textarea>' +
+          '</div>' +
+          '<div id="prompt-error" class="prompt-error hidden"></div>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          '<button type="button" class="btn" id="prompt-cancel">取消</button>' +
+          '<button type="button" class="btn btn-primary" id="prompt-ok">确定</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+
+    mask.addEventListener('click', function (event) {
+      if (event.target === mask) closePrompt(null);
+    });
+    $('prompt-cancel').addEventListener('click', function () { closePrompt(null); });
+    $('prompt-ok').addEventListener('click', function () {
+      var input = $('prompt-input');
+      var value = input.value.trim();
+      var max = Number(input.getAttribute('maxlength')) || 0;
+      if (!value && input.getAttribute('data-required') === '1') {
+        showPromptError('请填写原因');
+        input.focus();
+        return;
+      }
+      if (max && value.length > max) {
+        showPromptError('原因不能超过 ' + max + ' 个字');
+        input.focus();
+        return;
+      }
+      closePrompt(value);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (promptResolver && event.key === 'Escape') {
+        event.preventDefault();
+        closePrompt(null);
+      }
+    });
+  }
+
+  function closePrompt(value) {
+    if (!promptResolver) return;
+    var resolve = promptResolver;
+    promptResolver = null;
+    $('prompt-mask').classList.add('hidden');
+    resolve(value);
+  }
+
+  function prompt(title, message, options) {
+    options = options || {};
+    if (confirmResolver) closeConfirm(false);
+    if (promptResolver) closePrompt(null);
+    ensurePrompt();
+    $('prompt-title').textContent = title || '请输入';
+    $('prompt-message').textContent = message || '';
+    $('prompt-label').textContent = options.label || '原因';
+    var input = $('prompt-input');
+    input.value = '';
+    input.placeholder = options.placeholder || '';
+    input.setAttribute('data-required', options.required ? '1' : '0');
+    if (options.maxLength) input.setAttribute('maxlength', String(options.maxLength));
+    else input.removeAttribute('maxlength');
+    $('prompt-error').textContent = '';
+    $('prompt-error').classList.add('hidden');
+    var ok = $('prompt-ok');
+    ok.textContent = options.confirmText || '确定';
+    ok.className = 'btn ' + (options.danger ? 'btn-danger' : 'btn-primary');
+    $('prompt-mask').classList.remove('hidden');
+    input.focus();
+    return new Promise(function (resolve) { promptResolver = resolve; });
+  }
+
   API.onUnauthorized = function () {
     API.setToken('');
     showLogin('登录已失效，请重新登录');
@@ -237,6 +329,7 @@
   global.AdminApp = {
     toast: showToast,
     confirm: confirm,
+    prompt: prompt,
     navigate: navigate,
     refresh: function () { navigate(currentPage); },
     getCurrentPage: function () { return currentPage; }

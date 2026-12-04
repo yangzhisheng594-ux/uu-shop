@@ -45,6 +45,7 @@
       html += '<div class="stat-grid">';
       html += statCard('订单总数', data.totalOrders || 0, true);
       html += statCard('累计营收', Utils.money(data.revenue));
+      html += statCard('催单总数', data.reminders || 0, true);
       Object.keys(Utils.STATUS_TEXT).forEach(function (status) {
         html += statCard(Utils.STATUS_TEXT[status], counts[status] || 0, true);
       });

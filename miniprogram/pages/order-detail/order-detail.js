@@ -1,9 +1,12 @@
 const shop = require('../../utils/shop');
+const remoteSync = require('../../utils/remote-sync');
 
 const ICONS = {
     unpaid: '/assets/icon/wallet.png',
     purchasing: '/assets/icon/shop.png',
+    ready: '/assets/icon/shop.png',
     delivering: '/assets/icon/truck.png',
+    refunding: '/assets/icon/wallet.png',
     done: '/assets/icon/check.png',
     cancelled: '/assets/icon/close.png',
 };
@@ -11,10 +14,15 @@ const ICONS = {
 const STATUS_DESC = {
     unpaid: '待付款。完成支付后，我们按清单去超市采购',
     purchasing: '已付款。正在按清单采购，到配送时段由跑腿送出',
+    ready: '商品已采购，跑腿即将上门取货',
     delivering: '商品已采购，跑腿正在送往你的收货地址',
+    refunding: '订单已取消，退款正在处理中',
     done: '已送达并完成确认，感谢使用 UU优选',
     cancelled: '订单已取消，没有安排采购和配送',
 };
+
+const REMIND_ALLOWED = ['purchasing', 'ready', 'delivering'];
+const REMIND_GAP = 60 * 1000;
 
 Page({
     data: {
@@ -25,7 +33,11 @@ Page({
         statusIcon: '',
         steps: [],
         paid: false,
+        paidBanner: false,
         isRequest: false,
+        remindText: '',
+        canRemind: false,
+        canReorder: false,
     },
 
     onLoad(options) {
@@ -46,9 +58,12 @@ Page({
 
         const key = shop.displayStatus(order);
         const cancelled = key === 'cancelled';
+        const refunding = key === 'refunding';
+        const closed = cancelled || refunding;
         const done = key === 'done';
         const delivering = key === 'delivering' || done;
-        const paid = !!order.paidAt || (key !== 'unpaid' && key !== 'cancelled');
+        const paid = !!order.paidAt ||
+            ['purchasing', 'ready', 'delivering', 'refunding', 'done'].indexOf(key) >= 0;
         const purchased = !!order.purchasedAt || delivering;
 
         const slot = order.slot || {};
@@ -87,25 +102,45 @@ Page({
             },
         ];
 
+        if (closed) {
+            raw.push({
+                title: refunding ? '退款处理中' : '订单取消',
+                desc: order.cancelReason ? '取消原因：' + order.cancelReason
+                    : (refunding ? '已付款订单取消，退款处理中' : '未填写取消原因'),
+                time: order.cancelledAt ? shop.formatTime(order.cancelledAt) : '',
+                done: false,
+                cancelStep: true,
+            });
+        }
+
         let activeFound = false;
         const steps = raw.map((s, index) => {
             let step = Object.assign({}, s);
-            if (cancelled) {
+            if (closed && !step.cancelStep) {
                 step.desc = index === 0 ? s.desc : '订单已取消，未进行';
                 step.time = index === 0 ? s.time : '';
             }
             let active = false;
-            if (!cancelled && !step.done && !activeFound) {
+            if (step.cancelStep && refunding) {
+                active = true;
+            } else if (!closed && !step.done && !activeFound) {
                 active = true;
                 activeFound = true;
             }
             step.active = active;
             step.last = index === raw.length - 1;
-            step.stateText = cancelled
-                ? (step.done ? '已完成' : '已取消')
-                : (step.done ? '已完成' : (active ? '进行中' : '待进行'));
+            step.stateText = step.cancelStep
+                ? (refunding ? '退款中' : '已取消')
+                : (closed
+                    ? (step.done ? '已完成' : '已取消')
+                    : (step.done ? '已完成' : (active ? '进行中' : '待进行')));
             return step;
         });
+
+        const isRequest = order.kind === 'request' ||
+            (Array.isArray(order.items) && order.items.some((it) => it && it.isRequest));
+        const remindAt = Number(order.remindAt);
+        const remindText = Number.isFinite(remindAt) && remindAt > 0 ? shop.formatTime(remindAt) : '';
 
         this.setData({
             order: order,
@@ -114,7 +149,11 @@ Page({
             statusDesc: STATUS_DESC[key] || '',
             statusIcon: ICONS[key] || '',
             steps: steps,
-            isRequest: order.kind === 'request',
+            isRequest: isRequest,
+            paidBanner: paid && !closed,
+            remindText: remindText,
+            canRemind: REMIND_ALLOWED.indexOf(key) >= 0,
+            canReorder: !isRequest && (done || closed),
         });
     },
 
@@ -130,18 +169,86 @@ Page({
     cancel() {
         if (this.busy) return;
         this.busy = true;
-        wx.showModal({
-            title: '取消订单',
-            content: '取消后不会安排超市采购和跑腿配送，确定取消这笔订单吗？',
-            confirmText: '确定取消',
-            success: (res) => {
-                if (!res.confirm) return;
-                const next = shop.cancelOrder(this.orderId);
-                if (next && next.status === 'cancelled') {
-                    wx.showToast({ title: '订单已取消', icon: 'success' });
-                    this.refresh();
-                }
+        wx.showActionSheet({
+            itemList: shop.CANCEL_REASONS,
+            success: (sheet) => {
+                const reason = shop.CANCEL_REASONS[sheet.tapIndex] || '';
+                wx.showModal({
+                    title: '取消订单',
+                    content: '取消原因：' + reason + '。取消后不会安排采购和配送，确定取消这笔订单吗？',
+                    confirmText: '确定取消',
+                    success: (res) => {
+                        if (!res.confirm) return;
+                        const next = shop.cancelOrder(this.orderId, reason);
+                        if (next && next.status === 'cancelled') {
+                            wx.showToast({ title: '订单已取消', icon: 'success' });
+                            this.refresh();
+                        }
+                    },
+                    complete: () => { this.busy = false; },
+                });
             },
+            fail: () => { this.busy = false; },
+        });
+    },
+
+    remind() {
+        if (this.busy || !this.data.canRemind) return;
+        const order = this.data.order;
+        const last = Number(order && order.remindAt);
+        if (Number.isFinite(last) && last > 0 && Date.now() - last < REMIND_GAP) {
+            wx.showToast({ title: '刚刚催过单，请稍后再试', icon: 'none' });
+            return;
+        }
+        this.busy = true;
+        remoteSync.remind(this.orderId, (ok, data, status) => {
+            if (ok) {
+                const at = (data && Number(data.order && data.order.remindAt)) || Date.now();
+                shop.updateOrder(this.orderId, {
+                    remindAt: at,
+                    remindCount: (data && data.order && Number(data.order.remindCount)) ||
+                        ((order.remindCount || 0) + 1),
+                });
+                wx.showToast({ title: '已催单，我们会尽快处理', icon: 'success' });
+                this.refresh();
+            } else {
+                wx.showToast({
+                    title: status === 409 ? '订单状态已变化，无法催单' : '暂时无法催单，请稍后重试',
+                    icon: 'none',
+                });
+            }
+            this.busy = false;
+        });
+    },
+
+    reorder() {
+        if (this.busy) return;
+        this.busy = true;
+        const result = shop.reorder(this.orderId);
+        if (result && result.skipped) {
+            wx.navigateTo({
+                url: '/pages/request/request',
+                complete: () => { this.busy = false; },
+            });
+            return;
+        }
+        if (!result || result.added === 0) {
+            wx.showToast({ title: '该订单没有可再来一单的商品', icon: 'none' });
+            this.busy = false;
+            return;
+        }
+        wx.showToast({ title: '已加入购物车', icon: 'success' });
+        wx.switchTab({
+            url: '/pages/menu/menu',
+            complete: () => { this.busy = false; },
+        });
+    },
+
+    goRequest() {
+        if (this.busy) return;
+        this.busy = true;
+        wx.navigateTo({
+            url: '/pages/request/request',
             complete: () => { this.busy = false; },
         });
     },

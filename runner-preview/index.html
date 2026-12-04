@@ -11,6 +11,7 @@
     --brand-deep: #2A3872;
     --brand-soft: #EEF1FA;
     --brand-line: #DCE3F3;
+    --brand-ink: #2E3D78;
     --ink: #161A20;
     --ink-2: #4E5664;
     --ink-3: #6B7482;
@@ -99,6 +100,10 @@
   .badge-warn { color: var(--warn); background: var(--warn-soft); border-color: #F1DDB2; }
   .badge-ok { color: var(--ok); background: var(--ok-soft); border-color: #C6E3D4; }
   .badge-pickup { color: var(--pickup); background: #EAF1F5; border-color: #C8DCE7; }
+  /* 退款中：品牌浅底，不做失败态红色 */
+  .badge-refund { color: var(--brand-ink); background: var(--brand-soft); border-color: var(--brand-line); }
+  /* 客户催单标记：克制的浅色标签 */
+  .remind-tag { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 6px; background: var(--brand-soft); border: 1px solid var(--brand-line); color: var(--brand-ink); font-size: 11px; }
   .line { height: 1px; background: var(--line); margin: 10px 0; }
   .kv { display: flex; align-items: flex-start; margin: 6px 0; }
   .kv-label { width: 68px; flex-shrink: 0; color: var(--ink-3); font-size: 12.5px; }
@@ -122,6 +127,10 @@
   .btn-danger { color: var(--danger); border-color: var(--danger-soft); background: var(--danger-soft); }
   .btn-sm { height: 34px; line-height: 32px; font-size: 13px; width: auto; padding: 0 16px; }
   .btn-block { width: 100%; margin-top: 12px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-row .btn { flex: 1; margin-top: 0; }
+  .btn-row .btn-reject { color: var(--ink-2); background: #FFFFFF; border-color: var(--line-strong); }
+  .btn-row .btn-reject:hover:not(:disabled) { background: var(--subdued); }
 
   .empty { padding: 32px 16px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 10px; background: #FFFFFF; }
   .empty-title { font-size: 14px; color: var(--ink-2); font-weight: 600; }
@@ -180,6 +189,8 @@
   .modal { width: 100%; max-width: 300px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 20px; animation: fade 160ms var(--ease) both; }
   .modal-title { font-size: 16px; font-weight: 600; letter-spacing: -.3px; }
   .modal-msg { font-size: 13px; color: var(--ink-2); line-height: 1.65; margin-top: 8px; }
+  .modal-msg.modal-error { color: var(--danger); }
+  #modal-input { display: none; margin-top: 10px; }
   .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
   .modal-actions .btn { flex: 1; }
 
@@ -204,6 +215,7 @@
     <div class="modal">
       <div class="modal-title" id="modal-title"></div>
       <div class="modal-msg" id="modal-msg"></div>
+      <input class="input" id="modal-input" maxlength="60" placeholder="" style="display:none">
       <div class="modal-actions">
         <button class="btn btn-ghost" id="modal-cancel">取消</button>
         <button class="btn btn-primary" id="modal-ok">确认</button>
@@ -218,12 +230,13 @@ const BASE = (location.protocol === 'file:' || location.hostname === 'localhost'
 const PICKUP = '华中农业大学校内 · 代购点';
 const STATUS_TEXT = {
   unpaid: '待付款', purchasing: '待代购', ready: '待取货',
-  delivering: '配送中', done: '已完成', cancelled: '已取消'
+  delivering: '配送中', done: '已完成', refunding: '退款中', cancelled: '已取消'
 };
 
 const state = {
   token: localStorage.getItem('uu_runner_token') || '',
   name: localStorage.getItem('uu_runner_name') || '',
+  userId: localStorage.getItem('uu_runner_uid') || '',
   view: 'tasks', title: '跑腿工作台', navLight: false, showBack: false,
   currentId: '', available: [], mine: [], loading: false, error: false,
   detail: null, claimingId: '', acting: false, logging: false
@@ -263,26 +276,71 @@ function toast(msg) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove('show'), 1800);
 }
-function confirmBox(title, message, okText, danger) {
+/** 自定义弹层：可选输入原因（拒单），避免 window.confirm */
+function modalBox(opts) {
+  const o = opts || {};
   return new Promise((resolve) => {
     const mask = document.getElementById('modal-mask');
-    document.getElementById('modal-title').textContent = title;
-    document.getElementById('modal-msg').textContent = message;
+    const msg = document.getElementById('modal-msg');
+    const input = document.getElementById('modal-input');
+    const cancel = document.getElementById('modal-cancel');
     const ok = document.getElementById('modal-ok');
-    ok.textContent = okText || '确认';
-    ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+    document.getElementById('modal-title').textContent = o.title || '';
+    msg.textContent = o.message || '';
+    msg.className = 'modal-msg';
+    cancel.textContent = o.cancelText || '取消';
+    ok.textContent = o.okText || '确认';
+    ok.className = 'btn ' + (o.danger ? 'btn-danger' : 'btn-primary');
+    if (o.input) {
+      input.style.display = '';
+      input.value = '';
+      input.placeholder = o.placeholder || '';
+    } else {
+      input.style.display = 'none';
+      input.value = '';
+    }
     mask.classList.add('show');
+    if (o.input) setTimeout(() => input.focus(), 0);
+
     const done = (value) => {
       mask.classList.remove('show');
+      input.blur();
       document.removeEventListener('keydown', onKey);
+      ok.onclick = null;
+      cancel.onclick = null;
+      mask.onclick = null;
+      input.oninput = null;
       resolve(value);
     };
-    const onKey = (e) => { if (e.key === 'Escape') done(false); };
-    document.getElementById('modal-cancel').onclick = () => done(false);
-    ok.onclick = () => done(true);
-    mask.onclick = (e) => { if (e.target === mask) done(false); };
+    const onKey = (e) => { if (e.key === 'Escape') done(null); };
+    cancel.onclick = () => done(null);
+    ok.onclick = () => {
+      if (o.input) {
+        const content = (input.value || '').trim().slice(0, 60);
+        if (content.length < 2) {
+          msg.textContent = '请填写至少 2 个字的拒单原因';
+          msg.className = 'modal-msg modal-error';
+          input.focus();
+          return;
+        }
+        done({ confirm: true, content: content });
+      } else {
+        done({ confirm: true });
+      }
+    };
+    input.oninput = () => {
+      if (msg.className.indexOf('modal-error') >= 0) {
+        msg.textContent = o.message || '';
+        msg.className = 'modal-msg';
+      }
+    };
+    mask.onclick = (e) => { if (e.target === mask) done(null); };
     document.addEventListener('keydown', onKey);
   });
+}
+function confirmBox(title, message, okText, danger) {
+  return modalBox({ title: title, message: message, okText: okText, danger: danger })
+    .then((r) => !!(r && r.confirm));
 }
 function isTodayOrder(o) {
   const s = o.slot || {};
@@ -294,13 +352,18 @@ function isTodayOrder(o) {
 }
 function norm(o) {
   const addr = o.address || {};
+  const refunding = o.status === 'refunding' || (o.status === 'cancelled' && o.paymentStatus === 'refunding');
   return {
-    id: o.id, status: o.status, label: STATUS_TEXT[o.status] || o.status,
+    id: o.id, orderNumber: o.orderNumber || o.id,
+    status: o.status, label: refunding ? '退款中' : (STATUS_TEXT[o.status] || o.status),
+    refunding: refunding,
     pickup: PICKUP, phone: addr.phone || '',
     addressLine: addr.detail ? (addr.name ? addr.name + ' · ' + addr.detail : addr.detail) : (addr.name || '送达地址待补充'),
     slot: slotText(o.slot), amount: money(o.total), remark: o.remark || '',
     needWait: o.status === 'purchasing',
-    finished: o.status === 'done' || o.status === 'cancelled',
+    finished: o.status === 'done' || o.status === 'cancelled' || o.status === 'refunding',
+    remindCount: Number(o.remindCount) || 0,
+    runnerId: o.runnerId || '',
     today: isTodayOrder(o), history: o.history || []
   };
 }
@@ -332,6 +395,7 @@ function renderTabbar() {
   tabbar.querySelectorAll('.tab').forEach((el) => { el.onclick = () => go(el.dataset.v); });
 }
 function badgeClass(o) {
+  if (o.refunding) return 'badge badge-refund';
   if (o.finished) return 'badge badge-muted';
   if (o.needWait) return 'badge badge-warn';
   if (o.status === 'delivering') return 'badge badge-pickup';
@@ -345,8 +409,12 @@ function cardHtml(o, mode) {
   const tip = o.needWait
     ? '<div class="tip">' + (mode === 'available' ? '代购完成后才能确认取货，接单后请留意状态变化。' : '正在代购中，转为「待取货」后即可确认取货。') + '</div>'
     : '';
+  const remind = o.remindCount > 0
+    ? '<span class="remind-tag">客户催过 ' + o.remindCount + ' 次</span>'
+    : '';
   return '<div class="card' + (mode === 'mine' ? ' press' : '') + '" ' + (mode === 'mine' ? 'data-detail="' + esc(o.id) + '"' : '') + '>'
-    + '<div class="card-top"><span class="order-id num">订单 ' + esc(o.id) + '</span><span class="' + badgeClass(o) + '">' + esc(o.label) + '</span></div>'
+    + '<div class="card-top"><span class="order-id num">订单 ' + esc(o.orderNumber) + '</span><span class="' + badgeClass(o) + '">' + esc(o.label) + '</span></div>'
+    + remind
     + '<div class="line"></div>'
     + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + esc(o.pickup) + '</span></div>'
     + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + esc(o.addressLine) + '</span></div>'
@@ -388,20 +456,30 @@ function renderDetail() {
       + '<div class="tl-name">' + esc(h.event === 'claim' ? '跑腿接单' : (STATUS_TEXT[h.status] || h.status)) + '</div>'
       + '<div class="tl-note">' + esc(at ? at + (h.note ? ' · ' + h.note : '') : (h.note || '')) + '</div></div></div>';
   }).join('');
+  const canReject = d.status === 'ready' && !!d.runnerId && (!state.userId || d.runnerId === state.userId);
   let action = '';
   if (state.acting) {
     action = '<button class="btn btn-primary btn-block" disabled>处理中…</button>';
+  } else if (d.status === 'ready' && canReject) {
+    action = '<div class="btn-row"><button class="btn btn-primary" id="act">确认取货</button>'
+      + '<button class="btn btn-reject" id="reject">无法配送</button></div>';
   } else if (d.status === 'ready') {
     action = '<button class="btn btn-primary btn-block" id="act">确认取货</button>';
   } else if (d.status === 'delivering') {
     action = '<button class="btn btn-primary btn-block" id="act">确认送达</button>';
   } else if (d.status === 'purchasing') {
     action = '<div class="tip">代购还在进行，转为「待取货」后才能确认取货。</div>';
+  } else if (d.refunding) {
+    action = '<div class="tip">订单退款中，无需继续操作。</div>';
   } else if (d.finished) {
     action = '<div class="tip">此单已结束，无需继续操作。</div>';
   }
+  const remind = d.remindCount > 0
+    ? '<span class="remind-tag">客户催过 ' + d.remindCount + ' 次</span>'
+    : '';
   view.innerHTML = '<div class="page fade-in">'
-    + '<div class="card"><div class="card-top"><span class="order-id num">订单 ' + esc(d.id) + '</span><span class="' + badgeClass(d) + '">' + esc(d.label) + '</span></div>'
+    + '<div class="card"><div class="card-top"><span class="order-id num">订单 ' + esc(d.orderNumber) + '</span><span class="' + badgeClass(d) + '">' + esc(d.label) + '</span></div>'
+    + remind
     + '<div class="line"></div>'
     + '<div class="kv"><span class="kv-label">取货点</span><span class="kv-value">' + esc(d.pickup) + '</span></div>'
     + '<div class="kv"><span class="kv-label">送达地址</span><span class="kv-value">' + esc(d.addressLine) + '</span></div>'
@@ -414,13 +492,15 @@ function renderDetail() {
     + action + '</div>';
   const btn = view.querySelector('#act');
   if (btn) btn.onclick = () => advance(d);
+  const rejectBtn = view.querySelector('#reject');
+  if (rejectBtn) rejectBtn.onclick = () => rejectOrder(d);
 }
 function renderStats() {
   const all = state.mine.filter((o) => o.today);
   const done = state.mine.filter((o) => o.status === 'done').length;
   const doing = state.mine.filter((o) => o.status === 'delivering' || o.status === 'ready').length;
   const list = all.length
-    ? all.map((o) => '<div class="card press" data-detail="' + esc(o.id) + '"><div class="card-top"><span class="order-id num">' + esc(o.id)
+    ? all.map((o) => '<div class="card press" data-detail="' + esc(o.id) + '"><div class="card-top"><span class="order-id num">' + esc(o.orderNumber)
       + '</span><span class="' + badgeClass(o) + '">' + esc(o.label) + '</span></div>'
       + '<div class="kv" style="margin-top:8px"><span class="kv-label">送达地址</span><span class="kv-value">' + esc(o.addressLine) + '</span></div>'
       + '<div class="kv"><span class="kv-label">订单金额</span><span class="kv-value amount num">¥' + o.amount + '</span></div></div>').join('')
@@ -451,7 +531,8 @@ function renderProfile() {
     if (await confirmBox('退出登录', '退出后需要重新进入工作台。', '退出', true)) {
       localStorage.removeItem('uu_runner_token');
       localStorage.removeItem('uu_runner_name');
-      state.token = ''; state.name = '';
+      localStorage.removeItem('uu_runner_uid');
+      state.token = ''; state.name = ''; state.userId = '';
       go('login');
     }
   };
@@ -499,8 +580,10 @@ async function doLogin() {
     const data = await call('POST', '/api/auth/login', { role: 'runner', name });
     state.token = data.token;
     state.name = (data.user && data.user.name) || name;
+    state.userId = (data.user && data.user.id) || '';
     localStorage.setItem('uu_runner_token', state.token);
     localStorage.setItem('uu_runner_name', state.name);
+    localStorage.setItem('uu_runner_uid', state.userId);
     toast('已进入工作台');
     go('tasks');
     loadTasks();
@@ -570,6 +653,32 @@ async function advance(d) {
   try {
     await call('POST', '/api/orders/' + encodeURIComponent(d.id), { status: next });
     toast(next === 'delivering' ? '已确认取货' : '已确认送达');
+    go('tasks');
+    loadTasks();
+  } catch (e) {
+    toast(e.message);
+    state.acting = false;
+    renderDetail();
+  } finally {
+    state.acting = false;
+  }
+}
+async function rejectOrder(d) {
+  if (state.acting) return;
+  const r = await modalBox({
+    title: '无法配送',
+    message: '请填写拒单原因（至少 2 个字），便于平台重新派单。',
+    input: true,
+    placeholder: '例如：货物缺货 / 地址超出配送范围',
+    okText: '确认拒单',
+    danger: true
+  });
+  if (!r || !r.confirm) return;
+  state.acting = true;
+  renderDetail();
+  try {
+    await call('POST', '/api/tasks/reject', { orderId: d.id, reason: r.content });
+    toast('已退回任务池');
     go('tasks');
     loadTasks();
   } catch (e) {

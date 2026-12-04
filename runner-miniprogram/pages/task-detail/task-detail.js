@@ -10,6 +10,7 @@ Page({
     timeline: [],
     actionLabel: '',
     actionStatus: '',
+    canReject: false,
     hint: '',
     submitting: false
   },
@@ -54,18 +55,23 @@ Page({
 
       const view = format.formatOrder(order, pickup);
       const user = api.getUser() || {};
-      const notMine = !!(order.runnerId && user.id && order.runnerId !== user.id);
+      const runnerId = order.runnerId || '';
+      const notMine = !!(runnerId && user.id && runnerId !== user.id);
+      // 仅「待取货」且确属本人任务可拒单；配送中不允许拒单
+      const canReject = view.status === 'ready' && !!runnerId && !!user.id && runnerId === user.id;
 
       let actionLabel = '';
       let actionStatus = '';
       let hint = '';
 
-      if (notMine) {
+      if (view.refunding) {
+        hint = '订单退款中，无需继续配送。';
+      } else if (notMine) {
         hint = '该任务由其他跑腿员负责，无法在此操作。';
       } else if (view.status === 'ready') {
         actionLabel = '确认取货';
         actionStatus = 'delivering';
-        hint = '请到取货点核对货物，再确认取货。';
+        hint = '请到取货点核对货物，再确认取货；无法配送可点「无法配送」退回任务池。';
       } else if (view.status === 'delivering') {
         actionLabel = '确认送达';
         actionStatus = 'done';
@@ -85,6 +91,7 @@ Page({
         timeline: format.timeline(order.history),
         actionLabel: actionLabel,
         actionStatus: actionStatus,
+        canReject: canReject,
         hint: hint,
         loading: false,
         loadError: false
@@ -111,6 +118,51 @@ Page({
       success: function (res) {
         if (res.confirm) that.doUpdate();
       }
+    });
+  },
+
+  onReject: function () {
+    if (!this.data.canReject || this.data.submitting) return;
+
+    const that = this;
+    wx.showModal({
+      title: '无法配送',
+      content: '请填写拒单原因（至少 2 个字），便于平台重新派单。',
+      editable: true,
+      placeholderText: '例如：货物缺货 / 地址超出配送范围',
+      confirmText: '确认拒单',
+      cancelText: '取消',
+      confirmColor: '#4054A8',
+      success: function (res) {
+        if (!res.confirm || that.data.submitting) return;
+        const reason = String(res.content || '').trim().slice(0, 60);
+        if (reason.length < 2) {
+          wx.showToast({ title: '请填写至少 2 个字的拒单原因', icon: 'none' });
+          return;
+        }
+        that.doReject(reason);
+      }
+    });
+  },
+
+  doReject: function (reason) {
+    const that = this;
+    this.setData({ submitting: true });
+
+    api.rejectTask(this.data.id, reason).then(function () {
+      wx.showToast({
+        title: '已退回任务池',
+        icon: 'success',
+        duration: 1000
+      });
+      that.notifyTasksRefresh();
+      setTimeout(function () {
+        wx.navigateBack({ delta: 1 });
+      }, 800);
+    }).catch(function () {
+      that.setData({ submitting: false });
+      // 可能已被派单或状态已变化，重新拉取以避免停留在旧状态
+      return that.loadDetail(false);
     });
   },
 

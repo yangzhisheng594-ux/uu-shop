@@ -38,6 +38,13 @@
     line-height: 1.4;
 }
 
+.scope-hint {
+    margin: -8rpx 8rpx 24rpx;
+    color: #6B7482;
+    font-size: 22rpx;
+    line-height: 1.5;
+}
+
 .slot-option {
     display: flex;
     align-items: center;
