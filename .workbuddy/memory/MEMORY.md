@@ -19,3 +19,8 @@
 - 原生微信小程序，纯本地 `wx.storage` 数据层 `miniprogram/utils/shop.js`，无登录、无云依赖、无 npm 依赖。
 - 9 个页面：首页 / 点单 / 商品详情 / 代购需求 / 确认订单 / 收银台 / 订单列表 / 订单详情 / 我的。
 - 校验工具：`tools/validate.py`（页面四件套、JSON、资源、require、JS 语法）。
+
+## GitHub 同步
+- 仓库：`yangzhisheng594-ux/uu-shop`（公开），默认分支 `main`，本地分支 `workbuddy/main-272cc48e` 已设 upstream 到 `origin/main`。
+- 用户明确要求：每次改完直接提交并推送，不要再问；有 remote 就直推，无 remote 时按项目名创建同名仓库后推。
+- 推送前排除密钥/环境变量/构建产物；使用 Conventional Commits，正式版本打 annotated tag 并建 Release。
