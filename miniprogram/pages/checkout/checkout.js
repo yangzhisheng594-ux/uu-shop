@@ -70,6 +70,13 @@ Page({
 
         const slots = shop.getDeliveryOptions();
         const count = items.reduce((sum, it) => sum + it.qty, 0);
+        // 返回本页时保留已选时段（按 id 重新定位），避免选完地址回来时段被重置
+        const selected = this.data.slots && this.data.slots[this.data.slotIndex];
+        let slotIndex = slots.length > 0 ? 0 : -1;
+        if (selected) {
+            const keep = slots.findIndex((s) => s.id === selected.id);
+            if (keep >= 0) slotIndex = keep;
+        }
         this.setData({
             items: items,
             total: items.reduce((sum, it) => sum + it.subtotal, 0),
@@ -77,7 +84,7 @@ Page({
             countText: this.isRequest ? '1 项需求' : '共 ' + count + ' 件',
             address: shop.getAddress(),
             slots: slots,
-            slotIndex: slots.length > 0 ? 0 : -1,
+            slotIndex: slotIndex,
             isRequest: this.isRequest,
             errors: emptyErrors(),
             submitting: false,
