@@ -103,9 +103,15 @@ async function main() {
         check('代购完成进入待取货', () => assert.equal(ready.data.order.status, 'ready'));
         const available = await request('GET', '/api/tasks/available', 'token-runner');
         check('跑腿员看到可接任务', () => assert.equal(available.data.orders.length, 1));
+        check('任务池不泄露顾客手机号', () => assert.equal(available.data.orders[0].address, undefined));
+        check('任务池不泄露顾客姓名', () => assert.equal(available.data.orders[0].customerId, undefined));
         const claim = await request('POST', '/api/tasks/claim', 'token-runner', { orderId: oid });
         check('跑腿员接单成功', () => assert.equal(claim.data.order.runnerId, 'u_runner'));
         check('接单写入订单历史', () => assert.ok(claim.data.order.history.some((h) => h.note === '跑腿接单')));
+        const claimHistoryBefore = claim.data.order.history.filter((h) => h.event === 'claim').length;
+        const claimAgain = await request('POST', '/api/tasks/claim', 'token-runner', { orderId: oid });
+        check('重复接单幂等不写重复历史', () =>
+            assert.equal(claimAgain.data.order.history.filter((h) => h.event === 'claim').length, claimHistoryBefore));
         const mine = await request('GET', '/api/orders', 'token-runner');
         check('接单后出现在我的任务', () => assert.equal(mine.data.orders.length, 1));
 
@@ -170,6 +176,9 @@ async function main() {
         // 未知接口返回 JSON 404，而不是挂起或 500
         const notFound = await request('GET', '/api/not-exist', 'token-admin');
         check('未知接口返回 404', () => assert.equal(notFound.status, 404));
+        // P1-03 反向断言：数组 body 必须被拒为 400，而不是让 body.xxx 抛 500
+        const arrayBody = await request('POST', '/api/orders', 'token-customer', [1, 2, 3]);
+        check('数组请求体返回 400 而非 500', () => assert.equal(arrayBody.status, 400));
 
         console.log('\n8. 幂等与健康检查');
         const idemKey = 'idem-' + Date.now();
