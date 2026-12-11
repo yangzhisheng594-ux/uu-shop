@@ -49,15 +49,15 @@ async function main() {
     }
 
     // 单 1：已支付，等代购（跑腿员看不到，用于后台演示）
-    await api('POST', '/api/orders/' + created[0].id, 'token-customer', { status: 'purchasing' });
+    await api('POST', '/api/pay/confirm', 'token-customer', { orderId: created[0].id });
 
     // 单 2：已支付 → 代购完成，待取货（跑腿端可接）
-    await api('POST', '/api/orders/' + created[1].id, 'token-customer', { status: 'purchasing' });
+    await api('POST', '/api/pay/confirm', 'token-customer', { orderId: created[1].id });
     await api('POST', '/api/orders/assign', 'token-ops', { orderId: created[1].id, userId: 'u_buyer', type: 'buyer' });
     await api('POST', '/api/orders/' + created[1].id, 'token-buyer', { status: 'ready', note: '小票金额 12.00 元' });
 
     // 单 3：代购完成 → 派跑腿 → 已取货配送中
-    await api('POST', '/api/orders/' + created[2].id, 'token-customer', { status: 'purchasing' });
+    await api('POST', '/api/pay/confirm', 'token-customer', { orderId: created[2].id });
     await api('POST', '/api/orders/assign', 'token-ops', { orderId: created[2].id, userId: 'u_buyer', type: 'buyer' });
     await api('POST', '/api/orders/' + created[2].id, 'token-buyer', { status: 'ready', note: '小票金额 15.00 元' });
     await api('POST', '/api/orders/assign', 'token-ops', { orderId: created[2].id, userId: 'u_runner', type: 'runner' });
