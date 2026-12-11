@@ -18,7 +18,21 @@ P0 定义：可直接造成资损、越权、数据泄露、主流程断裂。
 P1 定义：严重功能错误、假成功、状态不一致、发布链路绕过。  
 P2 定义：竞态、错误态缺失、死字段、边界体验问题。
 
-## 1. 已确认 P0
+## 1. 已确认 P0（2026-12-12 已全部修复，回归 57 项后端 + 61 项 C 端 + 11 步 e2e 通过）
+
+修复摘要：
+
+| 编号 | 修复方式 | 验证 |
+|---|---|---|
+| P0-01 | `normalizeItems` 忽略客户端 `isRequest`/`price`，命中商品表一律服务端定价；需求单单项设 5000 元上限 | 后端断言「商品项伪装需求单改价无效」total=6 |
+| P0-02 | 幂等 scope 改为 `order:<user.id>`，跨用户同 key 不再串单 | 后端断言「跨用户复用幂等键不串单」 |
+| P0-03 | 生产环境未配 `SESSION_SECRET` 时随机生成密钥，仓库默认字符串失效 | 隔离实例实测默认密钥伪造 admin → 401 |
+| P0-04 | 生产环境强制 `DEMO_AUTH=false`，固定 token 一并禁用 | 实测 fixed token → 401；演示登录 → 501 DEMO_LOGIN_DISABLED |
+| P0-05 | domain 移除顾客 `unpaid→purchasing`；新增 `/api/pay/confirm` 受控支付接口，微信模式必须走回调 | 实测顾客通用接口自付 → 403；受控接口支付成功 |
+| P0-06 | `createDirectOrder` / `createRequestOrder` 建单后调用 `syncToRemote(create)` | C 端 61 项 + e2e 11 步 |
+| P0-07 | `confirmReceipt` 推送 `done`；`pullOrders` 按状态进度序只前进不回退 | C 端回归通过 |
+
+原始问题记录（保留证据）：
 
 | 编号 | 位置 | 问题 | 复现/证据 |
 |---|---|---|---|
