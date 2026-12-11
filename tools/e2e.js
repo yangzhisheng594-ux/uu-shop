@@ -72,8 +72,8 @@ async function main() {
         const oid = order.data.order.id;
         step(1, 'C端下单', oid + ' / ¥' + order.data.order.total);
 
-        const paid = await call('POST', '/api/orders/' + oid, 'token-customer', { status: 'purchasing' });
-        step(2, 'C端支付', paid.data.order.status);
+        const paid = await call('POST', '/api/pay/confirm', 'token-customer', { orderId: oid });
+        step(2, 'C端支付（受控接口）', paid.data.order.status);
 
         const assigned = await call('POST', '/api/orders/assign', 'token-ops', {
             orderId: oid, userId: 'u_buyer', type: 'buyer',
