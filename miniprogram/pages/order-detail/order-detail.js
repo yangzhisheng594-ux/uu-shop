@@ -28,6 +28,7 @@ Page({
     data: {
         order: null,
         statusKey: '',
+        canConfirm: false,
         statusText: '',
         statusDesc: '',
         statusIcon: '',
@@ -145,6 +146,7 @@ Page({
         this.setData({
             order: order,
             statusKey: key,
+            canConfirm: shop.canConfirmReceipt(order),
             statusText: shop.STATUS[key] || '待付款',
             statusDesc: STATUS_DESC[key] || '',
             statusIcon: ICONS[key] || '',
