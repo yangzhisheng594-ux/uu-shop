@@ -85,8 +85,12 @@ async function main() {
         console.log('\n3. 状态机与权限');
         const skip = await request('POST', '/api/orders/' + oid, 'token-customer', { status: 'done' });
         check('顾客跳状态被拒', () => assert.equal(skip.status, 409));
-        const paid = await request('POST', '/api/orders/' + oid, 'token-customer', { status: 'purchasing' });
-        check('顾客支付进入待代购', () => assert.equal(paid.data.order.status, 'purchasing'));
+        // P0-05 反向断言：顾客不能再用通用状态接口把自己订单改成已支付
+        const selfPay = await request('POST', '/api/orders/' + oid, 'token-customer', { status: 'purchasing' });
+        check('顾客无法通过通用接口自付', () => assert.equal(selfPay.status, 403));
+        const paid = await request('POST', '/api/pay/confirm', 'token-customer', { orderId: oid });
+        check('顾客经受控支付接口进入待代购', () => assert.equal(paid.data.order.status, 'purchasing'));
+        check('支付后写入 paymentStatus', () => assert.equal(paid.data.order.paymentStatus, 'demo-paid'));
 
         console.log('\n4. 派单与接单');
         const assignBuyer = await request('POST', '/api/orders/assign', 'token-ops', {
@@ -129,6 +133,20 @@ async function main() {
         });
         check('客户端改价无效', () => assert.equal(tampered.data.order.total, 6));
         check('改价单来源仍为服务端商品名', () => assert.equal(tampered.data.order.items[0].name, '纯牛奶'));
+        // P0-01 反向断言：商品项伪装 isRequest 也不能用客户端价
+        const tamperedReq = await request('POST', '/api/orders', 'token-customer', {
+            items: [{ productId: 'milk', isRequest: true, price: 0.01, qty: 1 }],
+            address: { name: '伪装测试', phone: '13800138000', detail: '5栋505' },
+        });
+        check('商品项伪装需求单改价无效', () => assert.equal(tamperedReq.data.order.total, 6));
+        check('伪装项不残留 isRequest', () => assert.equal(tamperedReq.data.order.items[0].isRequest, false));
+        // P1-01 反向断言：伪造时段被服务端白名单覆盖
+        const forged = await request('POST', '/api/orders', 'token-customer', {
+            items: [{ productId: 'water', qty: 1 }],
+            address: { name: '时段测试', phone: '13800138000', detail: '6栋606' },
+            slot: { id: 'day', date: '1999-01-01', dayLabel: '昨天', dateText: '昨天 1999-01-01' },
+        });
+        check('伪造时段日期被服务端覆盖', () => assert.notEqual(forged.data.order.slot.date, '1999-01-01'));
         // 未知商品不允许兜底成 0 元单
         const unknown = await request('POST', '/api/orders', 'token-customer', {
             items: [{ productId: 'not-exist', price: 0.01, qty: 1 }],
@@ -138,7 +156,7 @@ async function main() {
         const paged = await request('GET', '/api/orders?limit=1', 'token-customer');
         check('分页 limit 生效', () => assert.equal(paged.data.orders.length, 1));
         check('分页返回总数与是否还有', () => {
-            assert.equal(paged.data.total, 2);
+            assert.equal(paged.data.total, 4); // oid + tampered + tamperedReq + forged
             assert.equal(paged.data.hasMore, true);
             assert.equal(paged.data.limit, 1);
         });
@@ -164,6 +182,10 @@ async function main() {
         check('首次幂等下单返回 201', () => assert.equal(first.status, 201));
         check('重复幂等下单返回同一订单', () => assert.equal(second.data.order.id, first.data.order.id));
         check('重复请求被标记为重放', () => assert.equal(second.data.replayed, true));
+        // P0-02 反向断言：其他用户复用同一幂等键不能拿到别人的订单
+        const crossUser = await request('POST', '/api/orders', 'token-ops', idemBody, { 'Idempotency-Key': idemKey });
+        check('跨用户复用幂等键不串单', () => assert.notEqual(crossUser.data.order.id, first.data.order.id));
+        check('跨用户下单为全新订单', () => assert.equal(crossUser.status, 201));
 
         const health = await request('GET', '/healthz', null);
         check('健康检查可用', () => assert.equal(health.status, 200));
@@ -180,7 +202,7 @@ async function main() {
 
         const remindUnpaid = await request('POST', '/api/orders/' + oid2 + '/remind', 'token-customer', {});
         check('未付款订单不能催单', () => assert.equal(remindUnpaid.status, 409));
-        await request('POST', '/api/orders/' + oid2, 'token-customer', { status: 'purchasing' });
+        await request('POST', '/api/pay/confirm', 'token-customer', { orderId: oid2 });
         const remind = await request('POST', '/api/orders/' + oid2 + '/remind', 'token-customer', {});
         check('用户可催单', () => assert.equal(remind.data.order.remindCount, 1));
         const remindAgain = await request('POST', '/api/orders/' + oid2 + '/remind', 'token-customer', {});
