@@ -259,14 +259,41 @@ test('不存在的订单操作返回 null', () => {
 
 section('7. 确认收货');
 shop = loadShop();
+const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
+const todayStr = (() => { const d = new Date(); return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); })();
+// 已进入配送窗口的时段（start=0 表示今天 00:00 起可配送）
+const arrivedSlot = { id: 'noon', label: '午间配送', time: '11:00 - 12:00', start: 0, end: 720, date: todayStr, dayLabel: '今天', dateText: '今天 ' + todayStr };
+// 尚未到配送窗口的时段（未来日期）
+const futureSlot = Object.assign({}, arrivedSlot, { date: '2099-01-01', dayLabel: '', dateText: '' });
+
 test('支付后确认收货写入完成状态与时间', () => {
-    const order = shop.createDirectOrder({ productId: 'water', qty: 1 });
+    const order = shop.createDirectOrder({ productId: 'water', qty: 1, slot: arrivedSlot });
     shop.payOrder(order.id);
     const done = shop.confirmReceipt(order.id);
     eq(done.status, 'done');
     ok(done.doneAt > 0, 'doneAt 未记录');
     ok(typeof done.doneText === 'string' && done.doneText.length > 0, 'doneText 未记录');
     eq(shop.getOrder(order.id).status, 'done');
+});
+
+test('未到配送时段不能提前确认收货（P1-14 反向断言）', () => {
+    const order = shop.createDirectOrder({ productId: 'water', qty: 1, slot: futureSlot });
+    shop.payOrder(order.id);
+    const result = shop.confirmReceipt(order.id);
+    eq(result.status, 'purchasing');
+    eq(shop.getOrder(order.id).status, 'purchasing');
+    eq(shop.canConfirmReceipt(order), false);
+});
+
+test('delivering 真实状态恒可确认收货', () => {
+    // 直接注入 delivering 状态的订单，验证 canConfirmReceipt 不依赖展示层推算
+    const now = Date.now();
+    const key = 'uu_shop_orders_v1';
+    const list = shop.getOrders();
+    list.unshift({ id: 'D-DELIVER-1', status: 'delivering', items: [{ productId: 'water', qty: 1, price: 3, subtotal: 3 }], total: 3, slot: null, paidAt: now, createdAt: now, createdText: '', history: [] });
+    wx.setStorageSync(key, list);
+    const injected = shop.getOrder('D-DELIVER-1');
+    eq(shop.canConfirmReceipt(injected), true);
 });
 
 section('8. 取消订单');
