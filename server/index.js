@@ -26,7 +26,9 @@ const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) || 8787;
-const DEMO_AUTH = process.env.DEMO_AUTH !== '0';
+const IS_PROD = process.env.NODE_ENV === 'production';
+// 生产环境强制关闭演示登录与固定令牌，避免任何角色换 token 提权
+const DEMO_AUTH = !IS_PROD && process.env.DEMO_AUTH !== '0';
 
 const WINDOWS = [
     { id: 'noon', label: '午间配送', time: '11:00 - 12:00', start: 660, end: 720 },
@@ -136,25 +138,48 @@ function deliveryOptions() {
     }));
 }
 
-/** 服务端定价：客户端金额一律忽略，只有代购需求单允许自定义预估 */
-function normalizeItems(db, items) {
+/** 需求单单项预估上限：防止客户端写入天价金额污染统计与对账 */
+const MAX_REQUEST_ITEM_YUAN = 5000;
+
+/**
+ * 服务端定价：客户端金额、isRequest 标记一律不可信。
+ * 只有「不在商品表里的自定义条目 + 订单 kind=request」才允许预估价，
+ * 且命中商品表的商品永远按服务端价格结算——杜绝 milk 改价成 0.01。
+ */
+function normalizeItems(db, items, kind) {
     if (!Array.isArray(items)) return [];
     const index = new Map(db.products.map((p) => [p.id, p]));
+    const isRequestOrder = kind === 'request';
     return items.map((it) => {
-        const isRequest = !!it.isRequest;
         const product = index.get(it.productId);
-        if (!isRequest && !product) return null;
-        const qty = Math.min(999, Math.max(1, Math.floor(Number(it.qty) || 1)));
-        const priceCents = isRequest ? Math.max(0, toCents(it.price)) : toCents(product.price);
+        // 命中商品表：强制服务端定价，忽略 isRequest / price / name
+        if (product) {
+            const qty = Math.min(999, Math.max(1, Math.floor(Number(it.qty) || 1)));
+            const priceCents = toCents(product.price);
+            return {
+                productId: product.id,
+                name: product.name,
+                spec: product.spec || '',
+                image: product.image || '',
+                price: toYuan(priceCents),
+                qty,
+                subtotal: toYuan(priceCents * qty),
+                isRequest: false,
+            };
+        }
+        // 非商品表条目：仅需求单允许，且金额有上限
+        if (!isRequestOrder) return null;
+        const qty = Math.min(99, Math.max(1, Math.floor(Number(it.qty) || 1)));
+        const priceCents = Math.min(toCents(MAX_REQUEST_ITEM_YUAN), Math.max(0, toCents(it.price)));
         return {
-            productId: it.productId || 'custom',
-            name: String(it.name || (product ? product.name : '商品')).slice(0, 40),
-            spec: String(it.spec || (product ? product.spec : '')).slice(0, 40),
-            image: it.image || (product ? product.image : ''),
+            productId: 'request',
+            name: String(it.name || '代购需求').slice(0, 40),
+            spec: String(it.spec || '').slice(0, 40),
+            image: '',
             price: toYuan(priceCents),
             qty,
             subtotal: toYuan(priceCents * qty),
-            isRequest,
+            isRequest: true,
         };
     }).filter((it) => it && it.qty > 0);
 }
@@ -170,17 +195,17 @@ function normalizeAddress(raw) {
     return { name, phone, detail };
 }
 
-function normalizeSlot(raw) {
+/**
+ * 配送时段只接受服务端白名单生成，客户端仅能传 id。
+ * date / dayLabel / dateText 由服务端按当前时间重算，杜绝 1999-01-01 之类的伪造。
+ * 若客户端传的 id 已过期（属于今天且已过发车时间），回退到服务端第一个可下单时段。
+ */
+function normalizeSlot(raw, permitted) {
     const s = raw || {};
     const id = String(s.id || '');
-    const base = WINDOWS.find((w) => w.id === id);
-    if (!base) return deliveryOptions()[0];
-    return {
-        id: base.id, label: base.label, time: base.time, start: base.start, end: base.end,
-        date: String(s.date || '').slice(0, 10),
-        dayLabel: String(s.dayLabel || '').slice(0, 4),
-        dateText: String(s.dateText || '').slice(0, 24),
-    };
+    const options = permitted || deliveryOptions();
+    const hit = options.find((w) => w.id === id);
+    return Object.assign({}, hit || options[0]);
 }
 
 function findOrder(db, id) {
@@ -394,12 +419,15 @@ async function route(req, res, url, ctx) {
         }
         const body = await readBody(req);
         const idemKey = String(req.headers['idempotency-key'] || body.clientRequestId || '').slice(0, 64);
+        const kind = body.kind === 'request' ? 'request' : 'goods';
+        const permittedSlots = deliveryOptions();
 
-        const result = withIdempotency('order', idemKey, () => {
-            const items = normalizeItems(store.db, body.items);
+        // 幂等 scope 带 user.id：不同用户即使用同一 key 也不会串到对方订单
+        const result = withIdempotency('order:' + user.id, idemKey, () => {
+            const items = normalizeItems(store.db, body.items, kind);
             if (!items.length) throw badRequest('订单没有商品');
             const address = normalizeAddress(body.address);
-            const slot = normalizeSlot(body.slot);
+            const slot = normalizeSlot(body.slot, permittedSlots);
             const clientId = typeof body.id === 'string' && /^UU[A-Za-z0-9]{6,32}$/.test(body.id) ? body.id : '';
             const totalCents = items.reduce((s, it) => s + toCents(it.subtotal), 0);
 
@@ -417,7 +445,7 @@ async function route(req, res, url, ctx) {
                 status: 'unpaid',
                 paymentStatus: 'unpaid',
                 paymentMode: process.env.WX_PAY_MCHID ? 'wechat' : 'demo',
-                kind: body.kind === 'request' ? 'request' : 'goods',
+                kind,
                 customerId: user.id,
                 paidAt: null, purchasedAt: null, deliveredAt: null, doneAt: null, cancelledAt: null,
                 runnerId: null, buyerId: null, receipt: '',
@@ -505,6 +533,7 @@ async function route(req, res, url, ctx) {
                         note: String(body.note || '').slice(0, 60),
                     });
                     if (to === 'purchasing') {
+                        // 走到这里说明是运营/管理员操作或受控支付接口已放行，顾客已被 domain 权限拦截
                         order.paidAt = Date.now();
                         order.paymentStatus = order.paymentMode === 'wechat' ? 'paid' : 'demo-paid';
                     }
@@ -744,6 +773,32 @@ async function route(req, res, url, ctx) {
         return reply(200, { product });
     }
 
+    /* --- 演示支付确认：顾客本人、本人订单、unpaid 才允许，服务端记录支付态 ---
+     * 顾客不再能通过通用状态流转接口把自己订单改成 purchasing（domain 已移除该权限）。
+     * 真实支付模式下此接口拒绝，必须走 /api/pay/notify 微信验签回调。
+     */
+    if (method === 'POST' && pathname === '/api/pay/confirm') {
+        requireRole(user, [ROLES.CUSTOMER], req);
+        const body = await readBody(req);
+        const orderId = String(body.orderId || '');
+        const updated = store.mutate((db) => {
+            const order = findOrder(db, orderId);
+            if (!order) throw notFound('订单不存在');
+            if (order.customerId !== user.id) throw forbidden('无权支付该订单');
+            if (order.status !== 'unpaid') throw conflict('订单状态不允许支付');
+            if (order.paymentMode === 'wechat') {
+                throw new HttpError(501, '微信支付须完成真实付款后由系统确认', 'PAY_NOT_CONFIGURED');
+            }
+            order.status = 'purchasing';
+            order.paidAt = Date.now();
+            order.paymentStatus = 'demo-paid';
+            order.history.push({ status: 'purchasing', at: nowText(), by: user.id, note: '顾客确认支付（演示）' });
+            addLog(db, '顾客支付', order.id + ' ¥' + order.total, user.name);
+            return order;
+        });
+        return reply(200, { order: updated });
+    }
+
     /* --- 支付：统一下单与回调（未配置商户号时明确未启用） --- */
     if (method === 'POST' && pathname === '/api/pay/prepay') {
         requireUser(user, req);
@@ -817,8 +872,11 @@ server.listen(PORT, '0.0.0.0', () => {
     console.log('[boot] UU优选后端 :' + PORT + ' demoAuth=' + DEMO_AUTH + ' wxLogin=' + authService.wechatConfigured());
     // 启动自检：把"上线会出事"的配置问题在启动时喊出来，而不是等出事
     const warnings = [];
-    if (process.env.NODE_ENV === 'production' && DEMO_AUTH) {
-        warnings.push('生产环境仍开启演示登录，任何角色都能换 token —— 请设置 DEMO_AUTH=0');
+    if (IS_PROD && !process.env.SESSION_SECRET) {
+        warnings.push('生产环境未设置 SESSION_SECRET，本次启动已改用随机密钥，重启后所有登录态失效 —— 请配置固定密钥');
+    }
+    if (IS_PROD && !authService.wechatConfigured()) {
+        warnings.push('生产环境未配置微信登录（WX_APPID / WX_SECRET），顾客将无法登录');
     }
     if (!process.env.WX_APPID || !process.env.WX_SECRET) {
         warnings.push('未配置 WX_APPID / WX_SECRET，微信登录不可用（/api/auth/wechat 返回 501）');
