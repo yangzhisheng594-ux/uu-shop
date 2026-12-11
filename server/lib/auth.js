@@ -14,7 +14,11 @@ const SESSION_MAX_TTL = 30 * 24 * 3600 * 1000;
  * 多实例/无服务器环境必须用这个，否则 A 实例签发的会话 B 实例不认。
  * 会话表仅用于「主动登出」的撤销名单。
  */
-const SECRET = process.env.SESSION_SECRET || 'uu-dev-secret-change-me';
+// 生产环境禁止使用公开默认值：未配置密钥时每次启动随机生成，旧签名令牌全部失效，
+// 攻击者无法用仓库里的默认字符串伪造 admin 令牌。
+const IS_PROD = process.env.NODE_ENV === 'production';
+const SECRET = process.env.SESSION_SECRET
+    || (IS_PROD ? require('crypto').randomBytes(32).toString('hex') : 'uu-dev-secret-change-me');
 
 function sha256(text) {
     return crypto.createHash('sha256').update(String(text)).digest('hex');
@@ -64,7 +68,8 @@ function createAuth(store) {
         { id: 'u_runner', name: '跑腿员小李', role: 'runner', phone: '13800000003', token: 'token-runner' },
         { id: 'u_customer', name: '测试顾客', role: 'customer', phone: '13900000000', token: 'token-customer' },
     ];
-    const DEMO_AUTH = process.env.DEMO_AUTH !== '0';
+    // 生产环境强制关闭演示登录，即使环境变量误设为 1 也不生效
+    const DEMO_AUTH = process.env.NODE_ENV !== 'production' && process.env.DEMO_AUTH !== '0';
 
     function prune(db) {
         const now = Date.now();
