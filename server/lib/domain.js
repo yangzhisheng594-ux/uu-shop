@@ -20,8 +20,10 @@ const ROLES = {
 const STATES = {
     unpaid: {
         text: '待付款',
+        // purchasing 不再对顾客开放：付款只能走 /api/pay/confirm（演示）或 /api/pay/notify（微信验签）
+        // 允许运营/管理员是为了线下收款确认，且只标记 offline-paid，不伪装成在线支付
         next: {
-            purchasing: [ROLES.CUSTOMER, ROLES.OPERATOR, ROLES.ADMIN],
+            purchasing: [ROLES.OPERATOR, ROLES.ADMIN],
             cancelled: [ROLES.CUSTOMER, ROLES.OPERATOR, ROLES.ADMIN],
         },
     },
@@ -41,8 +43,9 @@ const STATES = {
     },
     delivering: {
         text: '配送中',
+        // 顾客可确认收货（业务必备），跑腿/运营可代确认
         next: {
-            done: [ROLES.RUNNER, ROLES.OPERATOR, ROLES.ADMIN],
+            done: [ROLES.CUSTOMER, ROLES.RUNNER, ROLES.OPERATOR, ROLES.ADMIN],
         },
     },
     done: { text: '已完成', next: {} },
