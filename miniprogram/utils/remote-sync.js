@@ -240,25 +240,28 @@ function pullOrders(callback) {
             const map = {};
             local.forEach((o) => { map[o.id] = o; });
             data.orders.forEach((remote) => {
-                if (map[remote.id]) {
-                    // 已付款订单取消后后端记 paymentStatus=refunding，C 端按退款中展示
-                    const remoteStatus = remote.status === 'cancelled' && remote.paymentStatus === 'refunding'
-                        ? 'refunding' : remote.status;
-                    const localStatus = map[remote.id].status;
-                    // 只在远端状态更靠后时更新 status；本地已确认收货不能被后端滞后的 delivering 覆盖
-                    const nextStatus = rankOf(remoteStatus) > rankOf(localStatus) ? remoteStatus : localStatus;
-                    map[remote.id] = Object.assign({}, map[remote.id], {
-                        status: nextStatus,
-                        runnerId: remote.runnerId,
-                        history: remote.history,
-                        orderNumber: remote.orderNumber || map[remote.id].orderNumber || '',
-                        paymentStatus: remote.paymentStatus || '',
-                        cancelReason: remote.cancelReason || map[remote.id].cancelReason || '',
-                        cancelledAt: remote.cancelledAt || map[remote.id].cancelledAt || null,
-                        remindAt: remote.remindAt || map[remote.id].remindAt || null,
-                        remindCount: remote.remindCount || 0,
-                    });
+                // 已付款订单取消后后端记 paymentStatus=refunding，C 端按退款中展示
+                const remoteStatus = remote.status === 'cancelled' && remote.paymentStatus === 'refunding'
+                    ? 'refunding' : remote.status;
+                if (!map[remote.id]) {
+                    // 远端有、本地无：换设备/清缓存后补入，避免订单在 C 端凭空消失
+                    map[remote.id] = Object.assign({}, remote, { status: remoteStatus });
+                    return;
                 }
+                const localStatus = map[remote.id].status;
+                // 只在远端状态更靠后时更新 status；本地已确认收货不能被后端滞后的 delivering 覆盖
+                const nextStatus = rankOf(remoteStatus) > rankOf(localStatus) ? remoteStatus : localStatus;
+                map[remote.id] = Object.assign({}, map[remote.id], {
+                    status: nextStatus,
+                    runnerId: remote.runnerId,
+                    history: remote.history,
+                    orderNumber: remote.orderNumber || map[remote.id].orderNumber || '',
+                    paymentStatus: remote.paymentStatus || '',
+                    cancelReason: remote.cancelReason || map[remote.id].cancelReason || '',
+                    cancelledAt: remote.cancelledAt || map[remote.id].cancelledAt || null,
+                    remindAt: remote.remindAt || map[remote.id].remindAt || null,
+                    remindCount: remote.remindCount || 0,
+                });
             });
             wx.setStorageSync('uu_shop_orders_v1', local.map((o) => map[o.id] || o));
             if (callback) callback(true);
