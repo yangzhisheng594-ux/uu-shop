@@ -85,7 +85,12 @@ function readBody(req) {
             const raw = Buffer.concat(chunks).toString('utf8');
             if (!raw) return finish(null, {});
             try {
-                finish(null, JSON.parse(raw));
+                const parsed = JSON.parse(raw);
+                // null / 数组 / 标量都不是合法请求体，避免后续 body.xxx 触发 500
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    return finish(new HttpError(400, '请求体必须是 JSON 对象', 'INVALID_BODY'));
+                }
+                finish(null, parsed);
             } catch (error) {
                 finish(new HttpError(400, 'JSON 格式错误', 'INVALID_JSON'));
             }
@@ -101,16 +106,29 @@ const SECURITY_HEADERS = {
     'Referrer-Policy': 'no-referrer',
 };
 
+/** 跨源白名单：同源部署不需要 CORS；仅显式配置的 Origin 才放行，杜绝任意站点带 token 调管理接口 */
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+function corsHeaders(req) {
+    const origin = req && req.headers && req.headers.origin;
+    if (!origin || CORS_ORIGINS.indexOf(origin) < 0) return {};
+    return {
+        'Access-Control-Allow-Origin': origin,
+        Vary: 'Origin',
+        'Access-Control-Allow-Credentials': 'true',
+    };
+}
+const CORS_PREFLIGHT = {
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-UU-Token, Idempotency-Key, X-Request-Id',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Expose-Headers': 'X-Request-Id',
+};
+
 function send(res, status, data, extraHeaders) {
     const body = JSON.stringify(data);
     res.writeHead(status, Object.assign({
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Length': Buffer.byteLength(body),
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-UU-Token, Idempotency-Key, X-Request-Id',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-        'Access-Control-Expose-Headers': 'X-Request-Id',
-    }, SECURITY_HEADERS, extraHeaders || {}));
+    }, SECURITY_HEADERS, CORS_PREFLIGHT, extraHeaders || {}));
     res.end(body);
 }
 
@@ -130,6 +148,7 @@ module.exports = {
     readBody,
     send,
     accessLog,
+    corsHeaders,
     SECURITY_HEADERS,
     MAX_BODY,
 };
