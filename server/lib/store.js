@@ -52,10 +52,11 @@ function createStore(options) {
                         console.warn('[store] db.json 损坏，已从备份恢复');
                         return restored;
                     } catch (backupError) {
-                        console.error('[store] 备份也损坏，重建种子数据');
+                        // 主备文件都损坏：绝不静默重建种子（会凭空抹掉全部历史订单）
+                        throw new Error('数据文件与其备份均损坏，拒绝启动以避免丢失历史订单');
                     }
                 } else {
-                    console.error('[store] db.json 解析失败，重建种子数据');
+                    throw new Error('db.json 损坏且无可用备份，拒绝启动以避免丢失历史订单');
                 }
             }
         }
