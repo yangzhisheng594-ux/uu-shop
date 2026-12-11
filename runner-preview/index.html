@@ -358,7 +358,7 @@ function norm(o) {
     status: o.status, label: refunding ? '退款中' : (STATUS_TEXT[o.status] || o.status),
     refunding: refunding,
     pickup: PICKUP, phone: addr.phone || '',
-    addressLine: addr.detail ? (addr.name ? addr.name + ' · ' + addr.detail : addr.detail) : (addr.name || '送达地址待补充'),
+    addressLine: addr.detail ? (addr.name ? addr.name + ' · ' + addr.detail : addr.detail) : (o.pickupArea ? '送达 ' + o.pickupArea : '送达地址（接单后可见）'),
     slot: slotText(o.slot), amount: money(o.total), remark: o.remark || '',
     needWait: o.status === 'purchasing',
     finished: o.status === 'done' || o.status === 'cancelled' || o.status === 'refunding',
