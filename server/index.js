@@ -20,7 +20,7 @@ const domain = require('./lib/domain');
 const guard = require('./lib/guard');
 
 const { ROLES, STATES, FLOW, STATUS_TEXT, REJECT_ALLOWED, REMIND_ALLOWED, canTransition, canViewOrder, toCents, toYuan } = domain;
-const { HttpError, badRequest, unauthorized, forbidden, notFound, conflict, readBody, send, accessLog } = guard;
+const { HttpError, badRequest, unauthorized, forbidden, notFound, conflict, readBody, send, accessLog, corsHeaders } = guard;
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
@@ -332,7 +332,8 @@ function serveStatic(req, res, pathname) {
 async function route(req, res, url, ctx) {
     const pathname = url.pathname;
     const method = req.method;
-    const reply = (status, data) => send(res, status, data, { 'X-Request-Id': ctx.requestId });
+    const reply = (status, data) => send(res, status, data, Object.assign(
+        { 'X-Request-Id': ctx.requestId }, corsHeaders(req)));
 
     if (method === 'OPTIONS') return reply(200, { ok: true });
 
@@ -596,6 +597,12 @@ async function route(req, res, url, ctx) {
             if (user.role === ROLES.RUNNER && order.runnerId !== user.id) throw forbidden('无权拒单');
             if (user.role === ROLES.BUYER) order.buyerId = null;
             else if (user.role === ROLES.RUNNER) order.runnerId = null;
+            else {
+                // 运营/管理员拒单：必须实际退回对应指派人，不能只写日志返回 200
+                const reassigned = order.status === 'purchasing' ? 'buyerId' : 'runnerId';
+                if (!order[reassigned]) throw conflict('该订单当前无指派人可退回');
+                order[reassigned] = null;
+            }
             order.history.push({
                 status: order.status, event: 'reject', at: nowText(), by: user.id,
                 note: '拒单：' + reason,
@@ -620,7 +627,13 @@ async function route(req, res, url, ctx) {
             if (!order || !target) throw notFound('订单或人员不存在');
             const expectRole = type === 'buyer' ? ROLES.BUYER : ROLES.RUNNER;
             if (target.role !== expectRole) throw badRequest('人员角色不匹配');
-            if (order.status === 'done' || order.status === 'cancelled') throw conflict('订单已结束，不能派单');
+            // 派单受状态机约束：代购单只在待代购阶段派，跑腿单只在待取货阶段派
+            if (type === 'buyer' && order.status !== 'purchasing') {
+                throw conflict('仅待代购订单可派代购员');
+            }
+            if (type === 'runner' && order.status !== 'ready') {
+                throw conflict('仅待取货订单可派跑腿员');
+            }
             if (type === 'buyer') order.buyerId = target.id;
             else order.runnerId = target.id;
             addLog(db, '派单', order.id + ' → ' + target.name, user.name);
@@ -632,8 +645,15 @@ async function route(req, res, url, ctx) {
     /* --- 跑腿任务池 --- */
     if (method === 'GET' && pathname === '/api/tasks/available') {
         requireRole(user, [ROLES.RUNNER], req);
-        const list = store.db.orders.filter((o) =>
-            ['purchasing', 'ready'].indexOf(o.status) >= 0 && !o.runnerId);
+        const list = store.db.orders
+            .filter((o) => ['purchasing', 'ready'].indexOf(o.status) >= 0 && !o.runnerId)
+            // 任务池只暴露配送所需最小信息：不泄露顾客姓名与手机号（接单后详情接口再按需给出）
+            .map((o) => ({
+                id: o.id, orderNumber: o.orderNumber, status: o.status, kind: o.kind,
+                items: o.items, total: o.total, count: o.count, slot: o.slot,
+                createdText: o.createdText, remark: o.remark,
+                pickupArea: o.address ? String(o.address.detail || '').slice(0, 6) + '…' : '',
+            }));
         return reply(200, { orders: list });
     }
 
@@ -649,6 +669,8 @@ async function route(req, res, url, ctx) {
             if (!order) throw notFound('订单不存在');
             if (order.runnerId && order.runnerId !== user.id) throw conflict('任务已被接走');
             if (['purchasing', 'ready'].indexOf(order.status) < 0) throw conflict('任务不可接');
+            // 同一跑腿员重复接单：幂等返回，不重复写 history / 日志
+            if (order.runnerId === user.id) return order;
             order.runnerId = user.id;
             if (!Array.isArray(order.history)) order.history = [];
             // 记录接单事件：跑腿端「今日任务」按接单日统计时依赖此条
@@ -822,8 +844,12 @@ async function route(req, res, url, ctx) {
 const server = http.createServer((req, res) => {
     const started = Date.now();
     const requestId = req.headers['x-request-id'] || crypto.randomUUID();
-    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
-        || req.socket.remoteAddress || '';
+    // 默认只信 socket 直连 IP；X-Forwarded-For 可伪造，仅在显式配置可信代理层数时采纳
+    const trustProxy = Number(process.env.TRUST_PROXY) || 0;
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const ip = trustProxy > 0 && forwarded.length
+        ? (forwarded[Math.max(0, forwarded.length - trustProxy)] || '')
+        : (req.socket.remoteAddress || '');
     const ctx = { requestId, ip, userId: '' };
 
     let url = null;
