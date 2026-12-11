@@ -107,11 +107,22 @@ function jobFromOrder(order, action) {
             nextAt: 0,
         };
     }
+    if (action === 'done') {
+        return {
+            key: 'done:' + order.id,
+            kind: 'done',
+            orderId: order.id,
+            payload: { status: 'done', note: 'C端确认收货' },
+            attempts: 0,
+            nextAt: 0,
+        };
+    }
     return {
         key: 'pay:' + order.id,
         kind: 'pay',
         orderId: order.id,
-        payload: { status: 'purchasing', note: 'C端支付' },
+        // 顾客不再用通用状态接口自付，改走服务端受控支付确认
+        payload: { orderId: order.id },
         attempts: 0,
         nextAt: 0,
     };
@@ -120,6 +131,9 @@ function jobFromOrder(order, action) {
 function execJob(job) {
     if (job.kind === 'create') {
         return send('POST', '/api/orders', job.payload, { 'Idempotency-Key': job.orderId });
+    }
+    if (job.kind === 'pay') {
+        return send('POST', '/api/pay/confirm', job.payload);
     }
     return send('POST', '/api/orders/' + encodeURIComponent(job.orderId), job.payload);
 }
@@ -204,6 +218,15 @@ function flush(callback) {
     next();
 }
 
+/** 订单状态进度序：只用更靠后的状态覆盖本地，避免后端滞后状态把本地 done 打回 delivering */
+const STATUS_RANK = {
+    unpaid: 0, refunding: 1, cancelled: 1, purchasing: 2,
+    ready: 3, delivering: 4, done: 5,
+};
+function rankOf(status) {
+    return STATUS_RANK[status] === undefined ? -1 : STATUS_RANK[status];
+}
+
 /** 从后端拉取当前顾客的订单，覆盖本地同 id 订单的状态 */
 function pullOrders(callback) {
     request('GET', '/api/orders?limit=50', null, (ok, data) => {
@@ -221,8 +244,11 @@ function pullOrders(callback) {
                     // 已付款订单取消后后端记 paymentStatus=refunding，C 端按退款中展示
                     const remoteStatus = remote.status === 'cancelled' && remote.paymentStatus === 'refunding'
                         ? 'refunding' : remote.status;
+                    const localStatus = map[remote.id].status;
+                    // 只在远端状态更靠后时更新 status；本地已确认收货不能被后端滞后的 delivering 覆盖
+                    const nextStatus = rankOf(remoteStatus) > rankOf(localStatus) ? remoteStatus : localStatus;
                     map[remote.id] = Object.assign({}, map[remote.id], {
-                        status: remoteStatus,
+                        status: nextStatus,
                         runnerId: remote.runnerId,
                         history: remote.history,
                         orderNumber: remote.orderNumber || map[remote.id].orderNumber || '',
