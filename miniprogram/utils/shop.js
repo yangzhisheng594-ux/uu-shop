@@ -618,7 +618,9 @@ function createDirectOrder(options) {
         productId: p.id, name: p.name, spec: p.spec, image: p.image,
         price: price, qty: qty, subtotal: money(price * qty), isRequest: false,
     }];
-    return buildOrder(items, opts);
+    const order = buildOrder(items, opts);
+    if (order) syncToRemote(order, 'create');
+    return order;
 }
 
 /** 自定义代购需求单：用户写下想买的东西与预估价 */
@@ -651,6 +653,7 @@ function createRequestOrder(options) {
         kind: 'request',
     });
     clearPendingRequest();
+    if (order) syncToRemote(order, 'create');
     return order;
 }
 
@@ -699,7 +702,9 @@ function reorder(orderId) {
 
 function confirmReceipt(id) {
     const now = Date.now();
-    return updateOrder(id, { status: 'done', doneAt: now, doneText: formatTime(now) });
+    const order = updateOrder(id, { status: 'done', doneAt: now, doneText: formatTime(now) });
+    if (order && order.status === 'done') syncToRemote(order, 'done');
+    return order;
 }
 
 function updateOrder(id, patch) {
