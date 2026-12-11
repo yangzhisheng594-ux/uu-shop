@@ -12,8 +12,17 @@
 
 ## 配送规则
 - 每天固定三趟：11:00-12:00、18:00-19:00、22:00-22:30。下单时只给今天剩余趟次，全发出则给明天三趟。
-- 订单状态：待付款 unpaid → 待代购 purchasing → 配送中 delivering（进入时段自动呈现）→ 已完成 done；另有 cancelled。
+- 订单状态：待付款 unpaid → 待代购 purchasing → 待取货 ready → 配送中 delivering（进入时段自动呈现）→ 已完成 done；另有 refunding、cancelled。
 - 代购需求单支持预估金额，实际以小票结算，多退少补。
+
+## 安全基线（2026-12-12 修复资损 P0 后固化，不可回退）
+- 服务端定价：商品项金额一律按服务端商品表，忽略客户端 price/isRequest/name；需求单仅非商品表条目可自定义预估，单项 ≤5000 元。
+- 配送时段：服务端白名单生成 date/dayLabel/dateText，客户端只传 id；过期 id 回退首个可下单时段。
+- 支付必须走 `/api/pay/confirm`（顾客本人+本人单+unpaid）；通用状态接口严禁顾客 unpaid→purchasing。微信支付模式下 confirm 拒绝，必须走真实回调。
+- 幂等 scope 必须带 user.id，杜绝跨用户串单。
+- 生产环境 `NODE_ENV=production` 强制关闭 DEMO_AUTH 和固定 token；SESSION_SECRET 未配置时随机生成（重启即失效），不得用仓库默认串。
+- 顾客可 delivering→done 确认收货；pullOrders 按状态进度序只前进不回退。
+- 任何新改动不得重新打开上述口子；改支付/定价/鉴权前先补反向断言。
 
 ## 技术形态
 - 原生微信小程序，纯本地 `wx.storage` 数据层 `miniprogram/utils/shop.js`，无登录、无云依赖、无 npm 依赖。
