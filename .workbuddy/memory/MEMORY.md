@@ -21,7 +21,9 @@
 - 支付必须走 `/api/pay/confirm`（顾客本人+本人单+unpaid）；通用状态接口严禁顾客 unpaid→purchasing。微信支付模式下 confirm 拒绝，必须走真实回调。
 - 幂等 scope 必须带 user.id，杜绝跨用户串单。
 - 生产环境 `NODE_ENV=production` 强制关闭 DEMO_AUTH 和固定 token；SESSION_SECRET 未配置时随机生成（重启即失效），不得用仓库默认串。
-- 顾客可 delivering→done 确认收货；pullOrders 按状态进度序只前进不回退。
+- 顾客可 delivering→done 确认收货，但必须真实进入配送时段（canConfirmReceipt），防止提前确认；pullOrders 按状态进度序只前进不回退，且远端有本地无的订单要补入。
+- 任务池只返回配送最小字段（无姓名/手机号），接单后走详情接口取完整地址。派单 buyer 仅 purchasing、runner 仅 ready；拒单必须实际退回指派人。
+- CORS 默认同源不放行任意 Origin，仅 `CORS_ORIGINS` 白名单放行；XFF 仅在 `TRUST_PROXY>0` 时采纳；body 必须是 JSON 对象（null/数组/标量拒绝 400）；主备数据都损坏时拒绝启动不重建。
 - 任何新改动不得重新打开上述口子；改支付/定价/鉴权前先补反向断言。
 
 ## 技术形态
