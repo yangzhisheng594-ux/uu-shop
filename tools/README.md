@@ -35,3 +35,15 @@ node tools/test_shop.js
 ```bash
 python tools/gen_assets.py
 ```
+
+## `tools/hitl-loop.js` — 人工批准式 QA 循环
+
+运行确定性检测、生成 `tools/qa-report.json`；只有 `tools/qa-approvals.json` 中人工批准的补丁才会被应用，应用前自动备份，检测失败自动回滚。
+
+```bash
+node tools/hitl-loop.js scan
+node tools/hitl-loop.js apply
+node tools/hitl-loop.js watch --max-rounds 20 --interval 30
+```
+
+详细说明见 `docs/11-深度QA审计与HITL循环.md`。
