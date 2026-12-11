@@ -44,7 +44,29 @@ P2 定义：竞态、错误态缺失、死字段、边界体验问题。
 | P0-06 | `miniprogram/utils/shop.js:611,625` | 立即购买/需求单不推送后端 | 仅 `createOrder` 调 `syncToRemote(create)`；另两类只 buildOrder |
 | P0-07 | `miniprogram/utils/shop.js:700-703`、`remote-sync.js:224-228` | 确认收货不同步，重启后状态回退 | `confirmReceipt` 不发请求；`pullOrders` 用远端 delivering 覆盖本地 done |
 
-## 2. 已确认 P1
+## 2. 已确认 P1（2026-12-12 第二轮：P1-01/02/03/05/06/07/08/10/11/13 及 P1-14/18/17 已修）
+
+本轮已修：
+
+| 编号 | 修复方式 |
+|---|---|
+| P1-01 | `normalizeSlot(raw, permitted)` 服务端白名单，date/dayLabel/dateText 不接受客户端值 |
+| P1-02 | 需求单单项上限 5000 元 |
+| P1-03 | `readBody` 拒绝 null/数组/标量，返回 400 INVALID_BODY |
+| P1-05 | 任务池只返回配送最小字段集，剔除 address.phone/name；接单后详情接口按需给出 |
+| P1-06 | 同一 runner 重复 claim 幂等返回，不重复写 history |
+| P1-07 | 派单受状态机约束：buyer 仅 purchasing、runner 仅 ready |
+| P1-08 | 运营/管理员拒单必须实际退回对应指派人，无指派人则拒绝 |
+| P1-10 | 默认只信 socket IP，XFF 仅在 `TRUST_PROXY>0` 时按可信层数采纳 |
+| P1-11 | CORS 改白名单 `CORS_ORIGINS`，不再 `*` |
+| P1-13 | 主备数据都损坏时拒绝启动，不静默重建种子 |
+| P1-14 | `canConfirmReceipt` 要求真实进入配送时段，防止提前确认收货 |
+| P1-17 | `pullOrders` 远端有本地无的订单直接补入，换设备可拉回 |
+| P1-18 | checkout onShow 按 slot id 保留已选时段，选地址返回不丢失 |
+
+未修（已知限制，非资损）：P1-04 演示固定 token 登出仍有效（生产已禁用固定 token）；P1-09 建单/幂等两次 mutate 的崩溃窗口；P1-12 取消态用 cancelled+refunding 表达退款中（C 端已兼容）；P1-15/16 本地先改支付态（离线优先架构权衡）。
+
+原始问题表（保留证据）：
 
 | 编号 | 位置 | 问题 |
 |---|---|---|
@@ -146,3 +168,16 @@ node tools/hitl-loop.js watch --max-rounds 20 --interval 30
   "to": "新片段"
 }
 ```
+
+---
+
+## 12. 外部模型审计交叉结论（2026-12-12）
+
+另一模型对 `D:/Migrated/UserWorkBuddy/UU优选/miniprogram` 报出 108 条问题。经核实：
+
+- **靶子不同**：该目录是云开发「预约到店」小程序（`pages/book`、`services/bookings` 表、`workbuddy-data-access.js`、RLS），本项目是「代购配送」系统（本地 storage + Node 后端 `server/`）。两者同名但代码与架构完全不同。
+- **CRITICAL 4 条（无角色/无唯一约束/字段透传/客户端权威）在本项目不成立**：本项目有 `ROLES`+`requireRole`、服务端定价 `normalizeItems`、状态机 `domain.js`、幂等与签名鉴权。
+- **命中的通用缺口已在本轮修复**：CORS 通配（P1-11）、body 校验（P1-03）、任务池 PII 泄露（P1-05）、客户端权威定价（P0-01）、时段服务端校验（P1-01）、状态机（P1-07/08）。
+- **不适用**：RLS、publishableKey 解包、OAuth appid 绑定、图片上传 magic bytes、bookings 唯一约束、预约冲突检测——本项目无云开发/无图片上传/无预约表。
+
+结论：交叉后没有发现本报告之外、且适用于本项目的新的资损或越权问题。
