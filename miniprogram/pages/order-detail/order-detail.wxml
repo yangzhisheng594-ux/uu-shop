@@ -133,7 +133,8 @@
     </view>
     <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'delivering'}}">
         <view class="btn-ghost flex-1" wx:if="{{canRemind}}" bindtap="remind">催一下</view>
-        <view class="btn-primary flex-1" bindtap="confirm">确认收货</view>
+        <view class="btn-primary flex-1" wx:if="{{canConfirm}}" bindtap="confirm">确认收货</view>
+        <view class="btn-primary flex-1" wx:elif="{{canRemind}}" bindtap="remind">还没收到？催一下</view>
     </view>
     <view class="bottom-bar detail-actions" wx:elif="{{statusKey === 'purchasing' || statusKey === 'ready'}}">
         <view class="btn-primary full-btn" wx:if="{{canRemind}}" bindtap="remind">催一下</view>
