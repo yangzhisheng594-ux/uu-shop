@@ -700,11 +700,27 @@ function reorder(orderId) {
     return { added: items.length, skipped: false };
 }
 
+/**
+ * 确认收货：只有真实已进入配送时段（或后端已置 delivering）才允许。
+ * 防止用户到点看到「配送中」展示态就把实际还没取货的订单提前确认掉。
+ */
+function canConfirmReceipt(order) {
+    if (!order) return false;
+    if (order.status === 'delivering' || order.status === 'done') return true;
+    if (order.status !== 'purchasing' && order.status !== 'ready') return false;
+    const d = new Date();
+    const minutes = d.getHours() * 60 + d.getMinutes();
+    const today = pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    return !!(order.slot && order.slot.date === today && minutes >= order.slot.start);
+}
+
 function confirmReceipt(id) {
+    const order = getOrder(id);
+    if (!canConfirmReceipt(order)) return order || null;
     const now = Date.now();
-    const order = updateOrder(id, { status: 'done', doneAt: now, doneText: formatTime(now) });
-    if (order && order.status === 'done') syncToRemote(order, 'done');
-    return order;
+    const next = updateOrder(id, { status: 'done', doneAt: now, doneText: formatTime(now) });
+    if (next && next.status === 'done') syncToRemote(next, 'done');
+    return next;
 }
 
 function updateOrder(id, patch) {
@@ -783,6 +799,7 @@ module.exports = {
     markPurchased,
     cancelOrder,
     confirmReceipt,
+    canConfirmReceipt,
     displayStatus,
     isValidTransition,
     getNextStatuses,
