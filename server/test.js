@@ -251,8 +251,15 @@ async function main() {
         check('管理员可查看运行告警', () => assert.equal(alerts.status, 200));
         check('告警含滑动窗口计数', () => assert.ok(alerts.data.current.requests >= 1));
         check('告警含阈值配置', () => assert.ok(alerts.data.thresholds.requestLimit > 0));
+        check('告警接口返回外发开关状态', () => assert.equal(typeof alerts.data.webhookEnabled, 'boolean'));
         const alertsDenied = await request('GET', '/api/admin/alerts', 'token-runner');
         check('跑腿员不能查看告警', () => assert.equal(alertsDenied.status, 403));
+        // 外发载荷格式：不依赖真实 webhook，只验证各平台消息体结构
+        const { buildPayload } = require('./lib/notifier');
+        const sample = { message: '测试', value: 5, threshold: 3, at: '2026-01-01T00:00:00Z' };
+        check('generic 外发载荷含 text', () => assert.ok(buildPayload(sample, 'generic').text));
+        check('wecom 外发载荷格式正确', () => assert.equal(buildPayload(sample, 'wecom').text.content.length > 0, true));
+        check('feishu 外发载荷格式正确', () => assert.ok(buildPayload(sample, 'feishu').content));
 
         console.log('\n通过 ' + passed + ' 项断言');
     } finally {
