@@ -246,6 +246,14 @@ async function main() {
         check('取消写入原因', () => assert.equal(cancelPaid.data.order.cancelReason, '不需要了'));
         check('已付款取消进入退款中', () => assert.equal(cancelPaid.data.order.paymentStatus, 'refunding'));
 
+        console.log('\n15. 运行监控与告警');
+        const alerts = await request('GET', '/api/admin/alerts', 'token-admin');
+        check('管理员可查看运行告警', () => assert.equal(alerts.status, 200));
+        check('告警含滑动窗口计数', () => assert.ok(alerts.data.current.requests >= 1));
+        check('告警含阈值配置', () => assert.ok(alerts.data.thresholds.requestLimit > 0));
+        const alertsDenied = await request('GET', '/api/admin/alerts', 'token-runner');
+        check('跑腿员不能查看告警', () => assert.equal(alertsDenied.status, 403));
+
         console.log('\n通过 ' + passed + ' 项断言');
     } finally {
         child.kill();
