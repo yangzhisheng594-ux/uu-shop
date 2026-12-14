@@ -52,7 +52,7 @@ function listBackups() {
 function doBackup() {
     if (!fs.existsSync(DB_FILE)) {
         console.error('[backup] 数据文件不存在：' + DB_FILE);
-        process.exit(1);
+        return false;
     }
     // 先在内存完成校验，失败则完全不落目标目录
     let info;
@@ -60,7 +60,7 @@ function doBackup() {
         info = verifySnapshot(DB_FILE);
     } catch (error) {
         console.error('[backup] 源数据校验失败，未创建备份：' + error.message);
-        process.exit(1);
+        return false;
     }
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const target = path.join(BACKUP_DIR, 'db-' + stamp(new Date()) + '.json');
@@ -74,7 +74,7 @@ function doBackup() {
     } catch (error) {
         try { fs.unlinkSync(tmp); } catch (e) { /* 忽略清理失败 */ }
         console.error('[backup] 写出备份失败：' + error.message);
-        process.exit(1);
+        return false;
     }
     const all = listBackups();
     // 清理旧备份，仅保留最近 KEEP 份
@@ -86,27 +86,28 @@ function doBackup() {
     console.log('[backup] 成功 ' + path.basename(target)
         + ' 订单 ' + info.orders + ' 条 / ' + info.size + ' 字节 / sha256:' + info.hash
         + ' → ' + BACKUP_DIR);
+    return true;
 }
 
 function doVerify() {
     const all = listBackups();
     if (!all.length) {
         console.error('[verify] 没有任何备份');
-        process.exit(1);
+        return false;
     }
     let lastError = null;
     for (let i = all.length - 1; i >= 0; i--) {
         try {
             const info = verifySnapshot(all[i]);
             console.log('[verify] OK ' + path.basename(all[i]) + ' 订单 ' + info.orders + ' 条');
-            return;
+            return true;
         } catch (error) {
             lastError = error;
             console.error('[verify] 损坏 ' + path.basename(all[i]) + '：' + error.message);
         }
     }
     console.error('[verify] 所有备份都不可用：' + (lastError && lastError.message));
-    process.exit(1);
+    return false;
 }
 
 function doList() {
@@ -124,9 +125,11 @@ function doList() {
 // 仅作为命令行直接运行时才执行动作；被 require 时不产生副作用
 if (require.main === module) {
     const arg = process.argv[2];
-    if (arg === '--verify') doVerify();
+    let ok = true;
+    if (arg === '--verify') ok = doVerify();
     else if (arg === '--list') doList();
-    else doBackup();
+    else ok = doBackup();
+    if (!ok) process.exit(1);
 }
 
 module.exports = { verifySnapshot, listBackups, doBackup, doVerify, BACKUP_DIR, DB_FILE };
