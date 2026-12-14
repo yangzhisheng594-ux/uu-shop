@@ -9,3 +9,4 @@ server/public/
 tools/qa-report.json
 tools/qa-backups/
 .backups/
+.qa-preview/
