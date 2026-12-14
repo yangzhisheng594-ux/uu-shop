@@ -59,8 +59,17 @@ node tools/backup.js --verify                          # 校验最近一份备�
 node tools/backup.js --list                            # 列出已有备份
 ```
 
-建议把 `BACKUP_DIR` 指向网盘同步目录，并在服务器上配 cron 每天调用。备份目录默认被 `.gitignore` 忽略，不会误提交订单数据。
+建议把 `BACKUP_DIR` 指向网盘同步目录，并用守护脚本定时运行：
+
+```bash
+node tools/backup-watch.js                          # 每 6 小时备份，启动即备一次
+BACKUP_INTERVAL_MS=3600000 node tools/backup-watch.js  # 改为每 1 小时
+```
+
+守护脚本每 24 小时校验一次备份可解析；SIGINT/SIGTERM 退出前会再备份一次。生产用 pm2 / systemd 拉起。备份目录默认被 `.gitignore` 忽略，不会误提交订单数据。
 
 ## 运行告警
 
 后端每分钟滑动窗口统计请求量、4xx/5xx、429 限流命中，超阈值打 `[alert]` 日志；管理员可通过 `GET /api/admin/alerts` 查看。阈值用 `ALERT_REQ_LIMIT` / `ALERT_ERR_LIMIT` / `ALERT_RATELIMIT` 配置（见 `server/.env.example`）。
+
+可选外发到机器人：配置 `ALERT_WEBHOOK_URL` 和 `ALERT_WEBHOOK_TYPE`（generic/wecom/dingtalk/feishu），告警会异步推送，不阻塞业务。未配置只打日志。webhook 地址属敏感信息，只走环境变量、不写进代码或日志。
