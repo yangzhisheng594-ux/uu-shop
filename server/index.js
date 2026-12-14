@@ -18,6 +18,7 @@ const { createStore } = require('./lib/store');
 const { createAuth } = require('./lib/auth');
 const domain = require('./lib/domain');
 const guard = require('./lib/guard');
+const { createMonitor } = require('./lib/monitor');
 
 const { ROLES, STATES, FLOW, STATUS_TEXT, REJECT_ALLOWED, REMIND_ALLOWED, canTransition, canViewOrder, toCents, toYuan } = domain;
 const { HttpError, badRequest, unauthorized, forbidden, notFound, conflict, readBody, send, accessLog, corsHeaders } = guard;
@@ -74,6 +75,11 @@ const store = createStore({
 
 const authService = createAuth(store);
 const limiter = guard.createLimiter();
+const monitor = createMonitor({
+    requestLimit: Number(process.env.ALERT_REQ_LIMIT) || 300,
+    errorLimit: Number(process.env.ALERT_ERR_LIMIT) || 20,
+    rateLimitHits: Number(process.env.ALERT_RATELIMIT) || 30,
+});
 const startedAt = Date.now();
 const BUILD = 'v1.2.0';
 
@@ -742,6 +748,12 @@ async function route(req, res, url, ctx) {
         });
     }
 
+    /* --- 运行告警：滑动窗口计数 + 近期告警事件 --- */
+    if (method === 'GET' && pathname === '/api/admin/alerts') {
+        requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
+        return reply(200, monitor.snapshot());
+    }
+
     /* --- 运营看板 --- */
     if (method === 'GET' && pathname === '/api/admin/overview') {
         requireRole(user, [ROLES.OPERATOR, ROLES.ADMIN], req);
@@ -868,6 +880,7 @@ const server = http.createServer((req, res) => {
             uid: ctx.userId || '',
             ip: ip.slice(0, 40),
         });
+        monitor.record(status);
     };
 
     if (!url) {
