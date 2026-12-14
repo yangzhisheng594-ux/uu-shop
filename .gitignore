@@ -8,3 +8,4 @@ server/public/
 .env
 tools/qa-report.json
 tools/qa-backups/
+.backups/
