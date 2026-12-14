@@ -47,3 +47,20 @@ node tools/hitl-loop.js watch --max-rounds 20 --interval 30
 ```
 
 详细说明见 `docs/11-深度QA审计与HITL循环.md`。
+
+## `tools/backup.js` — 数据异地备份
+
+校验 `server/data/db.json` 的完整性后生成带时间戳的快照，写出后再次校验才落盘；超过 `BACKUP_KEEP` 份自动清理旧备份。校验失败非零退出，绝不产出"看起来成功却不能用"的备份。
+
+```bash
+node tools/backup.js                                   # 备份到项目内 .backups/
+BACKUP_DIR=/path/to/网盘同步目录 node tools/backup.js  # 异地副本（推荐）
+node tools/backup.js --verify                          # 校验最近一份备份可用
+node tools/backup.js --list                            # 列出已有备份
+```
+
+建议把 `BACKUP_DIR` 指向网盘同步目录，并在服务器上配 cron 每天调用。备份目录默认被 `.gitignore` 忽略，不会误提交订单数据。
+
+## 运行告警
+
+后端每分钟滑动窗口统计请求量、4xx/5xx、429 限流命中，超阈值打 `[alert]` 日志；管理员可通过 `GET /api/admin/alerts` 查看。阈值用 `ALERT_REQ_LIMIT` / `ALERT_ERR_LIMIT` / `ALERT_RATELIMIT` 配置（见 `server/.env.example`）。
