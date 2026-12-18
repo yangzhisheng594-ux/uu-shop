@@ -128,3 +128,14 @@ docker run -d -p 8080:8080 -v uu-data:/app/server/data \
 node server/test.js        # 50 项后端集成断言（含上述新能力）
 node tools/e2e.js          # 11 步三端全链路
 ```
+
+## AI 店长接入（10 个业务）
+
+链路：小程序 / 运营后台 → `/api/ai/*`（UU优选后端）→ Dify（10 个应用，提示词 + 会话记忆）→ 模型网关（`tools/model-gateway.js`，9100）→ 本地 llama-server 或云端 OpenAI 兼容 API。
+
+- 运营后台页面：`http://localhost:8787/admin/#ai`（登录可用 `token-admin` 演示）
+- 小程序页面：`miniprogram/pages/ai/ai`，首页与「我的」页有入口
+- 平台接口：`GET /api/ai/meta`、`POST /api/ai/chat`（`{business, message, sessionId}`）
+- 云端模型配置：`server/gateway.env` 填 `CLOUD_API_KEY`、`CLOUD_BASE_URL`、`CLOUD_MODEL`（也支持 `DEEPSEEK_API_KEY` / `DASHSCOPE_API_KEY`）；`AI_ROUTE=auto` 云端优先、失败自动回落本地，401/403 熔断 5 分钟
+- 启动：`powershell -ExecutionPolicy Bypass -File tools\start-ai-stack.ps1`（需先启动本地 llama-server 61438 与 Dify 8080）
+- 测试：`node server/test-ai.js`（mock Dify，14 项断言）

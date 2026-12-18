@@ -35,6 +35,7 @@ function createStore(options) {
         if (!Array.isArray(db.idempotency)) db.idempotency = [];
         if (!Array.isArray(db.tasks)) db.tasks = [];
         if (!Array.isArray(db.logs)) db.logs = [];
+        if (!Array.isArray(db.aiSessions)) db.aiSessions = [];
         return db;
     }
 

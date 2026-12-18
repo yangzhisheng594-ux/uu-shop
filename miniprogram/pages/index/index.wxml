@@ -45,6 +45,14 @@
             </view>
         </view>
 
+        <view class="card ai-entry tap" bindtap="goAi">
+            <view class="col flex-1">
+                <text class="title-sm">问 AI 店长</text>
+                <text class="tiny">价格、配送、代拿快递，直接问</text>
+            </view>
+            <text class="ai-entry-go">去问</text>
+        </view>
+
         <view class="section-head">
             <text class="section-title">按分类找</text>
         </view>

@@ -12,7 +12,8 @@
     "pages/legal/legal",
     "pages/user/user",
     "pages/address/address",
-    "pages/address-edit/address-edit"
+    "pages/address-edit/address-edit",
+    "pages/ai/ai"
   ],
   "window": {
     "navigationBarTitleText": "UU优选",

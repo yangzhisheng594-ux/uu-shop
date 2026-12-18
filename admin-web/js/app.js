@@ -10,6 +10,7 @@
   var pages = global.Pages || {};
   var TITLES = {
     overview: '概览',
+    ai: 'AI 店长',
     orders: '订单管理',
     statistics: '经营统计',
     products: '商品管理',

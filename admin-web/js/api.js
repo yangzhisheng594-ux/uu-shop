@@ -190,6 +190,12 @@
     meta: function () {
       return request('/api/meta');
     },
+    aiMeta: function () {
+      return request('/api/ai/meta');
+    },
+    aiChat: function (payload) {
+      return request('/api/ai/chat', { method: 'POST', body: payload });
+    },
     overview: function () {
       return request('/api/admin/overview');
     },

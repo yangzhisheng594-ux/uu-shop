@@ -66,6 +66,16 @@
         </view>
 
         <view class="card block">
+            <view class="row-between ai-entry" bindtap="goAi">
+                <view class="col">
+                    <text class="title-sm">问 AI 店长</text>
+                    <text class="tiny">价格、配送、代拿快递，直接问</text>
+                </view>
+                <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />
+            </view>
+        </view>
+
+        <view class="card block">
             <view class="row-between" bindtap="goLegal">
                 <text class="title-sm">隐私政策与用户协议</text>
                 <image class="icon-sm" src="/assets/icon/arrow-right-gray.png" />

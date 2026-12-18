@@ -297,3 +297,17 @@
     padding: 0 40rpx;
     font-size: 28rpx;
 }
+
+.ai-entry {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding: 20rpx 24rpx;
+    margin-bottom: 24rpx;
+}
+
+.ai-entry-go {
+    color: var(--brand);
+    font-size: 26rpx;
+    font-weight: 600;
+}

@@ -14,12 +14,25 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+// 轻量 .env 加载：零依赖，已有环境变量优先（测试可用 UU_SKIP_DOTENV=1 跳过）
+function loadDotEnv(file) {
+    if (!fs.existsSync(file)) return;
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+        const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
+        if (!m || line.trim().startsWith('#') || process.env[m[1]] !== undefined) continue;
+        process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    }
+}
+if (process.env.UU_SKIP_DOTENV !== '1') loadDotEnv(path.join(__dirname, '.env'));
+
 const { createStore } = require('./lib/store');
 const { createAuth } = require('./lib/auth');
 const domain = require('./lib/domain');
 const guard = require('./lib/guard');
 const { createMonitor } = require('./lib/monitor');
 const { createNotifier } = require('./lib/notifier');
+const { createAiService } = require('./lib/ai');
 
 const { ROLES, STATES, FLOW, STATUS_TEXT, REJECT_ALLOWED, REMIND_ALLOWED, canTransition, canViewOrder, toCents, toYuan } = domain;
 const { HttpError, badRequest, unauthorized, forbidden, notFound, conflict, readBody, send, accessLog, corsHeaders } = guard;
@@ -83,6 +96,7 @@ const monitor = createMonitor({
     rateLimitHits: Number(process.env.ALERT_RATELIMIT) || 30,
     onAlert: (item) => notifier.send(item),
 });
+const aiService = createAiService({ env: process.env, store });
 const startedAt = Date.now();
 const BUILD = 'v1.2.0';
 
@@ -375,6 +389,27 @@ async function route(req, res, url, ctx) {
             build: BUILD,
             demoAuth: DEMO_AUTH,
         });
+    }
+
+    /* --- AI 店长：平台统一入口（Dify 在后端转发，API Key 不下发前端） --- */
+    if (method === 'GET' && pathname === '/api/ai/meta') {
+        return reply(200, aiService.meta());
+    }
+
+    if (method === 'POST' && pathname === '/api/ai/chat') {
+        if (!limiter.hit('ai:' + ctx.ip, 30, 60 * 1000)) {
+            throw new HttpError(429, '问得太快了，请稍后再试', 'RATE_LIMITED');
+        }
+        const body = await readBody(req);
+        const result = await aiService.chat({
+            business: body.business,
+            message: body.message,
+            sessionId: body.sessionId,
+            ip: ctx.ip,
+            userId: ctx.userId,
+            requestId: ctx.requestId,
+        });
+        return reply(200, result);
     }
 
     /* --- 鉴权 --- */

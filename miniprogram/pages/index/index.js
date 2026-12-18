@@ -124,6 +124,10 @@ Page({
         wx.navigateTo({ url: '/pages/request/request' });
     },
 
+    goAi() {
+        wx.navigateTo({ url: '/pages/ai/ai' });
+    },
+
     addCart(event) {
         const id = event.currentTarget.dataset.id;
         const found = shop.getCart().filter((it) => it.productId === id)[0];

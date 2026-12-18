@@ -1,0 +1,135 @@
+.ai-page {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--canvas);
+}
+
+.biz-scroll {
+    flex-shrink: 0;
+    white-space: nowrap;
+    background: var(--surface);
+    border-bottom: 1rpx solid var(--line);
+}
+
+.biz-row {
+    display: inline-flex;
+    padding: 16rpx 24rpx;
+    gap: 12rpx;
+}
+
+.biz-chip {
+    padding: 10rpx 22rpx;
+    border: 1rpx solid var(--line);
+    border-radius: 12rpx;
+    font-size: 24rpx;
+    color: var(--ink-2);
+    background: var(--surface);
+}
+
+.biz-chip.active {
+    color: var(--brand);
+    border-color: var(--brand-line);
+    background: var(--brand-soft);
+    font-weight: 600;
+}
+
+.biz-chip.disabled {
+    opacity: 0.4;
+}
+
+.ai-head {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4rpx;
+    padding: 20rpx 24rpx 12rpx;
+}
+
+.ai-intro {
+    color: var(--ink-3);
+}
+
+.chat-scroll {
+    flex: 1;
+    height: 0;
+}
+
+.chat-inner {
+    padding: 12rpx 24rpx 24rpx;
+    display: flex;
+    flex-direction: column;
+    gap: 16rpx;
+}
+
+.chat-empty {
+    padding: 80rpx 0;
+    text-align: center;
+    color: var(--ink-3);
+    font-size: 26rpx;
+}
+
+.msg-row {
+    display: flex;
+}
+
+.msg-row.user {
+    justify-content: flex-end;
+}
+
+.msg-row.assistant {
+    justify-content: flex-start;
+}
+
+.msg-bubble {
+    max-width: 82%;
+    padding: 18rpx 22rpx;
+    border-radius: 16rpx;
+    font-size: 28rpx;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1rpx solid var(--line);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.msg-row.user .msg-bubble {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #FFFFFF;
+}
+
+.msg-bubble.error {
+    background: var(--danger-soft);
+    border-color: var(--danger-line);
+    color: var(--danger);
+}
+
+.input-bar {
+    flex-shrink: 0;
+    display: flex;
+    gap: 16rpx;
+    padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1rpx solid var(--line);
+}
+
+.chat-input {
+    flex: 1;
+    height: 76rpx;
+    padding: 0 22rpx;
+    border: 1rpx solid var(--line);
+    border-radius: 12rpx;
+    font-size: 28rpx;
+    background: var(--canvas);
+}
+
+.send-btn {
+    flex-shrink: 0;
+    min-width: 120rpx;
+    height: 76rpx;
+    line-height: 76rpx;
+    padding: 0 24rpx;
+    font-size: 28rpx;
+}

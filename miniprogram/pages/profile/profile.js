@@ -46,6 +46,10 @@ Page({
         wx.navigateTo({ url: '/pages/legal/legal' });
     },
 
+    goAi() {
+        wx.navigateTo({ url: '/pages/ai/ai' });
+    },
+
     goUser() {
         wx.navigateTo({ url: '/pages/user/user' });
     },
