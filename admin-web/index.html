@@ -3,33 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UU优选 · 运营管理后台</title>
+  <title>友友校园 · AI 店长运营台</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/brand.css">
 </head>
 <body>
 
 <!-- 登录面板 -->
 <div id="login-view" class="login-view">
-  <div class="login-card">
-    <div class="login-head">
-      <div class="login-logo">UU优选</div>
-      <div class="login-sub">运营管理后台 · 超市代购与跑腿配送</div>
-    </div>
-    <div class="login-body">
-      <div class="field">
-        <label for="account-input">值班 / 管理员账号</label>
-        <input id="account-input" type="text" placeholder="输入账号或手机号" autocomplete="username">
+  <div class="login-shell">
+    <section class="login-hero">
+      <div class="login-hero-top">
+        <span class="brand-mark brand-mark-lg">UU</span>
+        <div class="login-hero-brand">友友校园<small>UUcampus</small></div>
       </div>
-      <div class="field">
-        <label for="password-input">密码</label>
-        <input id="password-input" type="password" placeholder="输入密码" autocomplete="current-password">
+      <div class="login-hero-main">
+        <div class="login-eyebrow">AI 店长运营台</div>
+        <h1>10 个校园业务<br>一个后台管完</h1>
+        <p>自动应答、预设知识、人工接管与运营看板，全部数据实时可查。</p>
+        <div class="login-features">
+          <div class="login-feature"><b>10</b><span>AI 店长在线</span></div>
+          <div class="login-feature"><b>7×24</b><span>自动应答</span></div>
+          <div class="login-feature"><b>可追溯</b><span>对话与工单记录</span></div>
+        </div>
       </div>
-      <div class="login-actions">
-        <button id="login-btn" class="btn btn-primary">登录</button>
+      <div class="login-hero-foot">友友校园 · 华中农业大学</div>
+    </section>
+    <section class="login-panel">
+      <div class="login-panel-head">
+        <div class="login-logo">值班 / 管理员登录</div>
+        <div class="login-sub">请使用分配给你的账号进入运营后台</div>
       </div>
-      <p class="login-tip">值班账号可处理人工工单；演示固定 token 已关闭。</p>
-      <div id="login-error" class="login-error hidden"></div>
-    </div>
+      <div class="login-body">
+        <div class="field">
+          <label for="account-input">值班 / 管理员账号</label>
+          <input id="account-input" type="text" placeholder="输入账号或手机号" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password-input">密码</label>
+          <input id="password-input" type="password" placeholder="输入密码" autocomplete="current-password">
+        </div>
+        <div class="login-actions">
+          <button id="login-btn" class="btn btn-primary">登录运营台</button>
+        </div>
+        <div id="login-error" class="login-error hidden"></div>
+        <p class="login-tip">登录态仅保存在本机浏览器 · 演示固定 token 已关闭 · 接口鉴权已开启</p>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -37,8 +57,8 @@
 <div id="app-view" class="app-view hidden">
   <aside id="sidebar" class="sidebar">
     <div class="brand">
-      UU优选
-      <small>运营管理后台</small>
+      <span class="brand-mark">UU</span>
+      <div class="brand-text">友友校园<small>AI 店长运营台</small></div>
     </div>
     <nav class="sidebar-nav">
       <a href="#overview" class="nav-item" data-page="overview">概览</a>
@@ -52,7 +72,7 @@
       <a href="#staff" class="nav-item" data-page="staff">人员管理</a>
       <a href="#logs" class="nav-item" data-page="logs">运营日志</a>
     </nav>
-    <div class="sidebar-foot">超市代购 · 跑腿送达</div>
+    <div class="sidebar-foot">UUcampus · 校园运营系统</div>
   </aside>
 
   <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
@@ -60,7 +80,13 @@
   <div class="main">
     <header class="topbar">
       <button id="nav-toggle" class="nav-toggle" type="button" aria-label="展开菜单">&#9776;</button>
-      <div id="page-title" class="topbar-title">概览</div>
+      <div class="topbar-heading">
+        <div id="page-title" class="topbar-title">概览</div>
+        <div class="topbar-sub">友友校园 AI 店长运营台</div>
+      </div>
+      <div id="topbar-status" class="status-pill checking" title="正在检查服务状态">
+        <span class="status-dot"></span><span id="topbar-status-text">检查服务中</span>
+      </div>
       <div id="topbar-user" class="topbar-user"></div>
       <button id="logout-btn" class="btn btn-sm" type="button">退出</button>
     </header>

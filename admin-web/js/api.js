@@ -199,6 +199,9 @@
     aiStats: function () {
       return request('/api/ai/admin/stats');
     },
+    aiSystem: function () {
+      return request('/api/ai/admin/system');
+    },
     aiTickets: function (status, business) {
       var query = [];
       if (status) query.push('status=' + encodeURIComponent(status));

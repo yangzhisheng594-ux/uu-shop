@@ -7,6 +7,18 @@
   var API = global.API;
   var esc = global.Utils.escapeHtml;
   var SESSION_KEY = 'uu-ai-sessions-v1';
+  var QUICK = {
+    youxuan: ['UU优选是什么？', '多久能送到？', '我要退款'],
+    shejie: ['华农宿舍保洁多少钱？', '要提前多久预约？', '清洁后不满意怎么办？'],
+    ujidian: ['U绩点多少钱？', 'U绩点辅导是什么？', '能保证保研或不挂科吗？'],
+    zulin: ['UU租赁租什么？', '押金多少、什么时候退？', '能租几天？可以延租吗？'],
+    bookcycle: ['华农书循环怎么买书？', '书循环走快递吗？', '书循环要在哪付款？'],
+    zhipin: ['狮山直聘是干嘛的？', '学生怎么投递岗位？', '招聘方让我交培训费，靠谱吗？'],
+    mcn: ['友友校园能帮商家做什么？', '怎么合作？', '哪些合作不接？'],
+    ziliao: ['资料哭是什么？', '资料哭支持哪些设备？', '资料哭的录音会上传吗？'],
+    shuba: ['友友书吧在哪？营业到几点？', '书吧能打印吗？', '线报群怎么报单？'],
+    youxiao: ['华农宿舍洗衣机怎么报修？', '校园卡丢了怎么办？', '华农成绩查询在哪？'],
+  };
   var state = {
     meta: null,
     business: '',
@@ -116,6 +128,25 @@
       hint.className = 'ai-empty';
       hint.textContent = biz ? '问' + biz.name + ' AI 店长，例如价格、流程、范围、准备什么。' : '暂无可用 AI 店长。';
       box.appendChild(hint);
+      var quickList = (biz && QUICK[biz.id]) || [];
+      if (quickList.length) {
+        var qtitle = document.createElement('div');
+        qtitle.className = 'ai-quick-title';
+        qtitle.textContent = '点一个示例问题，直接看回答效果';
+        box.appendChild(qtitle);
+        var qwrap = document.createElement('div');
+        qwrap.className = 'ai-quick';
+        quickList.forEach(function (q) {
+          var qbtn = document.createElement('button');
+          qbtn.type = 'button';
+          qbtn.className = 'ai-quick-btn';
+          qbtn.textContent = q;
+          qbtn.setAttribute('data-quick', q);
+          qbtn.disabled = state.busy || !biz.enabled;
+          qwrap.appendChild(qbtn);
+        });
+        box.appendChild(qwrap);
+      }
       return;
     }
     list.forEach(function (item) { box.appendChild(messageNode(item.role, item.text, item.pending ? 'pending' : '')); });
@@ -159,6 +190,7 @@
         if (data.source === 'faq') extra += '\n\n〔预设答案 · 常见问题〕';
         if (data.needHuman) extra += '\n\n〔已转人工' + (data.ticketId ? '：' + data.ticketId : '') + '，请到人工工单处理〕';
         pending.text = (data.answer || '（没有返回内容）') + extra;
+        if (data.ticketId && global.AdminApp && global.AdminApp.refreshChrome) global.AdminApp.refreshChrome();
       }
     }).catch(function (error) {
       var pending = history[history.length - 1];
@@ -178,6 +210,15 @@
   }
 
   function bind(container) {
+    var msgBox = container.querySelector('#ai-messages');
+    if (msgBox) msgBox.addEventListener('click', function (event) {
+      var btn = event.target.closest ? event.target.closest('.ai-quick-btn') : null;
+      if (!btn || state.busy) return;
+      var input = container.querySelector('#ai-input');
+      if (!input || input.disabled) return;
+      input.value = btn.getAttribute('data-quick') || '';
+      send(container);
+    });
     var tabs = container.querySelector('#ai-bizs');
     if (tabs) {
       tabs.addEventListener('click', function (event) {

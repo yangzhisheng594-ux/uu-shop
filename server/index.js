@@ -401,6 +401,33 @@ function serveStatic(req, res, pathname) {
 
 /* ---------------- 路由 ---------------- */
 
+function probeGateway() {
+    return new Promise((resolve) => {
+        const port = Number(process.env.GATEWAY_PORT) || 9100;
+        const req = http.get({ host: '127.0.0.1', port, path: '/healthz', timeout: 1500 }, (res) => {
+            let raw = '';
+            res.setEncoding('utf8');
+            res.on('data', (chunk) => { raw += chunk; });
+            res.on('end', () => {
+                try {
+                    const data = JSON.parse(raw);
+                    resolve({
+                        ok: res.statusCode === 200,
+                        route: data.route || '',
+                        localModel: (data.local && data.local.model) || '',
+                        localConfigured: !!(data.local && data.local.configured),
+                        cloudConfigured: !!(data.cloud && data.cloud.configured),
+                    });
+                } catch (error) {
+                    resolve({ ok: false, error: 'invalid_response' });
+                }
+            });
+        });
+        req.on('timeout', () => { req.destroy(); resolve({ ok: false, error: 'timeout' }); });
+        req.on('error', (error) => resolve({ ok: false, error: error.message }));
+    });
+}
+
 async function route(req, res, url, ctx) {
     const pathname = url.pathname;
     const method = req.method;
@@ -467,6 +494,22 @@ async function route(req, res, url, ctx) {
     if (method === 'GET' && pathname === '/api/ai/admin/stats') {
         requireRole(user, AI_STAFF, req);
         return reply(200, aiAdmin.stats());
+    }
+    if (method === 'GET' && pathname === '/api/ai/admin/system') {
+        requireRole(user, AI_STAFF, req);
+        const stats = aiAdmin.stats();
+        const gateway = await probeGateway();
+        return reply(200, {
+            ok: true,
+            service: {
+                uptime: Math.round((Date.now() - startedAt) / 1000),
+                storeEngine: store.engine,
+                dbWritable: store.canWrite(),
+                demoAuth: DEMO_AUTH,
+            },
+            gateway,
+            totals: stats.totals,
+        });
     }
     if (method === 'GET' && pathname === '/api/ai/admin/tickets') {
         requireRole(user, AI_STAFF, req);

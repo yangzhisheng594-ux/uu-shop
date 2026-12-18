@@ -58,7 +58,24 @@
       }).join('') || '<tr><td colspan="5"><div class="empty-tip">暂无对话记录</div></td></tr>';
 
       container.innerHTML =
-        '<div class="page-head"><h2>AI 看板</h2><span class="page-desc">数据来自平台真实调用记录；转人工率 = 转人工次数 / 总提问</span>' +
+        '<div class="hero-panel">' +
+          '<div class="hero-copy">' +
+            '<div class="hero-eyebrow">AI OPERATIONS · 实时运营总览</div>' +
+            '<h2>AI 店长运营总览</h2>' +
+            '<p>友友校园 10 个校园业务统一接待：常见问题预设秒回，复杂问题交给 AI，退款投诉自动转人工并留痕。</p>' +
+            '<div class="hero-chips">' +
+              '<span class="hero-chip"><span class="hero-dot"></span>服务运行中</span>' +
+              '<span class="hero-chip">累计提问 ' + esc(t.questions || 0) + '</span>' +
+              '<span class="hero-chip">预设命中 ' + esc(t.faqHits || 0) + '</span>' +
+              '<span class="hero-chip">待处理工单 ' + esc(t.pendingTickets || 0) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="hero-actions">' +
+            '<a class="btn hero-primary" href="#ai">测试 AI 店长</a>' +
+            '<a class="btn" href="#handoff">人工工单</a>' +
+          '</div>' +
+        '</div>' +
+        '<div class="page-head"><h2>核心指标</h2><span class="page-desc">数据来自平台真实调用记录；转人工率 = 转人工次数 / 总提问 · 刷新时间 ' + esc(fmtTime(Date.now())) + '</span>' +
           '<button type="button" class="btn btn-sm" id="ai-stats-refresh">刷新</button></div>' +
         '<div class="stat-grid">' + cards + '</div>' +
         '<div class="ai-two-col">' +

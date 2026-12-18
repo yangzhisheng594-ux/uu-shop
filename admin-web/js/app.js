@@ -86,7 +86,77 @@
   }
 
   function defaultPage(user) {
-    return user && user.role === 'duty' ? 'handoff' : 'overview';
+    return user && user.role === 'duty' ? 'handoff' : 'aistats';
+  }
+
+  var statusTimer = null;
+  var badgeTimer = null;
+  var statusRetryTimer = null;
+
+  function paintSystemStatus(data) {
+    var pill = $('topbar-status');
+    var text = $('topbar-status-text');
+    if (!pill || !text) return;
+    pill.classList.remove('checking', 'online', 'warn', 'offline');
+    if (!data || !data.ok) {
+      pill.classList.add('offline');
+      text.textContent = '服务状态检测失败';
+      pill.title = '无法获取系统状态';
+      return;
+    }
+    var gw = data.gateway || {};
+    var mode = gw.route === 'local' ? '本地模型' : (gw.cloudConfigured ? '云端优先' : '本地模型');
+    if (gw.ok) {
+      pill.classList.add('online');
+      text.textContent = 'AI 服务正常 · ' + mode;
+      pill.title = '模型网关在线 · ' + (gw.localModel || '模型已配置') + ' · 数据库 ' + ((data.service && data.service.storeEngine) || 'sqlite');
+    } else {
+      pill.classList.add('warn');
+      text.textContent = 'AI 网关离线，问答暂不可用';
+      pill.title = '模型网关未响应：' + (gw.error || '连接失败');
+    }
+  }
+
+  function refreshSystemStatus(attempt) {
+    if (!currentUser || $('app-view').classList.contains('hidden')) return;
+    API.aiSystem().then(paintSystemStatus).catch(function () {
+      // 单次网络抖动不立刻报错，1.5 秒后自动重试一次
+      if (!attempt) {
+        if (statusRetryTimer) clearTimeout(statusRetryTimer);
+        statusRetryTimer = setTimeout(function () { refreshSystemStatus(1); }, 1500);
+        return;
+      }
+      paintSystemStatus(null);
+    });
+  }
+
+  function refreshTicketBadge() {
+    if (!currentUser || $('app-view').classList.contains('hidden')) return;
+    API.aiTickets('open').then(function (res) {
+      var badge = $('handoff-badge');
+      if (!badge || !res || !res.counts) return;
+      var n = (res.counts.pending || 0) + (res.counts.processing || 0);
+      badge.textContent = String(n);
+      badge.className = 'nav-badge' + (n > 0 ? '' : ' hidden');
+    }).catch(function () { /* 静默失败，不打扰操作 */ });
+  }
+
+  function startPolling() {
+    if (statusTimer) clearInterval(statusTimer);
+    if (badgeTimer) clearInterval(badgeTimer);
+    refreshSystemStatus();
+    refreshTicketBadge();
+    statusTimer = setInterval(refreshSystemStatus, 20000);
+    badgeTimer = setInterval(refreshTicketBadge, 30000);
+  }
+
+  function stopPolling() {
+    if (statusTimer) clearInterval(statusTimer);
+    if (badgeTimer) clearInterval(badgeTimer);
+    if (statusRetryTimer) clearTimeout(statusRetryTimer);
+    statusTimer = null;
+    badgeTimer = null;
+    statusRetryTimer = null;
   }
 
   function enterApp(user) {
@@ -96,6 +166,7 @@
     $('login-error').classList.add('hidden');
     $('topbar-user').textContent = (user.name || '') + (user.phone ? ' · ' + user.phone : '');
     applyNavRole(user);
+    startPolling();
     var hash = location.hash.replace(/^#\/?/, '');
     var allowed = !!pages[hash] && (user.role !== 'duty' || DUTY_PAGES.indexOf(hash) >= 0);
     navigate(allowed ? hash : defaultPage(user));
@@ -169,6 +240,7 @@
   $('logout-btn').addEventListener('click', function () {
     API.setToken('');
     currentUser = null;
+    stopPolling();
     location.hash = '';
     currentPage = '';
     showLogin();
@@ -347,6 +419,7 @@
     prompt: prompt,
     navigate: navigate,
     refresh: function () { navigate(currentPage); },
+    refreshChrome: function () { refreshSystemStatus(); refreshTicketBadge(); },
     getCurrentPage: function () { return currentPage; },
     getUser: function () { return currentUser; }
   };

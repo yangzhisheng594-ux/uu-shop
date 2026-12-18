@@ -47,11 +47,18 @@ async function waitReady() {
 
 function startMock() {
     const calls = [];
+    const webhooks = [];
     const server = http.createServer((req, res) => {
         let raw = '';
         req.on('data', (c) => { raw += c; });
         req.on('end', () => {
             const body = JSON.parse(raw || '{}');
+            if (req.url === '/webhook') {
+                webhooks.push(body);
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ errcode: 0 }));
+                return;
+            }
             calls.push({ path: req.url, auth: req.headers.authorization, body });
             if (body.query === 'FAIL') {
                 res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -73,7 +80,7 @@ function startMock() {
             }));
         });
     });
-    return { server, calls };
+    return { server, calls, webhooks };
 }
 
 async function main() {
@@ -88,6 +95,7 @@ async function main() {
             SESSION_SECRET: 'test-secret-ai',
             UU_DB_FILE: DB_FILE,
             DIFY_API_BASE: 'http://127.0.0.1:' + MOCK_PORT + '/v1',
+            TICKET_WEBHOOK_URL: 'http://127.0.0.1:' + MOCK_PORT + '/webhook',
             AI_KEY_YOUXUAN: 'app-test-secret',
             AI_KEY_SHEJIE: '',
             DUTY_ACCOUNT_1: '09757',
@@ -186,6 +194,16 @@ async function main() {
             assert.ok(kwRes.data.ticketId);
         });
         const ticketId = kwRes.data.ticketId;
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        check('新工单会推送到值班 webhook', () => {
+            assert.ok(mock.webhooks.some((w) => w.text && w.text.includes(ticketId) && w.text.includes('UU优选')));
+        });
+        const systemRes = await request('GET', '/api/ai/admin/system', null, dutyToken);
+        check('系统状态接口返回存储与网关探测', () => {
+            assert.equal(systemRes.status, 200);
+            assert.equal(systemRes.data.service.storeEngine, 'sqlite');
+            assert.equal(typeof systemRes.data.gateway.ok, 'boolean');
+        });
         const fallbackRes = await request('POST', '/api/ai/chat', { business: 'youxuan', message: 'FALLBACK', sessionId: 'handoff-test-2' });
         check('AI 不确定回答自动转人工', () => {
             assert.equal(fallbackRes.data.needHuman, true);

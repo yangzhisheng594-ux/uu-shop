@@ -175,6 +175,32 @@ function upsertTicket(db, info) {
     return ticket;
 }
 
+function notifyTicketWebhook(env, ticket) {
+    const url = String((env && env.TICKET_WEBHOOK_URL) || '').trim();
+    if (!url || !ticket) return;
+    const lines = [
+        '【AI 店长转人工】' + (ticket.businessName || ticket.business),
+        '工单：' + ticket.id,
+        '原因：' + (ticket.reason || 'manual'),
+        '用户问题：' + String(ticket.question || '').slice(0, 160),
+        '请打开运营后台「人工工单」处理。',
+    ];
+    const text = lines.join('\n');
+    let payload;
+    if (/feishu|larksuite/i.test(url)) payload = { msg_type: 'text', content: { text } };
+    else if (/qyapi\.weixin|dingtalk/i.test(url)) payload = { msgtype: 'text', text: { content: text } };
+    else payload = {
+        event: 'ai_ticket_created', text,
+        ticket: {
+            id: ticket.id, business: ticket.business, businessName: ticket.businessName,
+            reason: ticket.reason, question: ticket.question, status: ticket.status, createdAt: ticket.createdAt,
+        },
+    };
+    postJson(url, {}, payload, 5000).then((res) => {
+        if (res.status < 200 || res.status >= 300) console.warn('[ai] ticket webhook HTTP ' + res.status);
+    }).catch((error) => console.warn('[ai] ticket webhook failed: ' + error.message));
+}
+
 function createAiService(options) {
     const env = (options && options.env) || process.env;
     const store = options && options.store;
@@ -184,6 +210,14 @@ function createAiService(options) {
 
     function keyFor(biz) {
         return String(env[biz.env] || '').trim();
+    }
+
+    function notifyIfNewTicket(ticketId) {
+        if (!ticketId) return;
+        const ticket = (store.db.aiTickets || []).find((t) => t.id === ticketId);
+        if (ticket && ticket.occurrences === 1 && Array.isArray(ticket.events) && ticket.events.length === 1) {
+            notifyTicketWebhook(env, ticket);
+        }
     }
 
     function list() {
@@ -270,6 +304,7 @@ function createAiService(options) {
                 });
                 return t;
             });
+            notifyIfNewTicket(ticket && ticket.id);
             return {
                 ok: true,
                 business: biz.id,
@@ -321,6 +356,7 @@ function createAiService(options) {
                     });
                     return ticket ? ticket.id : '';
                 });
+                notifyIfNewTicket(ticketId);
                 return {
                     ok: true,
                     business: biz.id,
@@ -458,6 +494,7 @@ function createAiService(options) {
             });
             return ticket ? ticket.id : '';
         });
+        notifyIfNewTicket(ticketId);
 
         const usage = (data.metadata && data.metadata.usage) || {};
         return {
