@@ -7,6 +7,7 @@
   var API = global.API;
   var esc = global.Utils.escapeHtml;
   var SESSION_KEY = 'uu-ai-sessions-v1';
+  var HISTORY_KEY = 'uu-ai-history-v1';
   var QUICK = {
     youxuan: ['UU优选是什么？', '多久能送到？', '我要退款'],
     shejie: ['华农宿舍保洁多少钱？', '要提前多久预约？', '清洁后不满意怎么办？'],
@@ -38,6 +39,23 @@
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(state.sessions)); } catch (e) { /* 忽略 */ }
   }
 
+  function loadHistory() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveHistory() {
+    try {
+      var out = {};
+      Object.keys(state.history).forEach(function (biz) {
+        out[biz] = (state.history[biz] || []).filter(function (m) { return !m.pending; }).slice(-30);
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(out));
+    } catch (e) { /* 忽略 */ }
+  }
+
   function currentBiz() {
     var list = (state.meta && state.meta.businesses) || [];
     for (var i = 0; i < list.length; i++) {
@@ -50,6 +68,7 @@
     return API.aiMeta().then(function (meta) {
       state.meta = meta;
       state.sessions = loadSessions();
+      if (!Object.keys(state.history).length) state.history = loadHistory();
       if (!state.business) {
         var firstEnabled = (meta.businesses || []).filter(function (b) { return b.enabled; })[0];
         state.business = (firstEnabled || meta.businesses[0] || {}).id || '';
@@ -190,6 +209,7 @@
         if (data.source === 'faq') extra += '\n\n〔预设答案 · 常见问题〕';
         if (data.needHuman) extra += '\n\n〔已转人工' + (data.ticketId ? '：' + data.ticketId : '') + '，请到人工工单处理〕';
         pending.text = (data.answer || '（没有返回内容）') + extra;
+        saveHistory();
         if (data.ticketId && global.AdminApp && global.AdminApp.refreshChrome) global.AdminApp.refreshChrome();
       }
     }).catch(function (error) {
@@ -200,6 +220,7 @@
         pending.text = '发送失败：' + error.message;
       }
     }).then(function () {
+      saveHistory();
       state.busy = false;
       if (!container.isConnected) return;
       paintConversation(container);
@@ -252,6 +273,7 @@
         delete state.sessions[state.business];
         saveSessions();
         state.history[state.business] = [];
+        saveHistory();
         paintConversation(container);
       });
     }

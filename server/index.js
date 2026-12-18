@@ -391,7 +391,7 @@ function serveStatic(req, res, pathname) {
     res.writeHead(200, {
         'Content-Type': type,
         'Content-Length': stat.size,
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+        'Cache-Control': ['.html', '.js', '.css'].includes(ext) ? 'no-cache' : 'public, max-age=300',
         ETag: etag,
         'X-Content-Type-Options': 'nosniff',
     });
