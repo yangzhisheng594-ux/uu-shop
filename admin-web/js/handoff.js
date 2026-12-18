@@ -4,8 +4,7 @@
 (function (global) {
   'use strict';
   var API = global.API;
-  var App = global.AdminApp;
-  var esc = global.Utils.escapeHtml;
+    var esc = global.Utils.escapeHtml;
   var state = {
     status: 'open',
     business: '',
@@ -162,17 +161,30 @@
       '<div class="ticket-block"><div class="block-label">AI 回答</div><div class="ticket-answer">' + esc(t.aiAnswer || '') + '</div>' +
         (sources ? '<div class="source-row">来源：' + sources + '</div>' : '') + '</div>' +
       '<div class="ticket-block"><div class="block-label">转人工原因</div><div>' + esc(t.reason || '—') + '</div></div>' +
-      '<div class="ticket-block"><div class="block-label">会话记录</div><div class="transcript">' + transcript + '</div></div>' +
-      '<div class="ticket-block"><div class="block-label">处理记录</div><div class="notes">' + notes + '</div>' +
-        '<div class="field"><textarea id="ticket-note-input" rows="3" placeholder="填写处理记录，或粘贴要微信发给用户的回复"></textarea></div>' +
-        '<div class="ticket-actions">' +
-          (!isResolved && (!isAssignee || t.status === 'pending') ? '<button type="button" class="btn btn-sm" data-action="claim">认领工单</button>' : '') +
-          (!isResolved ? '<button type="button" class="btn btn-sm btn-primary" data-action="reply">保存回复记录</button>' +
-            '<button type="button" class="btn btn-sm" data-action="note">仅加备注</button>' +
-            '<button type="button" class="btn btn-sm btn-danger" data-action="resolve">标记已解决</button>' :
-            '<button type="button" class="btn btn-sm" data-action="reopen">重新打开</button>') +
-        '</div>' +
-      '</div>';
+      '<div class="ticket-block"><div class="block-label">对话记录</div><div class="transcript">' + transcript + '</div></div>' +
+      (isResolved
+        ? '<div class="ticket-actions"><button type="button" class="btn btn-sm" data-action="reopen">重新打开</button></div>'
+        : '<div class="ticket-reply-box" id="ticket-reply-box">' +
+            '<div class="block-label">回复顾客</div>' +
+            '<div class="field"><textarea id="ticket-note-input" rows="3" placeholder="输入要回复给顾客的内容，点击「发送回复」记入工单"></textarea></div>' +
+            '<div class="ticket-actions">' +
+              (!isAssignee || t.status === 'pending' ? '<button type="button" class="btn btn-primary" data-action="claim">' + (t.status === 'pending' ? '认领并回复' : '转入我处理') + '</button>' : '') +
+              '<button type="button" class="btn' + (isAssignee && t.status !== 'pending' ? ' btn-primary' : '') + '" data-action="reply"' + (t.status === 'pending' ? ' disabled' : '') + '>发送回复</button>' +
+              '<button type="button" class="btn btn-sm" data-action="note">加内部备注</button>' +
+              '<button type="button" class="btn btn-sm btn-danger" data-action="resolve">标记已解决</button>' +
+            '</div>' +
+            '<div class="ticket-reply-hint">' + (t.status === 'pending' ? '先点「认领并回复」，认领后光标会自动落到输入框；' : '') + '回复会记入工单，顾客微信端请同步在微信发送。</div>' +
+          '</div>') +
+      '<div class="ticket-block"><div class="block-label">回复与处理记录</div><div class="notes">' + notes + '</div></div>';
+
+    // 认领成功或打开自己处理中的工单：直接聚焦回复框，像聊天窗口一样马上能回
+    if (!isResolved && t.status === 'processing' && isAssignee) {
+      var input = box.querySelector('#ticket-note-input');
+      if (input) {
+        input.focus();
+        if (input.scrollIntoView) input.scrollIntoView({ block: 'center' });
+      }
+    }
 
     box.querySelectorAll('[data-action]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -180,12 +192,12 @@
         var note = box.querySelector('#ticket-note-input');
         var text = note ? note.value.trim() : '';
         if ((action === 'reply' || action === 'note') && !text) {
-          App.toast('请先填写处理内容', true);
+          global.AdminApp.toast('请先填写处理内容', true);
           if (note) note.focus();
           return;
         }
         if (action === 'resolve') {
-          App.confirm('标记已解决', '确认这条工单已经处理完成？', '确认解决').then(function (ok) {
+          global.AdminApp.confirm('标记已解决', '确认这条工单已经处理完成？', '确认解决').then(function (ok) {
             if (!ok) return;
             doAction(container, t.id, action, {});
           });
@@ -198,10 +210,10 @@
 
   function doAction(container, id, action, payload) {
     return API.aiTicketAction(id, action, payload).then(function () {
-      App.toast('工单已更新');
+      global.AdminApp.toast(action === 'claim' ? '已认领，请直接在回复框输入' : '工单已更新');
       return render(container).then(function () { return loadDetail(container, id); });
     }).catch(function (error) {
-      App.toast(error.message || '操作失败', true);
+      global.AdminApp.toast(error.message || '操作失败', true);
     });
   }
 

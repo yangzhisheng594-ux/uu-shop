@@ -489,6 +489,10 @@ tbody tr:hover { background: #fafbff; }
 .badge-ai-pending { background: #fff4e5; color: #9a6700; border-color: #f1ddb2; }
 .badge-ai-processing { background: #eef1fa; color: #3348b5; border-color: #d9e1fb; }
 .badge-ai-resolved { background: #e8f6ef; color: #17754e; border-color: #c5e6d6; }
+.ticket-reply-box { margin: 14px 0 6px; padding: 14px 16px; border: 1px solid #d9e2f8; border-radius: 12px; background: #f7f9ff; }
+.ticket-reply-box .block-label { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #1f2a5a; }
+.ticket-reply-box textarea { background: #fff; }
+.ticket-reply-hint { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .ai-bar-fill { background: linear-gradient(180deg, #5a70e8, #3348b5); border-radius: 6px 6px 2px 2px; }
 .ai-bars { border-bottom: 1px solid #eef1f7; }
 
