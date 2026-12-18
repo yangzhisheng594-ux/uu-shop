@@ -25,6 +25,12 @@
   var currentUser = null;
   var renderSeq = 0;
   var toastTimer = null;
+  // 当前页面加载的前端资源版本；服务端 index.html 更新后自动刷新，避免长期停留在旧 JS
+  var LOADED_UI_VERSION = (function () {
+    var s = document.currentScript || document.querySelector('script[src*="app.js"]');
+    var m = s && /\?v=([^&]+)/.exec(s.getAttribute('src') || '');
+    return m ? m[1] : '';
+  })();
 
   function $(id) { return document.getElementById(id); }
 
@@ -256,7 +262,23 @@
     if ($('app-view').classList.contains('hidden')) return;
     var hash = location.hash.replace(/^#\/?/, '');
     navigate(hash || defaultPage(currentUser));
+    reloadIfStale();
   });
+
+  function reloadIfStale() {
+    if (!LOADED_UI_VERSION || !API.clientVersion) return;
+    API.clientVersion().then(function (data) {
+      if (data && data.version && data.version !== LOADED_UI_VERSION && !document.hidden) location.reload();
+    }).catch(function () { /* 版本检查失败不打扰正在使用的页面 */ });
+  }
+
+  setInterval(function () {
+    if (document.hidden || !currentUser) return;
+    var active = document.activeElement;
+    var editing = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable);
+    if (editing) return;
+    reloadIfStale();
+  }, 15000);
 
   // 统一错误态重试：content 内任意 [data-retry] 均重新渲染当前页
   $('content').addEventListener('click', function (event) {

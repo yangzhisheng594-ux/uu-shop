@@ -278,7 +278,7 @@ function createAiService(options) {
 
         // 0) 命中转人工关键词：不经过模型，直接建工单并给明确提示，避免 AI 在退款/投诉上乱答
         if (keyword) {
-            const answer = '这个问题需要值班同学处理，已登记人工工单，值班同学会尽快通过微信联系你；也可以加客服微信 pengyou70956。';
+            const answer = '这个问题需要值班同学处理，已登记人工工单，值班同学会尽快回复你；也可以加客服微信 pengyou70956。';
             const reason = 'keyword:' + keyword;
             const ticket = store.mutate((db) => {
                 const t = upsertTicket(db, {
@@ -534,11 +534,11 @@ function createAiService(options) {
             }
         }
         all.sort((a, b) => a.at - b.at);
-        // 同一句话 60 秒内连续重复只给顾客看一次，避免重复点击留下多条相同回复
+        // 同一句话连续重复只给顾客看一次，避免重复点击留下多条相同回复
         const replies = [];
         for (const r of all) {
             const prev = replies[replies.length - 1];
-            if (prev && prev.text === r.text && r.at - prev.at < 60000) continue;
+            if (prev && prev.text === r.text) continue;
             replies.push(r);
         }
         return { ok: true, replies: replies.slice(-100) };

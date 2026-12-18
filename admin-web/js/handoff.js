@@ -30,6 +30,14 @@
     return { pending: 'badge-ai-pending', processing: 'badge-ai-processing', resolved: 'badge-ai-resolved' }[status] || 'badge-ai-pending';
   }
 
+  function fmtReason(reason) {
+    if (!reason) return '—';
+    if (reason === 'ai_fallback') return 'AI 回答不确定，需人工确认';
+    if (reason === 'faq_uncertain') return '预设答案标注需确认';
+    if (reason.indexOf('keyword:') === 0) return '命中关键词：' + reason.slice(8);
+    return reason;
+  }
+
   function updateBadge(counts) {
     var badge = document.getElementById('handoff-badge');
     if (!badge || !counts) return;
@@ -57,7 +65,7 @@
 
       container.innerHTML =
         '<div class="page-head"><h2>人工工单</h2>' +
-          '<span class="page-desc">AI 不确定或命中退款、投诉等关键词时自动转人工；值班账号认领后微信联系用户，并在工单留记录</span></div>' +
+          '<span class="page-desc">AI 不确定或命中退款、投诉等关键词时自动转人工；认领后直接回复，顾客的 AI 店长页会自动同步</span></div>' +
         '<div class="toolbar">' +
           '<div class="field-inline"><label>状态</label><select id="ticket-status">' + statusOptions + '</select></div>' +
           '<div class="field-inline"><label>业务</label><select id="ticket-biz">' + bizOptions + '</select></div>' +
@@ -133,17 +141,49 @@
       return;
     }
     var t = data.ticket;
-    var transcript = (data.transcript || []).map(function (c) {
-      return '<div class="chat-turn">' +
+    function replyHtml(n, count) {
+      return '<div class="chat-turn chat-reply">' +
+        '<div class="chat-u"><b>值班同学：</b>' + esc(n.text || '') +
+          '<span class="chat-tag">人工回复' + (count > 1 ? ' ×' + count : '') + '</span></div>' +
+        '<div class="chat-meta">' + esc(fmtTime(n.at)) + (n.byName ? ' · ' + esc(n.byName) : '') + '</div>' +
+        '</div>';
+    }
+    var events = (data.transcript || []).map(function (c) {
+      var html = '<div class="chat-turn">' +
         '<div class="chat-u"><b>用户：</b>' + esc(c.message || '') + '</div>' +
         '<div class="chat-a"><b>AI：</b>' + esc(c.answer || '') +
           '<span class="chat-tag">' + esc(c.source === 'faq' ? '预设' : (c.needHuman ? '已转人工' : 'AI')) + '</span></div>' +
         '</div>';
-    }).join('') || '<div class="empty-tip">暂无对话记录</div>';
-    var notes = (t.notes || []).map(function (n) {
+      return { at: c.createdAt || 0, html: html };
+    });
+    (t.notes || []).forEach(function (n) {
+      if (n.type !== 'reply') return;
+      events.push({
+        at: n.at || 0,
+        kind: 'reply',
+        text: n.text || '',
+        note: n,
+        count: 1,
+        html: replyHtml(n, 1),
+      });
+    });
+    events.sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+    var compact = [];
+    events.forEach(function (e) {
+      var prev = compact[compact.length - 1];
+      if (e.kind === 'reply' && prev && prev.kind === 'reply' && prev.text === e.text) {
+        prev.count += 1;
+        prev.html = replyHtml(prev.note, prev.count);
+      } else {
+        compact.push(e);
+      }
+    });
+    var transcript = compact.map(function (e) { return e.html; }).join('') || '<div class="empty-tip">暂无对话记录</div>';
+    var internalNotes = (t.notes || []).filter(function (n) { return n.type !== 'reply'; });
+    var notes = internalNotes.map(function (n) {
       return '<div class="ticket-note"><div class="note-head">' + esc(n.byName || n.byAccount || '') + ' · ' + esc(fmtTime(n.at)) +
-        (n.type === 'note' ? ' · 备注' : ' · 回复') + '</div><div>' + esc(n.text || '') + '</div></div>';
-    }).join('') || '<div class="empty-tip">还没有处理记录</div>';
+        ' · 内部备注</div><div>' + esc(n.text || '') + '</div></div>';
+    }).join('');
     var sources = (t.sources || []).map(function (s) {
       return '<span class="source-chip">' + esc(s.title || s.question || s.type || '来源') + '</span>';
     }).join('');
@@ -161,29 +201,29 @@
       '<div class="ticket-block"><div class="block-label">用户问题</div><div>' + esc(t.question || '') + '</div></div>' +
       '<div class="ticket-block"><div class="block-label">AI 回答</div><div class="ticket-answer">' + esc(t.aiAnswer || '') + '</div>' +
         (sources ? '<div class="source-row">来源：' + sources + '</div>' : '') + '</div>' +
-      '<div class="ticket-block"><div class="block-label">转人工原因</div><div>' + esc(t.reason || '—') + '</div></div>' +
+      '<div class="ticket-block"><div class="block-label">转人工原因</div><div>' + esc(fmtReason(t.reason)) + '</div></div>' +
       '<div class="ticket-block"><div class="block-label">对话记录</div><div class="transcript">' + transcript + '</div></div>' +
       (isResolved
         ? '<div class="ticket-actions"><button type="button" class="btn btn-sm" data-action="reopen">重新打开</button></div>'
         : '<div class="ticket-reply-box" id="ticket-reply-box">' +
             '<div class="block-label">回复顾客</div>' +
-            '<div class="field"><textarea id="ticket-note-input" rows="3" placeholder="输入要回复给顾客的内容，点击「发送回复」记入工单"></textarea></div>' +
+            '<div class="field"><textarea id="ticket-note-input" rows="3" placeholder="输入要回复给顾客的内容，点击「发送回复」同步到 AI 店长页"></textarea></div>' +
             '<div class="ticket-actions">' +
               (!isAssignee || t.status === 'pending' ? '<button type="button" class="btn btn-primary" data-action="claim">' + (t.status === 'pending' ? '认领并回复' : '转入我处理') + '</button>' : '') +
               '<button type="button" class="btn' + (isAssignee && t.status !== 'pending' ? ' btn-primary' : '') + '" data-action="reply"' + (t.status === 'pending' ? ' disabled' : '') + '>发送回复</button>' +
               '<button type="button" class="btn btn-sm" data-action="note">加内部备注</button>' +
               '<button type="button" class="btn btn-sm btn-danger" data-action="resolve">标记已解决</button>' +
             '</div>' +
-            '<div class="ticket-reply-hint">' + (t.status === 'pending' ? '先点「认领并回复」，认领后光标会自动落到输入框；' : '') + '回复会记入工单，顾客微信端请同步在微信发送。</div>' +
+            '<div class="ticket-reply-hint">' + (t.status === 'pending' ? '先点「认领并回复」，认领后光标会自动落到输入框；' : '') + '发送后顾客的 AI 店长页约 2 秒内自动收到；个人微信需另行联系。</div>' +
           '</div>') +
-      '<div class="ticket-block"><div class="block-label">回复与处理记录</div><div class="notes">' + notes + '</div></div>';
+      (notes ? '<div class="ticket-block"><div class="block-label">内部备注（顾客看不到）</div><div class="notes">' + notes + '</div></div>' : '');
 
-    // 认领成功或打开自己处理中的工单：直接聚焦回复框，像聊天窗口一样马上能回
+    // 认领成功或打开自己处理中的工单：轻微滚动让回复框露出来并聚焦，别把上下文滚走
     if (!isResolved && t.status === 'processing' && isAssignee) {
       var input = box.querySelector('#ticket-note-input');
       if (input) {
         input.focus();
-        if (input.scrollIntoView) input.scrollIntoView({ block: 'center' });
+        if (input.scrollIntoView) input.scrollIntoView({ block: 'nearest' });
       }
     }
 
@@ -222,8 +262,8 @@
   function doAction(container, id, action, payload) {
     return API.aiTicketAction(id, action, payload).then(function () {
       var msg = action === 'claim' ? '已认领，请直接在回复框输入'
-        : action === 'reply' ? '回复已记录'
-        : action === 'note' ? '备注已保存'
+        : action === 'reply' ? '已发送，顾客 AI 店长页约 2 秒内收到'
+        : action === 'note' ? '内部备注已保存'
         : action === 'resolve' ? '工单已解决' : '工单已更新';
       global.AdminApp.toast(msg);
       return render(container).then(function () { return true; });

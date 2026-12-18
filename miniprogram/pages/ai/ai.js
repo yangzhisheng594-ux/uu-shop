@@ -172,7 +172,7 @@ Page({
                 if (idx >= 0) {
                     var extra = '';
                     if (res.data.source === 'faq') extra += '〔预设答案〕';
-                    if (res.data.needHuman) extra += '〔已转人工，值班同学会通过微信联系你〕';
+                    if (res.data.needHuman) extra += '〔已转人工，值班同学会在这里回复你〕';
                     list[idx] = { id: pendingId, role: 'assistant', text: (res.data.answer || '（没有返回内容）') + (extra ? '\n\n' + extra : '') };
                 }
             } else if (idx >= 0) {

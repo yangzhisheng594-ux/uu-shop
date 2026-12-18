@@ -199,6 +199,9 @@
     meta: function () {
       return request('/api/meta');
     },
+    clientVersion: function () {
+      return request('/api/client-version');
+    },
     aiMeta: function () {
       return request('/api/ai/meta');
     },

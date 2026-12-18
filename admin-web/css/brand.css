@@ -486,6 +486,8 @@ tbody tr:hover { background: #fafbff; }
 .ticket-item.active { background: #f4f7ff; box-shadow: inset 3px 0 0 var(--brand); }
 .ticket-detail { padding: 18px 20px 22px; }
 .chat-turn { border-radius: 9px; background: #f7f9fd; border: 1px solid #eef1f8; }
+.chat-turn.chat-reply { background: #fff8e6; border-color: #f1ddb2; color: #5b4300; }
+.chat-meta { margin-top: 4px; font-size: 11px; color: var(--muted); }
 .source-chip { border-radius: 999px; }
 .badge { border-radius: 999px; padding: 3px 9px; font-weight: 500; }
 .badge-ai-pending { background: #fff4e5; color: #9a6700; border-color: #f1ddb2; }

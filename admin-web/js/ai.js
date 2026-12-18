@@ -142,6 +142,7 @@
         if (state.business === biz && container.isConnected) {
           paintConversation(container);
           scrollMessages(container);
+          if (global.AdminApp && global.AdminApp.toast) global.AdminApp.toast('值班同学回复了');
         }
       }).catch(function () { /* 轮询失败静默，不影响对话 */ }).then(function () {
         replyBusy = false;
@@ -249,7 +250,7 @@
         pending.pending = false;
         var extra = '';
         if (data.source === 'faq') extra += '\n\n〔预设答案 · 常见问题〕';
-        if (data.needHuman) extra += '\n\n〔已转人工' + (data.ticketId ? '：' + data.ticketId : '') + '，请到人工工单处理〕';
+        if (data.needHuman) extra += '\n\n〔已转人工，值班同学会在这里回复你〕';
         pending.text = (data.answer || '（没有返回内容）') + extra;
         saveHistory();
         if (data.ticketId && global.AdminApp && global.AdminApp.refreshChrome) global.AdminApp.refreshChrome();

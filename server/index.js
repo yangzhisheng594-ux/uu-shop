@@ -448,6 +448,18 @@ async function route(req, res, url, ctx) {
         });
     }
 
+    // 后台前端资源版本：页面切页/定时检查发现落后自动刷新，用户不用手动 Ctrl+R
+    if (method === 'GET' && pathname === '/api/client-version') {
+        let version = '';
+        try {
+            const html = fs.readFileSync(path.join(PUBLIC_DIR, 'admin', 'index.html'), 'utf8');
+            const m = /app\.js\?v=([A-Za-z0-9_-]+)/.exec(html);
+            if (m) version = m[1];
+        } catch (e) { /* 读不到返回空版本，前端跳过检查 */ }
+        res.setHeader('Cache-Control', 'no-store');
+        return reply(200, { version });
+    }
+
     if (pathname.indexOf('/api') !== 0 && method === 'GET' && serveStatic(req, res, pathname)) return;
 
     const user = currentUser(req);
