@@ -1095,8 +1095,10 @@ const server = http.createServer((req, res) => {
         });
 });
 
-server.requestTimeout = 30 * 1000;
-server.headersTimeout = 15 * 1000;
+server.requestTimeout = 120 * 1000;
+// 必须大于浏览器空闲连接复用时间（常见 60 秒），否则浏览器复用旧连接发 POST 时会被服务端已关闭的 socket 直接拒绝，表现为间歇性“无法连接后端服务”
+server.keepAliveTimeout = 60 * 1000;
+server.headersTimeout = 65 * 1000;
 
 server.listen(PORT, '0.0.0.0', () => {
     console.log('[boot] UU优选后端 :' + PORT + ' demoAuth=' + DEMO_AUTH + ' wxLogin=' + authService.wechatConfigured());

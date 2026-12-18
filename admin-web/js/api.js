@@ -126,29 +126,38 @@
       body = JSON.stringify(options.body);
     }
 
-    return fetch(BASE + path + shareSuffix(path), { method: method, headers: headers, body: body })
-      .then(function (res) {
-        return res.text().then(function (text) {
-          var data = null;
-          try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
-          if (!res.ok) {
-            if (res.status === 401 && typeof global.API.onUnauthorized === 'function') {
-              global.API.onUnauthorized();
+    var attempt = function () {
+      return fetch(BASE + path + shareSuffix(path), { method: method, headers: headers, body: body })
+        .then(function (res) {
+          return res.text().then(function (text) {
+            var data = null;
+            try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+            if (!res.ok) {
+              if (res.status === 401 && typeof global.API.onUnauthorized === 'function') {
+                global.API.onUnauthorized();
+              }
+              var message = (data && data.error) || ('请求失败（HTTP ' + res.status + '）');
+              var error = new Error(message);
+              error.status = res.status;
+              throw error;
             }
-            var message = (data && data.error) || ('请求失败（HTTP ' + res.status + '）');
-            var error = new Error(message);
-            error.status = res.status;
-            throw error;
-          }
-          return data;
+            return data;
+          });
         });
-      })
-      .catch(function (error) {
-        if (error instanceof TypeError) {
-          throw new Error('无法连接后端服务，请先运行 node server/index.js（http://localhost:8787）');
-        }
-        throw error;
-      });
+    };
+
+    return attempt().catch(function (error) {
+      // 网络层失败（旧长连接被回收、服务瞬时重启）自动重试一次；HTTP 业务错误不重试
+      if (error instanceof TypeError && !options._netRetry) {
+        return new Promise(function (resolve) { setTimeout(resolve, 300); }).then(function () {
+          return request(path, Object.assign({}, options, { _netRetry: true }));
+        });
+      }
+      if (error instanceof TypeError) {
+        throw new Error('服务暂时连接不上，请稍后重试');
+      }
+      throw error;
+    });
   }
 
   function getToken() {
