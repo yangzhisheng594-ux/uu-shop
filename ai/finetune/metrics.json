@@ -1,0 +1,42 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "method": "LoRA r=8 alpha=16 language_model linear layers, 3 epochs, lr=2e-4, assistant-only loss",
+  "train_samples": 79,
+  "val_samples": 14,
+  "trainable_params": 8409600,
+  "total_params": 2230060864,
+  "base_val_loss": 4.3154,
+  "tuned_val_loss": 3.4822,
+  "best_val_loss": 3.4822,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 3.371,
+      "val_loss": 3.4939
+    },
+    {
+      "epoch": 2,
+      "train_loss": 2.295,
+      "val_loss": 3.4822
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.5138,
+      "val_loss": 3.6137
+    }
+  ],
+  "elapsed_sec": 181.2,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "samples": [
+    {
+      "q": "公共洗衣机不脱水怎么办？",
+      "base": "您好，我是「狮山 U 校通」AI 店长。\n\n关于公共洗衣机不脱水的问题，请按以下顺序处理：\n\n1. **检查原因**：确认是衣物缠绕、机器故障还是投放错误。\n2. **自行处理**：若衣物缠绕，请尝试手动解开；若机器故障，请联系物业报修。\n3. **联系服务**：如需专业清洗或维修，请拨打学校后勤热线：[此处填写学校",
+      "tuned": "先断电，确认是否脱水门卡住或门未关，再按品牌复位；仍不脱水找售后或维修。"
+    },
+    {
+      "q": "UU优选是什么？",
+      "base": "UU 优选是友友校园旗下「UU 优选」品牌，主要面向校园场景提供商品与服务。",
+      "tuned": "校园里的优选，主打校内外卖与跑腿，覆盖食堂、奶茶、零食、快递，按校内位置与时效计费。"
+    }
+  ]
+}
