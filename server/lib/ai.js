@@ -518,7 +518,33 @@ function createAiService(options) {
         };
     }
 
-    return { list, meta, chat };
+    function listReplies(input) {
+        const biz = BUSINESSES.find((b) => b.id === String((input && input.business) || '').trim());
+        if (!biz) throw badRequest('未知的 AI 店长');
+        const sessionId = String((input && input.sessionId) || '').trim();
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(sessionId)) throw badRequest('sessionId 格式不正确');
+        if (!store) return { ok: true, replies: [] };
+        const tickets = Array.isArray(store.db.aiTickets) ? store.db.aiTickets : [];
+        const all = [];
+        for (const t of tickets) {
+            if (!t || t.business !== biz.id || t.sessionId !== sessionId) continue;
+            for (const n of (Array.isArray(t.notes) ? t.notes : [])) {
+                if (!n || n.type !== 'reply' || !n.text) continue;
+                all.push({ id: n.id || ('r_' + (n.at || 0)), text: String(n.text).slice(0, 1000), at: n.at || 0 });
+            }
+        }
+        all.sort((a, b) => a.at - b.at);
+        // 同一句话 60 秒内连续重复只给顾客看一次，避免重复点击留下多条相同回复
+        const replies = [];
+        for (const r of all) {
+            const prev = replies[replies.length - 1];
+            if (prev && prev.text === r.text && r.at - prev.at < 60000) continue;
+            replies.push(r);
+        }
+        return { ok: true, replies: replies.slice(-100) };
+    }
+
+    return { list, meta, chat, listReplies };
 }
 
 module.exports = {

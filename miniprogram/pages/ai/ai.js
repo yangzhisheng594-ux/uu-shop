@@ -19,7 +19,65 @@ Page({
         this.seq = 0;
         this.messagesByBiz = {};
         this.sessions = this.readSessions();
+        this.seenReplies = {};
+        this.polling = false;
+        this.replyTimer = null;
         this.loadMeta();
+    },
+
+    onShow() {
+        this.startPolling();
+    },
+
+    onHide() {
+        this.stopPolling();
+    },
+
+    onUnload() {
+        this.stopPolling();
+    },
+
+    startPolling() {
+        this.stopPolling();
+        this.replyTimer = setInterval(() => this.pollReplies(), 2000);
+        this.pollReplies();
+    },
+
+    stopPolling() {
+        if (this.replyTimer) {
+            clearInterval(this.replyTimer);
+            this.replyTimer = null;
+        }
+    },
+
+    pollReplies() {
+        const bizId = this.data.business;
+        const sessionId = bizId ? (this.sessions[bizId] || '') : '';
+        if (!bizId || !sessionId || this.polling) return;
+        this.polling = true;
+        ai.replies(bizId, sessionId).then((res) => {
+            this.polling = false;
+            if (!res.ok) return;
+            const list = (res.data && res.data.replies) || [];
+            if (!list.length) return;
+            const messages = (this.messagesByBiz[bizId] || []).slice();
+            let added = false;
+            list.forEach((r) => {
+                if (!r || !r.id || !r.text) return;
+                const key = bizId + ':' + r.id;
+                if (this.seenReplies[key]) return;
+                this.seenReplies[key] = true;
+                messages.push({ id: 'r' + r.id, role: 'agent', text: '值班同学：' + r.text });
+                added = true;
+            });
+            if (!added) return;
+            this.messagesByBiz[bizId] = messages;
+            if (this.data.business === bizId) {
+                this.setData({ messages: messages, scrollTo: 'm' + messages[messages.length - 1].id });
+            }
+        }).catch(() => {
+            this.polling = false;
+        });
     },
 
     readSessions() {
@@ -74,6 +132,7 @@ Page({
             messages: this.messagesByBiz[biz.id] || [],
             scrollTo: '',
         });
+        this.pollReplies();
     },
 
     onInput(event) {

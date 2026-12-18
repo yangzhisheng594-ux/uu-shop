@@ -474,6 +474,8 @@ tbody tr:hover { background: #fafbff; }
 .ai-bubble { border-radius: 14px; padding: 11px 14px; border-color: #e8ecf6; box-shadow: 0 2px 8px rgba(24, 36, 90, .04); }
 .ai-msg.assistant .ai-bubble { border-top-left-radius: 4px; }
 .ai-msg.user .ai-bubble { border-top-right-radius: 4px; background: linear-gradient(135deg, #3348b5, #465bd0); border-color: transparent; box-shadow: 0 6px 14px rgba(51, 72, 181, .20); }
+.ai-msg.agent { justify-content: flex-start; }
+.ai-msg.agent .ai-bubble { background: #fff8e6; border-color: #f1ddb2; color: #5b4300; border-top-left-radius: 4px; }
 .ai-form { padding: 14px 20px 16px; border-top-color: #eef1f7; background: #fff; }
 .ai-form textarea { border-radius: 11px; border-color: #dfe4f0; padding: 11px 13px; }
 .ai-form textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(51, 72, 181, .10); }

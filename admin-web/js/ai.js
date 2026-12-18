@@ -8,6 +8,8 @@
   var esc = global.Utils.escapeHtml;
   var SESSION_KEY = 'uu-ai-sessions-v1';
   var HISTORY_KEY = 'uu-ai-history-v1';
+  var replyTimer = null;
+  var replyBusy = false;
   var QUICK = {
     youxuan: ['UU优选是什么？', '多久能送到？', '我要退款'],
     shejie: ['华农宿舍保洁多少钱？', '要提前多久预约？', '清洁后不满意怎么办？'],
@@ -107,7 +109,47 @@
       bind(container);
       paintConversation(container);
       paintBizHeader(container);
+      startReplyPolling(container);
     });
+  }
+
+  function startReplyPolling(container) {
+    if (replyTimer) { clearInterval(replyTimer); replyTimer = null; }
+    var timerId = null;
+    var tick = function () {
+      if (!container.isConnected) {
+        clearInterval(timerId);
+        if (replyTimer === timerId) replyTimer = null;
+        return;
+      }
+      var biz = state.business;
+      var sessionId = state.sessions[biz] || '';
+      if (!biz || !sessionId || replyBusy) return;
+      replyBusy = true;
+      API.aiReplies(biz, sessionId).then(function (data) {
+        var replies = (data && data.replies) || [];
+        if (!replies.length) return;
+        var list = state.history[biz] || (state.history[biz] = []);
+        var added = false;
+        replies.forEach(function (r) {
+          if (!r || !r.id || !r.text) return;
+          if (list.some(function (m) { return m.replyId === r.id; })) return;
+          list.push({ role: 'agent', text: r.text, replyId: r.id });
+          added = true;
+        });
+        if (!added) return;
+        saveHistory();
+        if (state.business === biz && container.isConnected) {
+          paintConversation(container);
+          scrollMessages(container);
+        }
+      }).catch(function () { /* 轮询失败静默，不影响对话 */ }).then(function () {
+        replyBusy = false;
+      });
+    };
+    timerId = setInterval(tick, 2000);
+    replyTimer = timerId;
+    tick();
   }
 
   function paintBizHeader(container) {
@@ -131,7 +173,7 @@
     row.className = 'ai-msg ' + role + (extraClass ? ' ' + extraClass : '');
     var bubble = document.createElement('div');
     bubble.className = 'ai-bubble';
-    bubble.textContent = text;
+    bubble.textContent = (role === 'agent' ? '值班同学：' : '') + text;
     row.appendChild(bubble);
     return row;
   }
@@ -248,6 +290,7 @@
         state.business = btn.getAttribute('data-biz');
         paintBizHeader(container);
         paintConversation(container);
+        startReplyPolling(container);
       });
     }
     var form = container.querySelector('#ai-form');

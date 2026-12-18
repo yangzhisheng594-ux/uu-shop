@@ -48,4 +48,9 @@ function chat(business, message, sessionId) {
     }, 60000);
 }
 
-module.exports = { BASE, meta, chat };
+function replies(business, sessionId) {
+    return request('GET', '/api/ai/replies?business=' + encodeURIComponent(business) +
+        '&sessionId=' + encodeURIComponent(sessionId), null, 10000);
+}
+
+module.exports = { BASE, meta, chat, replies };

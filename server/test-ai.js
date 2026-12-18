@@ -244,6 +244,13 @@ async function main() {
             assert.equal(reply.data.ticket.notes.length, 1);
             assert.equal(reply.data.ticket.notes[0].text, '已微信联系用户处理退款');
         });
+        const liveReplies = await request('GET', '/api/ai/replies?business=youxuan&sessionId=handoff-test-1');
+        check('人工回复同步给顾客会话接口', () => {
+            assert.equal(liveReplies.status, 200);
+            const item = liveReplies.data.replies.find((r) => r.text === '已微信联系用户处理退款');
+            assert.ok(item);
+            assert.equal(item.byName, undefined);
+        });
         const resolved = await request('POST', '/api/ai/admin/tickets/' + ticketId, { action: 'resolve' }, dutyToken);
         check('工单可标记已解决', () => assert.equal(resolved.data.ticket.status, 'resolved'));
         const stats = await request('GET', '/api/ai/admin/stats', null, dutyToken);

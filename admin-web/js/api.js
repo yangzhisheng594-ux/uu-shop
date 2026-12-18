@@ -205,6 +205,10 @@
     aiChat: function (payload) {
       return request('/api/ai/chat', { method: 'POST', body: payload });
     },
+    aiReplies: function (business, sessionId) {
+      return request('/api/ai/replies?business=' + encodeURIComponent(business) +
+        '&sessionId=' + encodeURIComponent(sessionId));
+    },
     aiStats: function () {
       return request('/api/ai/admin/stats');
     },

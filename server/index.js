@@ -473,6 +473,13 @@ async function route(req, res, url, ctx) {
         return reply(200, aiService.meta());
     }
 
+    if (method === 'GET' && pathname === '/api/ai/replies') {
+        return reply(200, aiService.listReplies({
+            business: url.searchParams.get('business'),
+            sessionId: url.searchParams.get('sessionId'),
+        }));
+    }
+
     if (method === 'POST' && pathname === '/api/ai/chat') {
         if (!limiter.hit('ai:' + ctx.ip, 30, 60 * 1000)) {
             throw new HttpError(429, '问得太快了，请稍后再试', 'RATE_LIMITED');

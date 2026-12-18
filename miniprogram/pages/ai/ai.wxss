@@ -81,6 +81,16 @@
     justify-content: flex-start;
 }
 
+.msg-row.agent {
+    justify-content: flex-start;
+}
+
+.msg-row.agent .msg-bubble {
+    background: #fff8e6;
+    border-color: #f1ddb2;
+    color: #5b4300;
+}
+
 .msg-bubble {
     max-width: 82%;
     padding: 18rpx 22rpx;
