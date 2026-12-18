@@ -96,7 +96,6 @@
   }
 
   var statusTimer = null;
-  var badgeTimer = null;
   var statusRetryTimer = null;
 
   function paintSystemStatus(data) {
@@ -136,32 +135,16 @@
     });
   }
 
-  function refreshTicketBadge() {
-    if (!currentUser || $('app-view').classList.contains('hidden')) return;
-    API.aiTickets('open').then(function (res) {
-      var badge = $('handoff-badge');
-      if (!badge || !res) return;
-      var n = typeof res.unreadCount === 'number' ? res.unreadCount : 0;
-      badge.textContent = n > 99 ? '99+' : String(n);
-      badge.className = 'nav-badge' + (n > 0 ? '' : ' hidden');
-    }).catch(function () { /* 静默失败，不打扰操作 */ });
-  }
-
   function startPolling() {
     if (statusTimer) clearInterval(statusTimer);
-    if (badgeTimer) clearInterval(badgeTimer);
     refreshSystemStatus();
-    refreshTicketBadge();
     statusTimer = setInterval(refreshSystemStatus, 20000);
-    badgeTimer = setInterval(refreshTicketBadge, 10000);
   }
 
   function stopPolling() {
     if (statusTimer) clearInterval(statusTimer);
-    if (badgeTimer) clearInterval(badgeTimer);
     if (statusRetryTimer) clearTimeout(statusRetryTimer);
     statusTimer = null;
-    badgeTimer = null;
     statusRetryTimer = null;
   }
 
@@ -445,7 +428,7 @@
     prompt: prompt,
     navigate: navigate,
     refresh: function () { navigate(currentPage); },
-    refreshChrome: function () { refreshSystemStatus(); refreshTicketBadge(); },
+    refreshChrome: function () { refreshSystemStatus(); },
     getCurrentPage: function () { return currentPage; },
     getUser: function () { return currentUser; }
   };
