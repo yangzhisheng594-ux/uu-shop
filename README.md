@@ -73,7 +73,7 @@ node server/index.js         # 启动多端后端，默认 http://localhost:8787
 - 配送时段是固定配置（每天 11:00–12:00、18:00–19:00、22:00–22:30），不代表真实运单调度。
 - 当前使用游客 AppID，真机预览与发布前需替换为正式 AppID。
 - 商品图片为占位展示，真实素材需自行准备并填入。
-- 多端后端用 JSON 文件存储，适合单机演示；生产需换数据库并配置正式域名与鉴权。
+- 多端后端默认使用 Node 22 内置 SQLite（`server/data/uu.db`，WAL 事务）；首次启动会从旧 `db.json` 一次性迁移，单机生产可用，更大规模可再换独立数据库。
 
 ## 生产就绪能力（v1.0）
 
@@ -102,11 +102,10 @@ node server/index.js         # 启动多端后端，默认 http://localhost:8787
 ### 容器部署
 
 ```bash
-node tools/build-public.js          # 生成 server/public（后台 + 跑腿页）
+docker compose up -d --build              # 镜像内自动构建 server/public，映射 8787:8080
+# 或不用 compose：
 docker build -t uu-shop-api .
-docker run -d -p 8080:8080 -v uu-data:/app/server/data \
-  -e NODE_ENV=production -e DEMO_AUTH=0 \
-  -e WX_APPID=... -e WX_SECRET=... uu-shop-api
+docker run -d -p 8787:8080 -v uu-data:/app/server/data --env-file server/.env uu-shop-api
 ```
 
 ## 统一视觉系统 v2
@@ -131,11 +130,17 @@ node tools/e2e.js          # 11 步三端全链路
 
 ## AI 店长接入（10 个业务）
 
-链路：小程序 / 运营后台 → `/api/ai/*`（UU优选后端）→ Dify（10 个应用，提示词 + 会话记忆）→ 模型网关（`tools/model-gateway.js`，9100）→ 本地 llama-server 或云端 OpenAI 兼容 API。
+链路：小程序 / 运营后台 → `/api/ai/*`（UU优选后端）→ Dify（10 个应用，提示词 + 会话记忆 + 引用来源）→ 模型网关（`tools/model-gateway.js`，9100）→ 本地 llama-server 或云端 OpenAI 兼容 API。目前默认只用本地 9B（免费）；云端 Key 预留，配置后自动云优先并回落本地。
 
-- 运营后台页面：`http://localhost:8787/admin/#ai`（登录可用 `token-admin` 演示）
-- 小程序页面：`miniprogram/pages/ai/ai`，首页与「我的」页有入口
-- 平台接口：`GET /api/ai/meta`、`POST /api/ai/chat`（`{business, message, sessionId}`）
-- 云端模型配置：`server/gateway.env` 填 `CLOUD_API_KEY`、`CLOUD_BASE_URL`、`CLOUD_MODEL`（也支持 `DEEPSEEK_API_KEY` / `DASHSCOPE_API_KEY`）；`AI_ROUTE=auto` 云端优先、失败自动回落本地，401/403 熔断 5 分钟
-- 启动：`powershell -ExecutionPolicy Bypass -File tools\start-ai-stack.ps1`（需先启动本地 llama-server 61438 与 Dify 8080）
-- 测试：`node server/test-ai.js`（mock Dify，14 项断言）
+- 运营后台：`http://localhost:8787/admin/`，账号 + 密码登录（`DEMO_AUTH=0`；值班账号从 `server/.env` 的 `DUTY_*` 注入）：
+  - 「AI 对话」：测试 10 个业务；回复带「预设答案 / 已转人工」标记与引用来源
+  - 「人工工单」：关键词/不确定答案自动转人工，工单支持认领、回复、备注、解决、重开
+  - 「常见问题」：96 条 FAQ 种子（`server/ai-faq-seed.json`），精确匹配直接返回，不调模型
+  - 「AI 看板」：总提问、今日提问、转人工率、FAQ 命中、待处理/处理中/已解决、平均处理耗时、分业务与近 7 天趋势
+- 小程序页面：`miniprogram/pages/ai/ai`；接口：`GET /api/ai/meta`、`POST /api/ai/chat`（`{business, message, sessionId}`）
+- 转人工规则：退款/投诉/报警/诈骗等关键词直接建工单并返回固定提示；AI 回答含不确定话术或 FAQ 答案要求确认时也自动建单
+- 评测：`node ai/eval/run_eval.js` 跑 50 条固定评测集（10 业务 × 5），结果写入 `ai/eval/last-result.json`
+- 备份：`node tools/backup.js`（SQLite 在线备份 + 校验）；`node tools/backup-watch.js` 定时守护
+- 启动：先起本地 llama-server（61438）与 Dify（8080），再运行 `powershell -ExecutionPolicy Bypass -File tools\start-ai-stack.ps1`（会自动重建 `server/public` 并拉起网关 9100 + 后端 8787）
+- 测试：`node server/test.js`（69 项）、`node server/test-ai.js`（36 项，mock Dify，覆盖值班账号、FAQ、关键词转人工、工单动作、看板）
+- 上线与值班细节见 `docs/13-AI店长上线与值班手册.md`；容器部署见 `Dockerfile` / `docker-compose.yml`（镜像内自动构建前端静态页）

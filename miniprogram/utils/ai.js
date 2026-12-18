@@ -2,7 +2,9 @@
  * 小程序端 → UU优选后端 AI 店长接口。
  * 不持有任何模型 Key；正式环境把 BASE 换成备案 HTTPS 域名。
  */
-const BASE = 'http://localhost:8787';
+// 本地调试默认 127.0.0.1；正式环境在启动时写入备案 HTTPS 域名：wx.setStorageSync('uu_api_base', 'https://api.xxx')
+const DEFAULT_BASE = 'http://localhost:8787';
+const BASE = (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' && wx.getStorageSync('uu_api_base')) || DEFAULT_BASE;
 
 function request(method, path, body, timeoutMs) {
     return new Promise((resolve) => {

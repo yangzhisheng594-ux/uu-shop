@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    container_name: uu-shop-api
+    restart: unless-stopped
+    ports:
+      - "8787:8080"
+    env_file:
+      - server/.env
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      DEMO_AUTH: "0"
+    volumes:
+      - uu-data:/app/server/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  uu-data:

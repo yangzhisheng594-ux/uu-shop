@@ -24,6 +24,25 @@ function sha256(text) {
     return crypto.createHash('sha256').update(String(text)).digest('hex');
 }
 
+/** 值班/管理员账号密码：scrypt 加盐哈希，库内不存明文 */
+function hashPassword(password, salt) {
+    const useSalt = salt || crypto.randomBytes(16).toString('hex');
+    const hash = crypto.scryptSync(String(password), useSalt, 32).toString('hex');
+    return `scrypt$${useSalt}$${hash}`;
+}
+
+function verifyPassword(password, stored) {
+    const parts = String(stored || '').split('$');
+    if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+    try {
+        const expected = Buffer.from(parts[2], 'hex');
+        const actual = crypto.scryptSync(String(password || ''), parts[1], expected.length);
+        return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+    } catch (error) {
+        return false;
+    }
+}
+
 function hmac(text) {
     return crypto.createHmac('sha256', SECRET).update(String(text)).digest('base64url');
 }
@@ -186,4 +205,4 @@ function createAuth(store) {
     return { issue, resolve, revoke, touch, wechatConfigured, code2session, upsertWechatUser, sha256 };
 }
 
-module.exports = { createAuth, sha256, SESSION_TTL };
+module.exports = { createAuth, sha256, hashPassword, verifyPassword, SESSION_TTL };

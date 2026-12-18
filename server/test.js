@@ -5,13 +5,13 @@
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const assert = require('assert');
 const { spawn } = require('child_process');
 
 const PORT = 8901;
 const BASE = 'http://127.0.0.1:' + PORT;
-const DB_FILE = path.join(__dirname, 'data', 'db.json');
-const BACKUP = DB_FILE + '.test-backup';
+const DB_FILE = path.join(os.tmpdir(), 'uu-test-' + process.pid + '.db');
 
 function request(method, urlPath, token, body, extraHeaders) {
     return new Promise((resolve, reject) => {
@@ -45,12 +45,18 @@ async function waitReady(child) {
 }
 
 async function main() {
-    if (fs.existsSync(DB_FILE)) {
-        fs.copyFileSync(DB_FILE, BACKUP);
-        fs.unlinkSync(DB_FILE);
-    }
     const child = spawn(process.execPath, [path.join(__dirname, 'index.js')], {
-        env: Object.assign({}, process.env, { PORT: String(PORT) }),
+        env: Object.assign({}, process.env, {
+            UU_SKIP_DOTENV: '1',
+            PORT: String(PORT),
+            DEMO_AUTH: '1',
+            SESSION_SECRET: 'test-secret',
+            UU_DB_FILE: DB_FILE,
+            DUTY_ACCOUNT_1: '',
+            DUTY_PASSWORD_1: '',
+            DUTY_ACCOUNT_2: '',
+            DUTY_PASSWORD_2: '',
+        }),
         stdio: 'ignore',
     });
     let passed = 0;
@@ -264,11 +270,8 @@ async function main() {
         console.log('\n通过 ' + passed + ' 项断言');
     } finally {
         child.kill();
-        if (fs.existsSync(BACKUP)) {
-            fs.copyFileSync(BACKUP, DB_FILE);
-            fs.unlinkSync(BACKUP);
-        } else if (fs.existsSync(DB_FILE)) {
-            fs.unlinkSync(DB_FILE);
+        for (const suffix of ['', '-wal', '-shm']) {
+            try { if (fs.existsSync(DB_FILE + suffix)) fs.unlinkSync(DB_FILE + suffix); } catch (error) { /* 忽略清理失败 */ }
         }
     }
 }

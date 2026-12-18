@@ -35,7 +35,7 @@ const cfg = (() => {
     let cloudBase = trimBase(process.env.CLOUD_BASE_URL);
     let cloudModel = String(process.env.CLOUD_MODEL || '').trim();
 
-    if (!cloudKey) {
+    if (!cloudKey && route !== 'local') {
         const deepseek = String(process.env.DEEPSEEK_API_KEY || '').trim();
         const dashscope = String(process.env.DASHSCOPE_API_KEY || '').trim();
         const openai = String(process.env.OPENAI_API_KEY || '').trim();

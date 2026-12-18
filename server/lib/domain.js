@@ -9,6 +9,7 @@ const ROLES = {
     RUNNER: 'runner',
     OPERATOR: 'operator',
     ADMIN: 'admin',
+    DUTY: 'duty',
 };
 
 /**

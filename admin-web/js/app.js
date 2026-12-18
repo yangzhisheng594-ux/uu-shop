@@ -11,13 +11,18 @@
   var TITLES = {
     overview: '概览',
     ai: 'AI 店长',
+    handoff: '人工工单',
+    faqs: '常见问题',
+    aistats: 'AI 看板',
     orders: '订单管理',
     statistics: '经营统计',
     products: '商品管理',
     staff: '人员管理',
     logs: '运营日志'
   };
+  var DUTY_PAGES = ['ai', 'handoff', 'faqs', 'aistats'];
   var currentPage = '';
+  var currentUser = null;
   var renderSeq = 0;
   var toastTimer = null;
 
@@ -64,18 +69,36 @@
   }
 
   function ensureRole(user) {
-    if (!user || (user.role !== 'admin' && user.role !== 'operator')) {
+    var role = user && user.role;
+    if (role !== 'admin' && role !== 'operator' && role !== 'duty') {
       throw new Error('该账号无权访问运营后台');
     }
   }
 
+  function applyNavRole(user) {
+    var isDuty = user && user.role === 'duty';
+    var items = document.querySelectorAll('.nav-item');
+    for (var i = 0; i < items.length; i++) {
+      var page = items[i].getAttribute('data-page');
+      var show = !isDuty || DUTY_PAGES.indexOf(page) >= 0;
+      items[i].style.display = show ? '' : 'none';
+    }
+  }
+
+  function defaultPage(user) {
+    return user && user.role === 'duty' ? 'handoff' : 'overview';
+  }
+
   function enterApp(user) {
+    currentUser = user;
     $('login-view').classList.add('hidden');
     $('app-view').classList.remove('hidden');
     $('login-error').classList.add('hidden');
     $('topbar-user').textContent = (user.name || '') + (user.phone ? ' · ' + user.phone : '');
+    applyNavRole(user);
     var hash = location.hash.replace(/^#\/?/, '');
-    navigate(pages[hash] ? hash : 'overview');
+    var allowed = !!pages[hash] && (user.role !== 'duty' || DUTY_PAGES.indexOf(hash) >= 0);
+    navigate(allowed ? hash : defaultPage(user));
   }
 
   function setActiveNav(page) {
@@ -87,7 +110,8 @@
   }
 
   function navigate(page) {
-    if (!pages[page]) page = 'overview';
+    if (!pages[page]) page = defaultPage(currentUser);
+    if (currentUser && currentUser.role === 'duty' && DUTY_PAGES.indexOf(page) < 0) page = 'handoff';
     currentPage = page;
     $('page-title').textContent = TITLES[page] || '';
     setActiveNav(page);
@@ -109,14 +133,15 @@
     $('sidebar-backdrop').classList.add('hidden');
   }
 
-  function loginWithToken(token) {
-    token = String(token || '').trim();
-    if (!token) {
-      showLoginError('请输入 token');
+  function loginWithPassword(account, password) {
+    account = String(account || '').trim();
+    password = String(password || '');
+    if (!account || !password) {
+      showLoginError('请输入账号和密码');
       return Promise.resolve(false);
     }
-    API.setToken(token);
-    return API.me().then(function (data) {
+    return API.login(account, password).then(function (data) {
+      API.setToken(data.token);
       ensureRole(data.user);
       enterApp(data.user);
     }).catch(function (error) {
@@ -125,36 +150,25 @@
     });
   }
 
-  function loginByRole(role) {
-    return API.login(role).then(function (data) {
-      API.setToken(data.token);
-      ensureRole(data.user);
-      enterApp(data.user);
-    }).catch(function (error) {
-      showLoginError('登录失败：' + error.message);
+  function submitLogin(button) {
+    return Utils.busy(button, function () {
+      return loginWithPassword($('account-input').value, $('password-input').value);
     });
   }
 
   // 事件绑定：按钮与回车共用同一 busy 锁，避免重复提交
   $('login-btn').addEventListener('click', function () {
-    Utils.busy(this, function () { return loginWithToken($('token-input').value); });
+    submitLogin(this);
   });
-  $('token-input').addEventListener('keydown', function (event) {
-    if (event.key === 'Enter') {
-      Utils.busy($('login-btn'), function () { return loginWithToken($('token-input').value); });
-    }
-  });
-
-  var quickButtons = document.querySelectorAll('.quick-login [data-role]');
-  for (var i = 0; i < quickButtons.length; i++) {
-    quickButtons[i].addEventListener('click', function () {
-      var role = this.getAttribute('data-role');
-      Utils.busy(this, function () { return loginByRole(role); });
+  ['account-input', 'password-input'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') submitLogin($('login-btn'));
     });
-  }
+  });
 
   $('logout-btn').addEventListener('click', function () {
     API.setToken('');
+    currentUser = null;
     location.hash = '';
     currentPage = '';
     showLogin();
@@ -169,7 +183,7 @@
   window.addEventListener('hashchange', function () {
     if ($('app-view').classList.contains('hidden')) return;
     var hash = location.hash.replace(/^#\/?/, '');
-    navigate(hash || 'overview');
+    navigate(hash || defaultPage(currentUser));
   });
 
   // 统一错误态重试：content 内任意 [data-retry] 均重新渲染当前页
@@ -333,7 +347,8 @@
     prompt: prompt,
     navigate: navigate,
     refresh: function () { navigate(currentPage); },
-    getCurrentPage: function () { return currentPage; }
+    getCurrentPage: function () { return currentPage; },
+    getUser: function () { return currentUser; }
   };
 
   // 启动：校验本地 token

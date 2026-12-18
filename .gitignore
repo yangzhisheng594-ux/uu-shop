@@ -10,3 +10,4 @@ tools/qa-report.json
 tools/qa-backups/
 .backups/
 .qa-preview/
+ai/eval/last-result.json

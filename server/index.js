@@ -27,12 +27,13 @@ function loadDotEnv(file) {
 if (process.env.UU_SKIP_DOTENV !== '1') loadDotEnv(path.join(__dirname, '.env'));
 
 const { createStore } = require('./lib/store');
-const { createAuth } = require('./lib/auth');
+const { createAuth, hashPassword, verifyPassword } = require('./lib/auth');
 const domain = require('./lib/domain');
 const guard = require('./lib/guard');
 const { createMonitor } = require('./lib/monitor');
 const { createNotifier } = require('./lib/notifier');
 const { createAiService } = require('./lib/ai');
+const { createAiAdmin } = require('./lib/ai-admin');
 
 const { ROLES, STATES, FLOW, STATUS_TEXT, REJECT_ALLOWED, REMIND_ALLOWED, canTransition, canViewOrder, toCents, toYuan } = domain;
 const { HttpError, badRequest, unauthorized, forbidden, notFound, conflict, readBody, send, accessLog, corsHeaders } = guard;
@@ -74,6 +75,14 @@ const SEED_USERS = [
     { id: 'u_customer', name: '测试顾客', role: ROLES.CUSTOMER, phone: '13900000000', token: 'token-customer' },
 ];
 
+let FAQ_SEED = [];
+try {
+    FAQ_SEED = JSON.parse(fs.readFileSync(path.join(ROOT, 'ai-faq-seed.json'), 'utf8'));
+    if (!Array.isArray(FAQ_SEED)) FAQ_SEED = [];
+} catch (error) {
+    FAQ_SEED = [];
+}
+
 const store = createStore({
     dataDir: DATA_DIR,
     seed: {
@@ -84,8 +93,47 @@ const store = createStore({
         logs: [],
         sessions: [],
         idempotency: [],
+        aiSessions: [],
+        aiChats: [],
+        aiTickets: [],
+        aiFaqs: FAQ_SEED,
     },
 });
+
+// 值班账号：从环境变量注入；未配置密码则不创建，避免默认弱口令
+function ensureDutyAccounts() {
+    const defs = [
+        { account: String(process.env.DUTY_ACCOUNT_1 || '').trim(), password: String(process.env.DUTY_PASSWORD_1 || ''), role: ROLES.DUTY },
+        { account: String(process.env.DUTY_ACCOUNT_2 || '').trim(), password: String(process.env.DUTY_PASSWORD_2 || ''), role: ROLES.ADMIN },
+    ].filter((d) => d.account && d.password);
+    if (!defs.length) return;
+    store.mutate((db) => {
+        for (const d of defs) {
+            const phone = /^1[3-9]\d{9}$/.test(d.account) ? d.account : '';
+            const user = db.users.find((u) => u.username === d.account || (phone && u.phone === phone));
+            const passwordHash = hashPassword(d.password);
+            if (user) {
+                user.username = d.account;
+                user.role = d.role;
+                user.name = '值班账号·' + d.account;
+                if (phone) user.phone = phone;
+                user.passwordHash = passwordHash;
+                user.disabled = false;
+            } else {
+                db.users.push({
+                    id: 'u_duty_' + crypto.createHash('sha256').update(d.account).digest('hex').slice(0, 10),
+                    name: '值班账号·' + d.account,
+                    username: d.account,
+                    phone,
+                    role: d.role,
+                    passwordHash,
+                    createdAt: Date.now(),
+                });
+            }
+        }
+    });
+}
+ensureDutyAccounts();
 
 const authService = createAuth(store);
 const limiter = guard.createLimiter();
@@ -97,6 +145,7 @@ const monitor = createMonitor({
     onAlert: (item) => notifier.send(item),
 });
 const aiService = createAiService({ env: process.env, store });
+const aiAdmin = createAiAdmin({ store });
 const startedAt = Date.now();
 const BUILD = 'v1.2.0';
 
@@ -366,6 +415,7 @@ async function route(req, res, url, ctx) {
             ok: true,
             uptime: Math.round((Date.now() - startedAt) / 1000),
             dbWritable: store.canWrite(),
+            storeEngine: store.engine,
             demoAuth: DEMO_AUTH,
             wxLogin: authService.wechatConfigured(),
         });
@@ -412,13 +462,73 @@ async function route(req, res, url, ctx) {
         return reply(200, result);
     }
 
+    /* --- AI 店长运营后台：人工工单 / 常见问题库 / 看板 --- */
+    const AI_STAFF = [ROLES.ADMIN, ROLES.OPERATOR, ROLES.DUTY];
+    if (method === 'GET' && pathname === '/api/ai/admin/stats') {
+        requireRole(user, AI_STAFF, req);
+        return reply(200, aiAdmin.stats());
+    }
+    if (method === 'GET' && pathname === '/api/ai/admin/tickets') {
+        requireRole(user, AI_STAFF, req);
+        return reply(200, aiAdmin.listTickets({
+            status: url.searchParams.get('status') || 'open',
+            business: url.searchParams.get('business') || '',
+        }));
+    }
+    const aiTicketMatch = pathname.match(/^\/api\/ai\/admin\/tickets\/([A-Za-z0-9_-]+)$/);
+    if (aiTicketMatch && method === 'GET') {
+        requireRole(user, AI_STAFF, req);
+        return reply(200, aiAdmin.getTicket(aiTicketMatch[1]));
+    }
+    if (aiTicketMatch && method === 'POST') {
+        requireRole(user, AI_STAFF, req);
+        const body = await readBody(req);
+        const action = String(body.action || '').trim();
+        const ticket = aiAdmin.ticketAction(aiTicketMatch[1], action, body, user);
+        store.mutate((db) => addLog(db, 'AI工单', ticket.id + ' ' + action, user.name));
+        return reply(200, { ok: true, ticket });
+    }
+    if (method === 'GET' && pathname === '/api/ai/admin/faqs') {
+        requireRole(user, AI_STAFF, req);
+        return reply(200, { faqs: aiAdmin.listFaqs({ business: url.searchParams.get('business') || '' }) });
+    }
+    if (method === 'POST' && pathname === '/api/ai/admin/faqs') {
+        requireRole(user, AI_STAFF, req);
+        const body = await readBody(req);
+        const faq = aiAdmin.saveFaq(body, user);
+        store.mutate((db) => addLog(db, 'AI常见问题', (body.id ? '更新 ' : '新增 ') + faq.business + ' ' + faq.question, user.name));
+        return reply(200, { ok: true, faq });
+    }
+    if (method === 'POST' && pathname === '/api/ai/admin/faqs/delete') {
+        requireRole(user, AI_STAFF, req);
+        const body = await readBody(req);
+        const result = aiAdmin.deleteFaq(body.id);
+        store.mutate((db) => addLog(db, 'AI常见问题', '删除 ' + result.id, user.name));
+        return reply(200, Object.assign({ ok: true }, result));
+    }
+
     /* --- 鉴权 --- */
     if (method === 'POST' && pathname === '/api/auth/login') {
         if (!limiter.hit('login:' + ctx.ip, 20, 60 * 1000)) {
             throw new HttpError(429, '登录过于频繁，请稍后再试', 'RATE_LIMITED');
         }
-        if (!DEMO_AUTH) throw new HttpError(501, '演示登录已关闭，请使用微信登录', 'DEMO_LOGIN_DISABLED');
         const body = await readBody(req);
+        const account = String(body.account || body.username || body.phone || '').trim();
+        const password = String(body.password || '');
+        if (account && password) {
+            const found = store.db.users.find((u) => !u.disabled
+                && ((u.username && u.username === account) || (u.phone && u.phone === account)));
+            if (!found || !found.passwordHash || !verifyPassword(password, found.passwordHash)) {
+                throw unauthorized('账号或密码不正确');
+            }
+            if ([ROLES.ADMIN, ROLES.OPERATOR, ROLES.DUTY].indexOf(found.role) < 0) {
+                throw forbidden('该账号无后台登录权限');
+            }
+            const token = authService.issue(found);
+            store.mutate((db) => addLog(db, '登录', found.name, found.name));
+            return reply(200, { token, user: publicUser(found) });
+        }
+        if (!DEMO_AUTH) throw new HttpError(501, '演示登录已关闭，请使用账号密码登录或微信登录', 'DEMO_LOGIN_DISABLED');
         const role = Object.keys(ROLES).map((k) => ROLES[k]).indexOf(body.role) >= 0 ? body.role : '';
         const found = store.db.users.find((u) =>
             (body.phone && u.phone === body.phone) || (role && u.role === role));

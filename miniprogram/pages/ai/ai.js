@@ -110,7 +110,12 @@ Page({
                     this.sessions[bizId] = res.data.sessionId;
                     this.saveSessions();
                 }
-                if (idx >= 0) list[idx] = { id: pendingId, role: 'assistant', text: res.data.answer || '（没有返回内容）' };
+                if (idx >= 0) {
+                    var extra = '';
+                    if (res.data.source === 'faq') extra += '〔预设答案〕';
+                    if (res.data.needHuman) extra += '〔已转人工，值班同学会通过微信联系你〕';
+                    list[idx] = { id: pendingId, role: 'assistant', text: (res.data.answer || '（没有返回内容）') + (extra ? '\n\n' + extra : '') };
+                }
             } else if (idx >= 0) {
                 list[idx] = { id: pendingId, role: 'assistant', text: '发送失败：' + (res.error || '请稍后再试'), error: true };
             }

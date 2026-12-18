@@ -17,18 +17,17 @@
     </div>
     <div class="login-body">
       <div class="field">
-        <label for="token-input">演示 Token</label>
-        <input id="token-input" type="text" placeholder="请输入 token，例如 token-admin" autocomplete="off">
+        <label for="account-input">值班 / 管理员账号</label>
+        <input id="account-input" type="text" placeholder="输入账号或手机号" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="password-input">密码</label>
+        <input id="password-input" type="password" placeholder="输入密码" autocomplete="current-password">
       </div>
       <div class="login-actions">
         <button id="login-btn" class="btn btn-primary">登录</button>
       </div>
-      <div class="quick-login">
-        <span class="quick-login-label">快速登录：</span>
-        <button class="btn btn-sm" data-role="admin">管理员</button>
-        <button class="btn btn-sm" data-role="operator">运营</button>
-      </div>
-      <p class="login-tip">使用前请先启动后端服务，详见 README.md。</p>
+      <p class="login-tip">值班账号可处理人工工单；演示固定 token 已关闭。</p>
       <div id="login-error" class="login-error hidden"></div>
     </div>
   </div>
@@ -44,6 +43,9 @@
     <nav class="sidebar-nav">
       <a href="#overview" class="nav-item" data-page="overview">概览</a>
       <a href="#ai" class="nav-item" data-page="ai">AI 店长</a>
+      <a href="#handoff" class="nav-item" data-page="handoff">人工工单 <span id="handoff-badge" class="nav-badge hidden">0</span></a>
+      <a href="#faqs" class="nav-item" data-page="faqs">常见问题</a>
+      <a href="#aistats" class="nav-item" data-page="aistats">AI 看板</a>
       <a href="#orders" class="nav-item" data-page="orders">订单管理</a>
       <a href="#statistics" class="nav-item" data-page="statistics">经营统计</a>
       <a href="#products" class="nav-item" data-page="products">商品管理</a>
@@ -71,6 +73,9 @@
 <script src="js/api.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/handoff.js"></script>
+<script src="js/faqs.js"></script>
+<script src="js/aistats.js"></script>
 <script src="js/orders.js"></script>
 <script src="js/statistics.js"></script>
 <script src="js/products.js"></script>

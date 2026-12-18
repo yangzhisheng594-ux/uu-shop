@@ -5,19 +5,20 @@
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const assert = require('assert');
 const { spawn } = require('child_process');
 
 const PORT = 8902;
 const MOCK_PORT = 8911;
 const BASE = 'http://127.0.0.1:' + PORT;
-const DB_FILE = path.join(__dirname, 'data', 'db.json');
-const BACKUP = DB_FILE + '.ai-test-backup';
+const DB_FILE = path.join(os.tmpdir(), 'uu-test-ai-' + process.pid + '.db');
 
-function request(method, urlPath, body) {
+function request(method, urlPath, body, token) {
     return new Promise((resolve, reject) => {
         const data = body ? JSON.stringify(body) : '';
         const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['X-UU-Token'] = token;
         if (data) headers['Content-Length'] = Buffer.byteLength(data);
         const req = http.request(BASE + urlPath, { method, headers }, (res) => {
             let raw = '';
@@ -58,9 +59,14 @@ function startMock() {
                 return;
             }
             const cont = body.conversation_id === 'conv-1' && body.parent_message_id === 'msg-1';
+            const answer = body.query === 'FALLBACK'
+                ? '这个我确认一下，马上让值班同学回你'
+                : (body.query === 'APPFALLBACK'
+                    ? '查成绩去教务系统，具体入口以教务处通知为准。 这个我确认一下，马上让值班同学回你。'
+                    : (cont ? 'mock-second' : (body.conversation_id ? 'new-conversation' : 'mock-first')));
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({
-                answer: cont ? 'mock-second' : (body.conversation_id ? 'new-conversation' : 'mock-first'),
+                answer: answer,
                 conversation_id: 'conv-1',
                 id: 'msg-1',
                 metadata: { usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12, latency: 0.5 } },
@@ -71,7 +77,6 @@ function startMock() {
 }
 
 async function main() {
-    if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, BACKUP);
     const mock = startMock();
     await new Promise((resolve) => mock.server.listen(MOCK_PORT, '127.0.0.1', resolve));
 
@@ -79,9 +84,16 @@ async function main() {
         env: Object.assign({}, process.env, {
             UU_SKIP_DOTENV: '1',
             PORT: String(PORT),
+            DEMO_AUTH: '0',
+            SESSION_SECRET: 'test-secret-ai',
+            UU_DB_FILE: DB_FILE,
             DIFY_API_BASE: 'http://127.0.0.1:' + MOCK_PORT + '/v1',
             AI_KEY_YOUXUAN: 'app-test-secret',
             AI_KEY_SHEJIE: '',
+            DUTY_ACCOUNT_1: '09757',
+            DUTY_PASSWORD_1: 'test-pass-09757',
+            DUTY_ACCOUNT_2: '15194468376',
+            DUTY_PASSWORD_2: 'test-pass-8376',
         }),
         stdio: 'ignore',
     });
@@ -137,15 +149,116 @@ async function main() {
             assert.equal(failed.raw.indexOf('app-test-secret'), -1);
         });
 
+        console.log('\n值班账号与演示鉴权关闭');
+        const demoMe = await request('GET', '/api/auth/me', null, 'token-admin');
+        check('DEMO_AUTH=0 时固定 token 失效', () => assert.equal(demoMe.status, 401));
+        const badLogin = await request('POST', '/api/auth/login', { account: '09757', password: 'wrong' });
+        check('密码错误被拒', () => assert.equal(badLogin.status, 401));
+        const dutyLogin = await request('POST', '/api/auth/login', { account: '09757', password: 'test-pass-09757' });
+        check('值班账号 09757 可登录', () => assert.equal(dutyLogin.status, 200));
+        check('09757 是 duty 角色', () => assert.equal(dutyLogin.data.user.role, 'duty'));
+        const dutyToken = dutyLogin.data.token;
+        const ownerLogin = await request('POST', '/api/auth/login', { account: '15194468376', password: 'test-pass-8376' });
+        check('手机号账号可登录且为 admin', () => {
+            assert.equal(ownerLogin.status, 200);
+            assert.equal(ownerLogin.data.user.role, 'admin');
+        });
+        const dutyOverview = await request('GET', '/api/admin/overview', null, dutyToken);
+        check('duty 不能访问订单运营看板', () => assert.equal(dutyOverview.status, 403));
+
+        console.log('\n常见问题预设与转人工');
+        const callsBeforeFaq = mock.calls.length;
+        const faqRes = await request('POST', '/api/ai/chat', { business: 'youxuan', message: '配送范围多大？', sessionId: 'faqtest-1' });
+        check('FAQ 命中预设答案', () => {
+            assert.equal(faqRes.status, 200);
+            assert.equal(faqRes.data.source, 'faq');
+            assert.ok(faqRes.data.answer.includes('宿舍区'));
+            assert.equal(faqRes.data.needHuman, false);
+            assert.equal(faqRes.data.sources[0].type, 'faq');
+        });
+        check('FAQ 命中不调用 Dify', () => assert.equal(mock.calls.length, callsBeforeFaq));
+
+        const kwRes = await request('POST', '/api/ai/chat', { business: 'youxuan', message: '我要退款', sessionId: 'handoff-test-1' });
+        check('退款关键词强制转人工并建工单', () => {
+            assert.equal(kwRes.status, 200);
+            assert.equal(kwRes.data.needHuman, true);
+            assert.equal(kwRes.data.reason, 'keyword:退款');
+            assert.ok(kwRes.data.ticketId);
+        });
+        const ticketId = kwRes.data.ticketId;
+        const fallbackRes = await request('POST', '/api/ai/chat', { business: 'youxuan', message: 'FALLBACK', sessionId: 'handoff-test-2' });
+        check('AI 不确定回答自动转人工', () => {
+            assert.equal(fallbackRes.data.needHuman, true);
+            assert.equal(fallbackRes.data.reason, 'ai_fallback');
+            assert.ok(fallbackRes.data.ticketId);
+        });
+        const appendedRes = await request('POST', '/api/ai/chat', { business: 'youxuan', message: 'APPFALLBACK', sessionId: 'handoff-test-3' });
+        check('正常回答末尾附带确认话术不透支转人工并清掉尾巴', () => {
+            assert.equal(appendedRes.data.needHuman, false);
+            assert.equal(appendedRes.data.reason, '');
+            assert.ok(!appendedRes.data.ticketId);
+            assert.ok(appendedRes.data.answer.includes('教务系统'));
+            assert.ok(!appendedRes.data.answer.includes('这个我确认一下'));
+        });
+        const again = await request('POST', '/api/ai/chat', { business: 'youxuan', message: '还是不退款就投诉', sessionId: 'handoff-test-1' });
+        check('同一会话重复触发复用未结工单', () => assert.equal(again.data.ticketId, ticketId));
+
+        const tickets = await request('GET', '/api/ai/admin/tickets?status=open', null, dutyToken);
+        check('值班账号可查看工单列表', () => {
+            assert.equal(tickets.status, 200);
+            assert.ok(tickets.data.tickets.some((t) => t.id === ticketId));
+            assert.ok(tickets.data.counts.pending >= 2);
+        });
+        const detail = await request('GET', '/api/ai/admin/tickets/' + ticketId, null, dutyToken);
+        check('工单详情带会话记录', () => {
+            assert.equal(detail.status, 200);
+            assert.ok(detail.data.transcript.length >= 2);
+        });
+        const claim = await request('POST', '/api/ai/admin/tickets/' + ticketId, { action: 'claim' }, dutyToken);
+        check('值班账号认领工单', () => {
+            assert.equal(claim.status, 200);
+            assert.equal(claim.data.ticket.status, 'processing');
+            assert.equal(claim.data.ticket.assigneeAccount, '09757');
+        });
+        const reply = await request('POST', '/api/ai/admin/tickets/' + ticketId, { action: 'reply', text: '已微信联系用户处理退款' }, dutyToken);
+        check('工单记录回复内容', () => {
+            assert.equal(reply.status, 200);
+            assert.equal(reply.data.ticket.notes.length, 1);
+            assert.equal(reply.data.ticket.notes[0].text, '已微信联系用户处理退款');
+        });
+        const resolved = await request('POST', '/api/ai/admin/tickets/' + ticketId, { action: 'resolve' }, dutyToken);
+        check('工单可标记已解决', () => assert.equal(resolved.data.ticket.status, 'resolved'));
+        const stats = await request('GET', '/api/ai/admin/stats', null, dutyToken);
+        check('AI 看板统计到提问与转人工', () => {
+            assert.equal(stats.status, 200);
+            assert.ok(stats.data.totals.questions >= 5);
+            assert.ok(stats.data.totals.handoffCount >= 2);
+            assert.ok(stats.data.totals.resolvedTickets >= 1);
+        });
+
+        console.log('\n常见问题库管理');
+        const faqList = await request('GET', '/api/ai/admin/faqs', null, dutyToken);
+        check('值班账号可看常见问题库', () => {
+            assert.equal(faqList.status, 200);
+            assert.ok(faqList.data.faqs.length >= 90);
+        });
+        const faqCreate = await request('POST', '/api/ai/admin/faqs', {
+            business: 'youxuan', question: '能送女生宿舍楼下吗？', answer: '可以送到下单时选择的宿舍区点位。',
+        }, dutyToken);
+        check('新增常见问题成功', () => assert.equal(faqCreate.status, 200));
+        const faqDup = await request('POST', '/api/ai/admin/faqs', {
+            business: 'youxuan', question: '能送女生宿舍楼下吗', answer: '重复',
+        }, dutyToken);
+        check('同业务重复问题被拒', () => assert.equal(faqDup.status, 409));
+        const faqDel = await request('POST', '/api/ai/admin/faqs/delete', { id: faqCreate.data.faq.id }, dutyToken);
+        check('删除常见问题成功', () => assert.equal(faqDel.status, 200));
+
         console.log('\n通过 ' + passed + ' 项');
     } finally {
         child.kill();
         mock.server.close();
-        if (fs.existsSync(BACKUP)) {
-            fs.copyFileSync(BACKUP, DB_FILE);
-            fs.unlinkSync(BACKUP);
-        } else if (fs.existsSync(DB_FILE)) {
-            fs.unlinkSync(DB_FILE);
+        for (const suffix of ['', '-wal', '-shm']) {
+            try { if (fs.existsSync(DB_FILE + suffix)) fs.unlinkSync(DB_FILE + suffix); } catch (error) { /* 忽略清理失败 */ }
         }
     }
 }

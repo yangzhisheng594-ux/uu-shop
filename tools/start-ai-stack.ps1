@@ -5,6 +5,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $logDir = Join-Path $root 'server\data\logs'
 if (-not (Test-Path -LiteralPath $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
 
+# 每次启动前重建 server/public，避免后台/跑腿页改了源码但当前端是旧版本
+& node (Join-Path $root 'tools\build-public.js') | Out-Host
+if ($LASTEXITCODE -ne 0) { Write-Host '构建 server/public 失败，已中止'; exit 1 }
+
 function Test-Port([int]$port) {
     try {
         $client = New-Object System.Net.Sockets.TcpClient

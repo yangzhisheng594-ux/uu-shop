@@ -1,0 +1,866 @@
+[
+  {
+    "id": "faq_youxiao_01",
+    "business": "youxiao",
+    "question": "华农宿舍洗衣机怎么报修？",
+    "answer": "找宿管登记，或按楼栋公告的后勤报修入口提交，写明楼栋房间号、机器编号、故障现象与发生时间，并附照片或视频。具体入口以楼内通知为准。",
+    "enabled": true,
+    "source": "washi",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_01",
+    "business": "ziliao",
+    "question": "安卓包多大？",
+    "answer": "约 67 MB；占空间主要是资源包与语音引擎，可按需下载。",
+    "enabled": true,
+    "source": "download",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_01",
+    "business": "ujidian",
+    "question": "U绩点在哪里上课？",
+    "answer": "U绩点有校内固定场地，也可按实际情况线上进行；具体地点与时段微信沟通确认。",
+    "enabled": true,
+    "source": "ujidian",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_01",
+    "business": "youxuan",
+    "question": "配送范围多大？",
+    "answer": "按宿舍区与校园内点位划定，可选范围以下单页显示为准；范围外客服会提前说明，不会先收钱。",
+    "enabled": true,
+    "source": "youxuan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_02",
+    "business": "ujidian",
+    "question": "U绩点辅导是什么？",
+    "answer": "友友校园旗下的华农学业辅导业务，由高分与保研上岸的学长学姐提供保研规划、期末答疑与一对一辅导，先沟通科目目标时间再匹配老师。",
+    "enabled": true,
+    "source": "ujidian",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_02",
+    "business": "youxuan",
+    "question": "东西丢了坏了怎么办？",
+    "answer": "收到当场核对拍照，通过小程序或客服反馈订单与问题，按客服确认的方案补送或赔付；快递本身破损由快递公司负责。",
+    "enabled": true,
+    "source": "youxuan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_01",
+    "business": "mcn",
+    "question": "能看到案例吗？",
+    "answer": "不公开挂网页，沟通时按你的行业给已获授权的执行记录与后台数据区间。",
+    "enabled": true,
+    "source": "coop",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_02",
+    "business": "youxiao",
+    "question": "校园卡丢了怎么办？",
+    "answer": "先线上挂失冻结余额，再带身份证明到校园卡服务中心或自助补卡机补办；补办后确认门禁与借阅权限是否同步。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zhipin_01",
+    "business": "zhipin",
+    "question": "学生怎么投递岗位？",
+    "answer": "先在小程序完成认证，认证通过后查看岗位与宣讲会并投递，投递记录也能在小程序里看；具体岗位要求、薪资和截止时间以岗位页实际显示为准。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_03",
+    "business": "youxiao",
+    "question": "你们修洗衣机吗？",
+    "answer": "不修。友友舍洁只做宿舍清洁与洗衣机槽清洗，不做维修；硬件故障找学校后勤、宿管或品牌售后。",
+    "enabled": true,
+    "source": "washi",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_01",
+    "business": "shejie",
+    "question": "要提前多久预约？",
+    "answer": "常规提前 1 到 3 天；毕业季和开学季更早；急单先加微信问档期，以客服确认为准。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_02",
+    "business": "ziliao",
+    "question": "第一次打开要做什么？",
+    "answer": "选学院与专业、拉取资源包（需联网）、试一次离线刷题确认断网也能用；语音引擎可按需再装。",
+    "enabled": true,
+    "source": "download",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zhipin_02",
+    "business": "zhipin",
+    "question": "招聘方让我交培训费，靠谱吗？",
+    "answer": "不靠谱，先停止。正规招聘不会向学生收押金、培训费、服装费，也不要提供身份证正反面、银行卡或验证码；马上联系客服微信 pengyou70956。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_04",
+    "business": "youxiao",
+    "question": "华农校历在哪查？",
+    "answer": "教务处按学期发布的校历文件，看清学年与学期；调休与调课看补充通知，考试日以考试安排为准。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_05",
+    "business": "youxiao",
+    "question": "洗衣机漏电或有焦味怎么办？",
+    "answer": "立即断电并停止使用，人离开积水区域，先关该路空开再处理，随后报修，不要通电重试。",
+    "enabled": true,
+    "source": "washi",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_03",
+    "business": "ziliao",
+    "question": "怎么更新？",
+    "answer": "APP 内检查更新，或回本页下载新包覆盖安装；覆盖安装不丢笔记，但更新前建议备份。",
+    "enabled": true,
+    "source": "download",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_03",
+    "business": "ujidian",
+    "question": "保研哪些学校适合华农学生？",
+    "answer": "按路径判断更实用：同专业强校、交叉方向、本校直博、科研院所、专业硕士。能否投、要不要先修课以当年招生简章为准。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zhipin_03",
+    "business": "zhipin",
+    "question": "平台能保证我拿到 offer 吗？",
+    "answer": "不能承诺 offer、面试机会或招聘效果；平台只做信息撮合，岗位真实性以平台审核和企业提供为准，AI 不替任何企业背书。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zulin_01",
+    "business": "zulin",
+    "question": "电动车能租吗？",
+    "answer": "口径以微信咨询为准：涉及车况、保险、充电与停放，规则更复杂，本页不写承诺性条款。",
+    "enabled": true,
+    "source": "zulin",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_bookcycle_01",
+    "business": "bookcycle",
+    "question": "我想卖教材，直接发布就行吗？",
+    "answer": "要先做学籍认证：上传企业微信截图，管理员审核通过后才能发布和购买。发布时填书名、专业、年级、成色和价格。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_04",
+    "business": "ziliao",
+    "question": "资料哭支持哪些设备？",
+    "answer": "Android 7.0 及以上 arm64，安装包约 67MB；Windows x64、Win10 及以上，安装包约 21MB。版本与大小以下载页为准。",
+    "enabled": true,
+    "source": "ziliao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_03",
+    "business": "youxuan",
+    "question": "多久能送到？",
+    "answer": "给的是时段不是分钟承诺，受上课、排队、天气影响；急单在备注写清时间要求，客服确认能否满足。",
+    "enabled": true,
+    "source": "youxuan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shuba_01",
+    "business": "shuba",
+    "question": "我想问某个商品有没有货",
+    "answer": "有没有货、价格和库存我这里查不到，加微信 pengyou70956 让值班同学确认，或者到店找值班同学。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_05",
+    "business": "ziliao",
+    "question": "资料哭是什么？",
+    "answer": "面向大学生的离线学习资料库 APP：按学院专业课程查真题与课件、离线刷题、课堂录音转写，本地优先，资料不上云。",
+    "enabled": true,
+    "source": "ziliao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shuba_02",
+    "business": "shuba",
+    "question": "线报群怎么报单？",
+    "answer": "书吧有微信报单和线报群事务，具体是哪个活动或商品告诉我，我记录需求并转值班同学，不承诺线报一定有效或有货。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shuba_03",
+    "business": "shuba",
+    "question": "友友书吧在哪？营业到几点？",
+    "answer": "具体地址和营业时间目前没配置给我，这个我确认一下，马上让值班同学回你；也可以加客服微信 pengyou70956。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_06",
+    "business": "youxiao",
+    "question": "这个页面是谁在维护？",
+    "answer": "友友校园（华农学生团队）。只做信息入口索引，具体规定以学校与学院当学期通知为准。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_07",
+    "business": "youxiao",
+    "question": "洗衣机故障代码怎么看？",
+    "answer": "代码含义按品牌机型不同，以机身说明贴纸或品牌售后为准。进水类多为停水或滤网堵，排水类多为排水管或地漏堵，门锁类多为门未关到位。",
+    "enabled": true,
+    "source": "washi",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_04",
+    "business": "ujidian",
+    "question": "华农保研先看什么？",
+    "answer": "先看本学院当年推免实施细则与专业排名口径，再看绩点、英语、科研竞赛加分与时间线，不要用外院比例套自己。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_06",
+    "business": "ziliao",
+    "question": "装了打不开怎么办？",
+    "answer": "安卓确认系统版本与 arm64、重下安装包；Windows 确认 64 位 Win10 以上、解除文件锁定；仍不行发报错截图给客服。",
+    "enabled": true,
+    "source": "download",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_05",
+    "business": "ujidian",
+    "question": "华农保研需要什么条件？",
+    "answer": "分三层：硬门槛（无不及格、排名进比例、英语达线）、加分项（科研竞赛论文等，上限见细则附件）、流程条件（拿到资格还要通过目标院校考核）。各项以学院当年细则为准。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_02",
+    "business": "mcn",
+    "question": "可以只投一个渠道吗？",
+    "answer": "可以。单渠道也接，写明周期、素材要求与数据回收方式；组合投放通常单价更低，因为执行成本摊薄。",
+    "enabled": true,
+    "source": "coop",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_07",
+    "business": "ziliao",
+    "question": "安装被拦截怎么办？",
+    "answer": "确认来源是本页直链、文件名一致，再选择仍要运行；不放心先校验 SHA256，值对得上再放行。",
+    "enabled": true,
+    "source": "download",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_bookcycle_02",
+    "business": "bookcycle",
+    "question": "书循环走快递吗？",
+    "answer": "不走快递，只做校内线下当面交付；选专业和年级后看同专业同学在流转的教材和求购帖。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_02",
+    "business": "shejie",
+    "question": "可以只洗洗衣机槽吗？",
+    "answer": "可以单独约洗衣机槽清洗，是否上门与清洗范围以客服确认为准。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_06",
+    "business": "ujidian",
+    "question": "怎么联系导师？保研要推荐信吗？",
+    "answer": "邮件标题写明姓名-学校-专业-意向方向-推免自荐，正文三段并附简历成绩单。推荐信多数院校要 2 封、副教授及以上，以当年通知为准。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_07",
+    "business": "ujidian",
+    "question": "U绩点怎么匹配老师？",
+    "answer": "四步：发科目年级目标与时间，评估所需次数与形式，匹配同方向学长学姐，试听或直接开课。信息仅用于匹配。",
+    "enabled": true,
+    "source": "ujidian",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_08",
+    "business": "youxiao",
+    "question": "华农宿舍洗衣机坏了第一步做什么？",
+    "answer": "先断电，确认是否停水或跳闸，检查衣物是否偏心堆叠；不要自行拆机，记录不进水、不排水、不脱水、异响或故障代码并拍照。",
+    "enabled": true,
+    "source": "washi",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_08",
+    "business": "ujidian",
+    "question": "U绩点可以先试听吗？",
+    "answer": "试听能否安排、时长、是否收费按老师档期确认，加微信 pengyou70956 说科目与年级获取可约时间。",
+    "enabled": true,
+    "source": "ujidian",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_03",
+    "business": "mcn",
+    "question": "怎么合作？",
+    "answer": "加微信 pengyou70956，发品牌、目标、预算区间与时间要求，24 小时内给初步方案，确认后执行并回收数据。",
+    "enabled": true,
+    "source": "coop",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_04",
+    "business": "mcn",
+    "question": "报价包含什么？",
+    "answer": "按渠道与周期算，报价里写清含不含物料设计、拍摄样品、线下物料制作与运输，并标注报价有效期。",
+    "enabled": true,
+    "source": "coop",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zhipin_04",
+    "business": "zhipin",
+    "question": "投简历要交钱吗？",
+    "answer": "不用，平台不向学生收费；正规招聘也不会收押金、培训费、服装费，遇到要先交钱的直接停止并联系客服。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_05",
+    "business": "mcn",
+    "question": "友友校园能帮商家做什么？",
+    "answer": "五种形式：公众号推文、社群海报、短视频、线下摆摊与活动、招聘合作，面向华农及武汉高校学生，按方案组合。",
+    "enabled": true,
+    "source": "coop",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_04",
+    "business": "youxuan",
+    "question": "怎么下单？",
+    "answer": "微信搜 UU优选 小程序或扫码，选服务、填位置与联系方式、写清备注，按页面提示支付；搜不到就加客服微信下单。",
+    "enabled": true,
+    "source": "youxuan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shuba_04",
+    "business": "shuba",
+    "question": "你们几点有人在店里？",
+    "answer": "周聪聪一般下午 2 点到店处理微信消息、报单、结账和发线报；当天是否在店和具体营业时间，让值班同学确认更准。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_08",
+    "business": "ziliao",
+    "question": "华农期末真题怎么找？",
+    "answer": "打开资料哭，选学院与专业，按课程名或年份筛选，加入复习集或直接离线刷题。资料覆盖以 APP 内实际可查为准。",
+    "enabled": true,
+    "source": "ziliao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zhipin_05",
+    "business": "zhipin",
+    "question": "企业想发招聘要提供什么？",
+    "answer": "需要提供公司名称、岗位名称与需求、招聘对象是实习还是校招、工作地点、薪资范围、发布周期和联系方式；能否发布以平台审核结果为准，按发布周期报价，先加微信沟通。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_06",
+    "business": "mcn",
+    "question": "哪些合作不接？",
+    "answer": "刷量刷单、虚假宣传、诱导分享裂变、拉人头式代理、买卖学生个人信息，这五类一律不接。",
+    "enabled": true,
+    "source": "coop",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_09",
+    "business": "youxiao",
+    "question": "宿舍东西坏了找谁？",
+    "answer": "先找宿管，涉及水电线路与公共设备走后勤报修或学校报修平台；报修说清楼栋房号、设施、故障现象、起始时间与联系方式。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_bookcycle_03",
+    "business": "bookcycle",
+    "question": "对方手机号在哪看？",
+    "answer": "列表页不公开卖家号码；只有订单达成后，按对方设置的可见性显示，可选公开、仅交易对方或不公开。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_05",
+    "business": "youxuan",
+    "question": "费用怎么算？",
+    "answer": "商品或服务实际成本加跑腿费：超市代购按超市原价结算，跑腿费单独收，金额以下单页或客服报价为准。",
+    "enabled": true,
+    "source": "youxuan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_09",
+    "business": "ziliao",
+    "question": "能把 PDF 或课件导入资料哭吗？",
+    "answer": "支持情况以当前版本实际格式与导入入口为准。只导入自己有权使用的材料，不导入盗版或他人付费资料。",
+    "enabled": true,
+    "source": "ziliao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_10",
+    "business": "youxiao",
+    "question": "华农成绩查询在哪？",
+    "answer": "同一套教务系统的成绩模块。有疑问走成绩复核，找任课老师或学院教学秘书，注意复核截止时间。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zulin_02",
+    "business": "zulin",
+    "question": "押金多少、什么时候退？",
+    "answer": "按设备价值与租期定，咨询时报明确数字；完好归还复验后当场或当日退回，转账到账时间以实际为准。",
+    "enabled": true,
+    "source": "zulin",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zulin_03",
+    "business": "zulin",
+    "question": "能租几天？可以延租吗？",
+    "answer": "按天计费，长租有优惠；延租提前联系确认后续排期，不打招呼晚还会影响下一单并可能按约定计费。",
+    "enabled": true,
+    "source": "zulin",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_09",
+    "business": "ujidian",
+    "question": "U绩点的老师是谁？",
+    "answer": "华农在读或刚毕业的高分学生、保研上岸的学长学姐。按科目成绩、保研背景、讲课经验、方向匹配四项筛选，不虚构名师头衔。",
+    "enabled": true,
+    "source": "ujidian",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_10",
+    "business": "ujidian",
+    "question": "华农保研名额怎么查？",
+    "answer": "查学院官网的推免细则与公示、学校教务处与研究生院通知、往年推免名单估规模。名额每年调整，以当年公示为准。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_11",
+    "business": "youxiao",
+    "question": "华农选课入口怎么找？",
+    "answer": "一般挂在教务处页面的教务系统里，选课按学院与年级分批开放；入口网址以教务处公布为准，高峰期建议用电脑。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_12",
+    "business": "youxiao",
+    "question": "公共洗衣机卫生怎么保持？",
+    "answer": "用完开门通风、擦干门封圈、不洗鞋和地毯；门封内侧与洗涤剂盒最易积霉。深度清洗建议每学期至少一次。",
+    "enabled": true,
+    "source": "washi",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_13",
+    "business": "youxiao",
+    "question": "宿舍跳闸怎么办？",
+    "answer": "先关掉大功率电器看是否恢复，仍不恢复找宿管或后勤；不要自己动配电箱、不要私拉线路，闻到焦味立即断电报修。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_03",
+    "business": "shejie",
+    "question": "清洁后不满意怎么办？",
+    "answer": "24 小时内反馈具体位置与照片，安排返工补做。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zulin_04",
+    "business": "zulin",
+    "question": "UU租赁租什么？",
+    "answer": "主要是拍摄相关设备：相机、稳定器、补光灯等，适合毕业照、社团活动、短视频；具体机型与库存以咨询当时为准。",
+    "enabled": true,
+    "source": "zulin",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_10",
+    "business": "ziliao",
+    "question": "怎么校验安装包？",
+    "answer": "PowerShell 执行 Get-FileHash 文件名 -Algorithm SHA256，结果与页面上的校验值逐位比对，不一致就重下。",
+    "enabled": true,
+    "source": "download",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_11",
+    "business": "ujidian",
+    "question": "U绩点多少钱？",
+    "answer": "一对一低至 150 元/小时，课程区间 150–200 元/小时，按科目、老师、时长与班型确认，先咨询再报价，以实际沟通为准。",
+    "enabled": true,
+    "source": "ujidian",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_12",
+    "business": "ujidian",
+    "question": "华农保研时间线怎么排？",
+    "answer": "3-4 月定方向备材料，5-6 月投夏令营，7 月参营，8-9 月预推免，9 月推免系统填报与确认。具体节点以学院通知为准。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_11",
+    "business": "ziliao",
+    "question": "资料哭怎么更新？",
+    "answer": "应用内检测更新，或到官网下载页下新包覆盖安装；覆盖安装前建议先备份笔记与复习集。",
+    "enabled": true,
+    "source": "ziliao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zulin_05",
+    "business": "zulin",
+    "question": "设备坏了丢了怎么赔？",
+    "answer": "以租前验机单为准：正常损耗不赔，人为损坏或丢失按维修报价或设备价值赔，从押金扣除，不足补差。",
+    "enabled": true,
+    "source": "zulin",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_bookcycle_04",
+    "business": "bookcycle",
+    "question": "书循环要在哪付款？",
+    "answer": "平台是校园公益项目，不做商业支付、不扣款，也不需要在线付款；校内当面交付时双方自行确认。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_06",
+    "business": "youxuan",
+    "question": "能代取证件或代办业务吗？",
+    "answer": "不接需要身份验证的代办，如代取证件、代办银行业务；贵重、易碎、证件类建议不走跑腿。",
+    "enabled": true,
+    "source": "youxuan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_04",
+    "business": "shejie",
+    "question": "华农宿舍清洁怎么预约？",
+    "answer": "三步：拍 3 张脏乱点照片、说明是日常保洁还是深度保洁或开荒保洁、发楼栋与期望时间。客服按图和楼栋给范围与报价。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_12",
+    "business": "ziliao",
+    "question": "Windows 包多大？",
+    "answer": "约 21 MB；下载后建议用 SHA256 校验，值与本页一致再安装。",
+    "enabled": true,
+    "source": "download",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_05",
+    "business": "shejie",
+    "question": "可以开收据或发票吗？",
+    "answer": "可提供收据；发票以实际经营主体资质为准，加微信 pengyou70956 确认。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_06",
+    "business": "shejie",
+    "question": "华农宿舍保洁多少钱？",
+    "answer": "卫浴组合清洁：轻度污染 38 元、重度污染 58 元。整套宿舍保洁按房间数、区域、是否需要洗衣机槽清洗报价，先发图再给价。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_13",
+    "business": "ujidian",
+    "question": "保研和考研怎么选？",
+    "answer": "从绩点排名、科研基础、时间成本、目标院校四维度对比。保研忙 3 到 9 月，考研集中在 9 到 12 月。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_14",
+    "business": "ujidian",
+    "question": "能保证保研或不挂科吗？",
+    "answer": "不能保证，也不做此承诺。只承诺按约定课时授课、课后答疑、阶段反馈，退改规则以沟通确认的版本为准。",
+    "enabled": true,
+    "source": "ujidian",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_15",
+    "business": "ujidian",
+    "question": "绩点排名在边缘怎么办？",
+    "answer": "先找教学秘书核对口径与排名，确认是否真在资格线内；然后保研、考研、就业三线并行，不押注单一路径。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_bookcycle_05",
+    "business": "bookcycle",
+    "question": "认证一般多久通过？",
+    "answer": "这个我确认一下，马上让值班同学回你。认证状态有未提交、审核中、已通过和已驳回。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_07",
+    "business": "shejie",
+    "question": "洗衣机槽多久清洗一次？",
+    "answer": "建议每学期至少 1 次；公共洗衣机使用频繁可以加密。只做清洗，不做维修，维修找宿管、后勤或品牌售后。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_14",
+    "business": "youxiao",
+    "question": "公共洗衣机不脱水怎么办？",
+    "answer": "先检查衣物偏心、超载、排水管被压或地漏堵塞，排水不畅时机器不会进入脱水程序。三项排除后仍不脱水就停用报修，不要反复硬跑。",
+    "enabled": true,
+    "source": "washi",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_07",
+    "business": "youxuan",
+    "question": "UU优选是什么？",
+    "answer": "华农校内跑腿代购小程序：代拿快递、超市原价代买加少量跑腿费、打印店顺路送件、预装资料 U 盘。",
+    "enabled": true,
+    "source": "youxuan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zhipin_06",
+    "business": "zhipin",
+    "question": "狮山直聘是干嘛的？",
+    "answer": "华中农业大学单校校招微信小程序，学生看岗位和宣讲会并投递，企业可以认领公司、发布岗位；平台只做信息撮合，不向学生收费。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_zulin_06",
+    "business": "zulin",
+    "question": "怎么取还？",
+    "answer": "校园内自提，约定地点与时间窗；取件当面验机并拍视频留底，归还当面复验，延期要提前联系看排期。",
+    "enabled": true,
+    "source": "zulin",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_16",
+    "business": "ujidian",
+    "question": "华农保研能去哪些学校？",
+    "answer": "按专业匹配、导师方向、地域成本、往年公开信息四个维度打分，再分冲刺、稳妥、保底三档各投 2-4 个，不承诺录取结果。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_13",
+    "business": "ziliao",
+    "question": "资料哭需要联网吗？",
+    "answer": "下载资料后可离线查资料、离线刷题；首次拉取资源、语音模型按需下载、版本更新时需要网络。",
+    "enabled": true,
+    "source": "ziliao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shuba_05",
+    "business": "shuba",
+    "question": "书吧能打印吗？",
+    "answer": "店里有打印相关服务，日常由周聪聪负责，欧阳为龙的自营打印店在老板不在时帮忙看店；价格和取件时间要值班同学确认，我不猜价格。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_07",
+    "business": "mcn",
+    "question": "合作效果怎么保证？",
+    "answer": "只承诺可核对交付与数据回收，不承诺销量与到场人数；建议先小额试投一个渠道，看数据再加。",
+    "enabled": true,
+    "source": "coop",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_17",
+    "business": "ujidian",
+    "question": "保研简历怎么写？",
+    "answer": "一页纸四块：教育背景（含排名核心课）、科研竞赛、实践、技能。每条写动作加结果加数字，数字必须真实可追问。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxiao_15",
+    "business": "youxiao",
+    "question": "华农快递点在哪？",
+    "answer": "按校区和宿舍区分布，以取件短信、驿站 App 或快递公司小程序写明的站点与取件码为准，别按攻略走。",
+    "enabled": true,
+    "source": "youxiao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_shejie_08",
+    "business": "shejie",
+    "question": "友友舍洁服务包含哪些区域？",
+    "answer": "卫浴（马桶、洗手台、地面、墙面）、阳台、桌面与床板、柜面、空调滤网、洗衣机槽（按需）。不提供搬家、家电维修、除甲醛。",
+    "enabled": true,
+    "source": "shejie",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ziliao_14",
+    "business": "ziliao",
+    "question": "资料哭的录音会上传吗？",
+    "answer": "产品原则是本地优先、资料不上云，录音与资料保存在本机。若某版本转写需要联网，界面会明确提示，不做静默上传。",
+    "enabled": true,
+    "source": "ziliao",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_18",
+    "business": "ujidian",
+    "question": "保研面试问什么？",
+    "answer": "高频五问：1 分钟自我介绍、科研细节、为什么选这个方向、英语问答、未来规划。准备回答骨架而非背稿。",
+    "enabled": true,
+    "source": "baoyan",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_bookcycle_06",
+    "business": "bookcycle",
+    "question": "华农书循环怎么买书？",
+    "answer": "在 H5 网页版或微信小程序里，先选专业和年级，看同专业同学在流转的教材，点“确认购买”只是锁定，不扣款；然后校内当面交付、验书，双方确认完成。",
+    "enabled": true,
+    "source": "prompt-facts",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_ujidian_19",
+    "business": "ujidian",
+    "question": "保研简历应该怎么写比较好？",
+    "answer": "一页纸四块：教育背景（含排名核心课）、科研竞赛、实践、技能。每条写动作加结果加数字，数字必须真实可追问。",
+    "enabled": true,
+    "source": "verified_faq",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_08",
+    "business": "youxuan",
+    "question": "UU优选能帮我代拿快递吗？",
+    "answer": "可以。UU优选是华农校内跑腿代购小程序：代拿快递、超市原价代买加少量跑腿费、打印店顺路送件、预装资料 U 盘；下单可在小程序或加客服微信 pengyou70956。",
+    "enabled": true,
+    "source": "verified_faq",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_youxuan_09",
+    "business": "youxuan",
+    "question": "东西送到的时候发现坏了怎么处理？",
+    "answer": "收到当场核对拍照，通过小程序或客服反馈订单与问题，按客服确认的方案补送或赔付；快递本身破损由快递公司负责。",
+    "enabled": true,
+    "source": "verified_faq",
+    "updatedAt": 0
+  },
+  {
+    "id": "faq_mcn_08",
+    "business": "mcn",
+    "question": "推广能保证帮我卖多少单吗？",
+    "answer": "只承诺可核对交付与数据回收，不承诺销量与到场人数；建议先小额试投一个渠道，看数据再加。",
+    "enabled": true,
+    "source": "verified_faq",
+    "updatedAt": 0
+  }
+]

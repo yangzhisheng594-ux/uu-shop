@@ -729,3 +729,66 @@ tbody tr.clickable:hover { background: #F5F7FA; }
   .ai-bizs { flex-direction: row; flex-wrap: wrap; }
   .ai-chat { min-height: 460px; }
 }
+
+/* ---------- AI 人工工单 / 常见问题 / 看板 ---------- */
+.nav-badge {
+  display: inline-block; min-width: 18px; padding: 1px 5px; margin-left: 4px; border-radius: 10px;
+  background: #E8A23A; color: #fff; font-size: 11px; line-height: 16px; text-align: center;
+}
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+.field-inline { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.field-inline select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.ticket-counts { margin-left: auto; font-size: 13px; color: var(--muted); }
+.workbench { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ticket-list-card, .ticket-detail-card { min-width: 0; }
+.ticket-list { max-height: 70vh; overflow-y: auto; }
+.ticket-item { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: #fff; cursor: pointer; }
+.ticket-item:hover { background: #FAFBFD; }
+.ticket-item.active { background: #F3F7FF; box-shadow: inset 3px 0 0 var(--brand); }
+.ticket-item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+.ticket-id { font-size: 12px; color: var(--muted); }
+.ticket-biz { font-size: 12px; color: var(--muted); }
+.ticket-q { font-size: 14px; color: var(--text); margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket-meta { font-size: 12px; color: var(--muted); }
+.ticket-detail { padding: 16px 20px 20px; }
+.ticket-detail-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ticket-block { padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.ticket-block:last-child { border-bottom: 0; }
+.block-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.ticket-answer { white-space: pre-wrap; line-height: 1.65; }
+.source-row { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.source-chip { padding: 2px 8px; border-radius: 10px; background: #F0F3F8; color: #4B5563; }
+.transcript { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.chat-turn { padding: 8px 10px; border-radius: 6px; background: #F7F9FC; font-size: 13px; line-height: 1.6; }
+.chat-a { margin-top: 5px; color: #374151; }
+.chat-tag { margin-left: 8px; padding: 1px 6px; border-radius: 8px; background: #E8EEF9; color: #4054A8; font-size: 11px; }
+.notes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.ticket-note { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #FCFCFD; font-size: 13px; line-height: 1.55; }
+.note-head { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.ticket-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.badge-ai-pending { background: #FFF4E5; color: #9A6700; border-color: #F1DDB2; }
+.badge-ai-processing { background: #EEF1FA; color: #4054A8; border-color: #DCE3F3; }
+.badge-ai-resolved { background: #E8F4EE; color: #1F7A52; border-color: #C6E3D4; }
+.empty-tip { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+.faq-layout { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.faq-form-actions { display: flex; gap: 8px; }
+.faq-list-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.faq-list-head select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 220px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.data-table th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+.faq-q { max-width: 220px; }
+.faq-a { max-width: 360px; color: #4B5563; line-height: 1.55; }
+.faq-actions { white-space: nowrap; }
+.checkbox-label { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--text); }
+.ai-two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; margin-top: 16px; }
+.ai-bars { display: flex; align-items: flex-end; gap: 14px; height: 190px; padding: 8px 4px 0; }
+.ai-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
+.ai-bar-num { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.ai-bar-track { flex: 1; width: 100%; max-width: 34px; display: flex; align-items: flex-end; }
+.ai-bar-fill { width: 100%; background: var(--brand); border-radius: 4px 4px 0 0; min-height: 4px; opacity: 0.85; }
+.ai-bar-date { font-size: 12px; color: var(--muted); margin-top: 6px; }
+@media (max-width: 960px) {
+  .workbench, .faq-layout, .ai-two-col { grid-template-columns: 1fr; }
+  .ticket-list { max-height: 360px; }
+}

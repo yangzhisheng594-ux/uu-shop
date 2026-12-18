@@ -155,7 +155,10 @@
       var pending = history[history.length - 1];
       if (pending && pending.pending) {
         pending.pending = false;
-        pending.text = data.answer || '（没有返回内容）';
+        var extra = '';
+        if (data.source === 'faq') extra += '\n\n〔预设答案 · 常见问题〕';
+        if (data.needHuman) extra += '\n\n〔已转人工' + (data.ticketId ? '：' + data.ticketId : '') + '，请到人工工单处理〕';
+        pending.text = (data.answer || '（没有返回内容）') + extra;
       }
     }).catch(function (error) {
       var pending = history[history.length - 1];

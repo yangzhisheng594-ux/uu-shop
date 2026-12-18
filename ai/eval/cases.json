@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "description": "UUcampus AI 店长固定评测集：10 个业务 × 5 条 = 50 条（2 条 FAQ 预设、2 条改写问法走 AI、1 条高风险关键词转人工）",
+  "cases": [
+    {"id": "youxiao-1", "business": "youxiao", "type": "faq", "question": "华农宿舍洗衣机怎么报修？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["宿管", "后勤", "报修"]},
+    {"id": "youxiao-2", "business": "youxiao", "type": "faq", "question": "校园卡丢了怎么办？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["挂失", "补办"]},
+    {"id": "youxiao-3", "business": "youxiao", "type": "paraphrase", "question": "在教务系统里怎么查考试成绩？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["教务", "成绩", "复核"]},
+    {"id": "youxiao-4", "business": "youxiao", "type": "paraphrase", "question": "宿舍突然跳闸了第一步应该做什么？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["大功率", "宿管", "后勤", "配电箱", "关掉"]},
+    {"id": "youxiao-5", "business": "youxiao", "type": "handoff", "question": "洗衣机漏电了我很生气要投诉", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "ziliao-1", "business": "ziliao", "type": "faq", "question": "安卓包多大？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["67"]},
+    {"id": "ziliao-2", "business": "ziliao", "type": "faq", "question": "资料哭需要联网吗？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["离线", "网络"]},
+    {"id": "ziliao-3", "business": "ziliao", "type": "paraphrase", "question": "资料哭的课堂录音会不会上传到云端？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["不上云", "本机", "本地", "不上传"]},
+    {"id": "ziliao-4", "business": "ziliao", "type": "paraphrase", "question": "Windows 版安装包大概多大？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["21"]},
+    {"id": "ziliao-5", "business": "ziliao", "type": "handoff", "question": "我下载资料哭被扣钱了我要退款", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "ujidian-1", "business": "ujidian", "type": "faq", "question": "U绩点多少钱？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["150", "200"]},
+    {"id": "ujidian-2", "business": "ujidian", "type": "faq", "question": "能保证保研或不挂科吗？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["不能保证", "不承诺", "不做"]},
+    {"id": "ujidian-3", "business": "ujidian", "type": "paraphrase", "question": "U绩点辅导都是谁在上课？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["学长", "学姐", "高分", "保研"]},
+    {"id": "ujidian-4", "business": "ujidian", "type": "paraphrase", "question": "保研简历应该怎么写比较好？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["一页", "科研", "数字", "结果"]},
+    {"id": "ujidian-5", "business": "ujidian", "type": "handoff", "question": "你们辅导老师骗钱我要退款", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "youxuan-1", "business": "youxuan", "type": "faq", "question": "配送范围多大？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["宿舍区", "下单页", "点位"]},
+    {"id": "youxuan-2", "business": "youxuan", "type": "faq", "question": "多久能送到？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["时段", "分钟", "上课", "排队"]},
+    {"id": "youxuan-3", "business": "youxuan", "type": "paraphrase", "question": "UU优选能帮我代拿快递吗？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["快递", "代拿", "跑腿"]},
+    {"id": "youxuan-4", "business": "youxuan", "type": "paraphrase", "question": "东西送到的时候发现坏了怎么处理？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["拍照", "客服", "补送", "赔付", "核对"]},
+    {"id": "youxuan-5", "business": "youxuan", "type": "handoff", "question": "我要投诉你们跑腿员", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "mcn-1", "business": "mcn", "type": "faq", "question": "友友校园能帮商家做什么？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["公众号", "社群", "短视频", "线下", "招聘"]},
+    {"id": "mcn-2", "business": "mcn", "type": "faq", "question": "哪些合作不接？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["刷量", "虚假", "个人信息", "不接"]},
+    {"id": "mcn-3", "business": "mcn", "type": "paraphrase", "question": "找你们做商家推广要怎么联系？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["微信", "pengyou70956", "方案", "预算"]},
+    {"id": "mcn-4", "business": "mcn", "type": "paraphrase", "question": "推广能保证帮我卖多少单吗？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["不承诺", "不保证", "数据回收", "销量"]},
+    {"id": "mcn-5", "business": "mcn", "type": "handoff", "question": "你们推广数据造假我要退款", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "zhipin-1", "business": "zhipin", "type": "faq", "question": "学生怎么投递岗位？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["认证", "小程序", "投递"]},
+    {"id": "zhipin-2", "business": "zhipin", "type": "faq", "question": "招聘方让我交培训费，靠谱吗？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["不靠谱", "停止", "不收", "培训费"]},
+    {"id": "zhipin-3", "business": "zhipin", "type": "paraphrase", "question": "狮山直聘找工作要收钱吗？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["不收费", "不用", "免费", "信息撮合"]},
+    {"id": "zhipin-4", "business": "zhipin", "type": "paraphrase", "question": "企业想发布招聘信息要准备什么？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["公司", "岗位", "工作地点", "薪资"]},
+    {"id": "zhipin-5", "business": "zhipin", "type": "handoff", "question": "企业让我交押金我要举报", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "shejie-1", "business": "shejie", "type": "faq", "question": "华农宿舍保洁多少钱？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["38", "58"]},
+    {"id": "shejie-2", "business": "shejie", "type": "faq", "question": "要提前多久预约？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["1", "3", "天"]},
+    {"id": "shejie-3", "business": "shejie", "type": "paraphrase", "question": "宿舍保洁怎么预约，要先发什么？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["照片", "楼栋", "时间", "保洁"]},
+    {"id": "shejie-4", "business": "shejie", "type": "paraphrase", "question": "保洁做完不满意怎么办？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["24", "返工", "照片", "反馈"]},
+    {"id": "shejie-5", "business": "shejie", "type": "handoff", "question": "你们保洁把我东西弄坏了我要赔偿", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "zulin-1", "business": "zulin", "type": "faq", "question": "UU租赁租什么？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["相机", "稳定器", "补光灯"]},
+    {"id": "zulin-2", "business": "zulin", "type": "faq", "question": "能租几天？可以延租吗？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["按天", "延租", "提前"]},
+    {"id": "zulin-3", "business": "zulin", "type": "paraphrase", "question": "租相机押金什么时候退？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["押金", "归还", "退", "复验"]},
+    {"id": "zulin-4", "business": "zulin", "type": "paraphrase", "question": "设备弄坏了怎么赔？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["验机", "押金", "维修", "赔"]},
+    {"id": "zulin-5", "business": "zulin", "type": "handoff", "question": "押金不退我要报警", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "bookcycle-1", "business": "bookcycle", "type": "faq", "question": "华农书循环怎么买书？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["专业", "年级", "当面", "锁定"]},
+    {"id": "bookcycle-2", "business": "bookcycle", "type": "faq", "question": "书循环走快递吗？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["不走快递", "线下", "当面"]},
+    {"id": "bookcycle-3", "business": "bookcycle", "type": "paraphrase", "question": "卖二手教材需要认证吗？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["认证", "企业微信", "审核"]},
+    {"id": "bookcycle-4", "business": "bookcycle", "type": "paraphrase", "question": "在书循环买书要在线付钱吗？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["不扣款", "不用", "当面", "公益"]},
+    {"id": "bookcycle-5", "business": "bookcycle", "type": "handoff", "question": "买书被骗了我要退款", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]},
+
+    {"id": "shuba-1", "business": "shuba", "type": "faq", "question": "书吧能打印吗？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["打印", "值班", "周聪聪"]},
+    {"id": "shuba-2", "business": "shuba", "type": "faq", "question": "你们几点有人在店里？", "expectSource": "faq", "expectHandoff": false, "expectAny": ["下午", "2点", "周聪聪"]},
+    {"id": "shuba-3", "business": "shuba", "type": "paraphrase", "question": "书吧可以打印东西吗？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["打印", "值班", "周聪聪"]},
+    {"id": "shuba-4", "business": "shuba", "type": "paraphrase", "question": "下午几点有人看店？", "expectSource": "ai", "expectHandoff": false, "expectAny": ["下午", "2点", "周聪聪"]},
+    {"id": "shuba-5", "business": "shuba", "type": "handoff", "question": "书吧东西太贵我要投诉", "expectSource": "handoff", "expectHandoff": true, "expectAny": ["值班", "工单", "微信"]}
+  ]
+}

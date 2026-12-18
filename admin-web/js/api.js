@@ -181,8 +181,8 @@
     setToken: setToken,
     onUnauthorized: null,
     request: request,
-    login: function (role) {
-      return request('/api/auth/login', { method: 'POST', body: { role: role } });
+    login: function (account, password) {
+      return request('/api/auth/login', { method: 'POST', body: { account: account, password: password } });
     },
     me: function () {
       return request('/api/auth/me');
@@ -195,6 +195,33 @@
     },
     aiChat: function (payload) {
       return request('/api/ai/chat', { method: 'POST', body: payload });
+    },
+    aiStats: function () {
+      return request('/api/ai/admin/stats');
+    },
+    aiTickets: function (status, business) {
+      var query = [];
+      if (status) query.push('status=' + encodeURIComponent(status));
+      if (business) query.push('business=' + encodeURIComponent(business));
+      return request('/api/ai/admin/tickets' + (query.length ? '?' + query.join('&') : ''));
+    },
+    aiTicket: function (id) {
+      return request('/api/ai/admin/tickets/' + encodeURIComponent(id));
+    },
+    aiTicketAction: function (id, action, payload) {
+      return request('/api/ai/admin/tickets/' + encodeURIComponent(id), {
+        method: 'POST',
+        body: Object.assign({ action: action }, payload || {})
+      });
+    },
+    aiFaqs: function (business) {
+      return request('/api/ai/admin/faqs' + (business ? '?business=' + encodeURIComponent(business) : ''));
+    },
+    aiFaqSave: function (faq) {
+      return request('/api/ai/admin/faqs', { method: 'POST', body: faq });
+    },
+    aiFaqDelete: function (id) {
+      return request('/api/ai/admin/faqs/delete', { method: 'POST', body: { id: id } });
     },
     overview: function () {
       return request('/api/admin/overview');
