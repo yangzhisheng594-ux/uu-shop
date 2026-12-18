@@ -13,6 +13,7 @@
     meta: null,
     list: null,
     container: null,
+    busy: false,
   };
 
   function fmtTime(ts) {
@@ -188,6 +189,7 @@
 
     box.querySelectorAll('[data-action]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (state.busy) return;
         var action = btn.getAttribute('data-action');
         var note = box.querySelector('#ticket-note-input');
         var text = note ? note.value.trim() : '';
@@ -196,24 +198,38 @@
           if (note) note.focus();
           return;
         }
+        var send = function (payload) {
+          state.busy = true;
+          btn.disabled = true;
+          var oldText = btn.textContent;
+          if (action === 'reply') btn.textContent = '发送中…';
+          doAction(container, t.id, action, payload).then(function (ok) {
+            state.busy = false;
+            if (!ok) { btn.disabled = false; btn.textContent = oldText; }
+          });
+        };
         if (action === 'resolve') {
           global.AdminApp.confirm('标记已解决', '确认这条工单已经处理完成？', '确认解决').then(function (ok) {
-            if (!ok) return;
-            doAction(container, t.id, action, {});
+            if (ok) send({});
           });
           return;
         }
-        doAction(container, t.id, action, text ? { text: text } : {});
+        send(text ? { text: text } : {});
       });
     });
   }
 
   function doAction(container, id, action, payload) {
     return API.aiTicketAction(id, action, payload).then(function () {
-      global.AdminApp.toast(action === 'claim' ? '已认领，请直接在回复框输入' : '工单已更新');
-      return render(container).then(function () { return loadDetail(container, id); });
+      var msg = action === 'claim' ? '已认领，请直接在回复框输入'
+        : action === 'reply' ? '回复已记录'
+        : action === 'note' ? '备注已保存'
+        : action === 'resolve' ? '工单已解决' : '工单已更新';
+      global.AdminApp.toast(msg);
+      return render(container).then(function () { return true; });
     }).catch(function (error) {
       global.AdminApp.toast(error.message || '操作失败', true);
+      return false;
     });
   }
 
