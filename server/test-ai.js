@@ -70,7 +70,11 @@ function startMock() {
                 ? '这个我确认一下，马上让值班同学回你'
                 : (body.query === 'APPFALLBACK'
                     ? '查成绩去教务系统，具体入口以教务处通知为准。 这个我确认一下，马上让值班同学回你。'
-                    : (cont ? 'mock-second' : (body.conversation_id ? 'new-conversation' : 'mock-first')));
+                    : (body.query === 'LOOP'
+                        ? '好的，我这边看到你的需求了，请继续补充一下具体信息，我再帮你安排。'
+                        : (String(body.query).indexOf('手机号') !== -1
+                            ? '收到，收货手机号 15194468376，我这边记下了，稍后安排配送。'
+                            : (cont ? 'mock-second' : (body.conversation_id ? 'new-conversation' : 'mock-first')))));
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({
                 answer: answer,
@@ -140,6 +144,13 @@ async function main() {
             assert.equal(b.parent_message_id, 'msg-1');
         });
 
+        const phoneRes = await request('POST', '/api/ai/chat', { business: 'youxuan', message: '手机号 15194468376', sessionId: 'phone-test-1' });
+        check('AI 回复不重复播报完整手机号', () => {
+            assert.equal(phoneRes.status, 200);
+            assert.ok(phoneRes.data.answer.includes('151****8376'));
+            assert.ok(!phoneRes.data.answer.includes('15194468376'));
+        });
+
         const badBiz = await request('POST', '/api/ai/chat', { business: 'nope', message: '你好' });
         check('未知店长返回 400', () => assert.equal(badBiz.status, 400));
 
@@ -192,6 +203,25 @@ async function main() {
             assert.equal(kwRes.data.needHuman, true);
             assert.equal(kwRes.data.reason, 'keyword:退款');
             assert.ok(kwRes.data.ticketId);
+            assert.ok(Number(kwRes.data.ticketNo) > 0);
+            assert.ok(kwRes.data.answer.includes('工单 #' + kwRes.data.ticketNo));
+        });
+        const leaveRes = await request('POST', '/api/ai/chat', { business: 'youxuan', message: '我要走了，我挂机了', sessionId: 'handoff-leave-1' });
+        check('用户说要走了/挂机立即转人工，不再追问', () => {
+            assert.equal(leaveRes.status, 200);
+            assert.equal(leaveRes.data.needHuman, true);
+            assert.equal(leaveRes.data.reason, 'keyword:挂机');
+            assert.ok(leaveRes.data.ticketId);
+        });
+        const callsBeforeLoop = mock.calls.length;
+        const loop1 = await request('POST', '/api/ai/chat', { business: 'youxuan', message: 'LOOP', sessionId: 'loop-test-1' });
+        const loop2 = await request('POST', '/api/ai/chat', { business: 'youxuan', message: 'LOOP', sessionId: 'loop-test-1' });
+        check('AI 连续重复同一回答自动升级人工', () => {
+            assert.equal(loop1.data.needHuman, false);
+            assert.equal(loop2.data.needHuman, true);
+            assert.equal(loop2.data.reason, 'loop_repeat');
+            assert.ok(loop2.data.ticketId);
+            assert.ok(mock.calls.length === callsBeforeLoop + 2);
         });
         const ticketId = kwRes.data.ticketId;
         await new Promise((resolve) => setTimeout(resolve, 200));
@@ -224,13 +254,25 @@ async function main() {
         const tickets = await request('GET', '/api/ai/admin/tickets?status=open', null, dutyToken);
         check('值班账号可查看工单列表', () => {
             assert.equal(tickets.status, 200);
-            assert.ok(tickets.data.tickets.some((t) => t.id === ticketId));
+            const item = tickets.data.tickets.find((t) => t.id === ticketId);
+            assert.ok(item);
             assert.ok(tickets.data.counts.pending >= 2);
+            assert.ok(item.seq > 0);
+            assert.equal(item.unread, true);
+            assert.ok(tickets.data.unreadCount >= 2);
         });
+        const unreadBefore = tickets.data.unreadCount;
         const detail = await request('GET', '/api/ai/admin/tickets/' + ticketId, null, dutyToken);
         check('工单详情带会话记录', () => {
             assert.equal(detail.status, 200);
             assert.ok(detail.data.transcript.length >= 2);
+            assert.equal(detail.data.unreadCount, unreadBefore - 1);
+        });
+        const ticketsAfterRead = await request('GET', '/api/ai/admin/tickets?status=open', null, dutyToken);
+        check('点开工单后未读自动清零', () => {
+            const item = ticketsAfterRead.data.tickets.find((t) => t.id === ticketId);
+            assert.equal(item.unread, false);
+            assert.equal(ticketsAfterRead.data.unreadCount, unreadBefore - 1);
         });
         const claim = await request('POST', '/api/ai/admin/tickets/' + ticketId, { action: 'claim' }, dutyToken);
         check('值班账号认领工单', () => {

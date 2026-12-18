@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const { HttpError, badRequest, notFound, conflict } = require('./guard');
 const { BUSINESSES, normalizeQuestion } = require('./ai');
+const { ensureTicketSeq, isTicketUnread, countUnreadTickets } = require('./ai-ticket-utils');
 
 const BIZ_MAP = Object.fromEntries(BUSINESSES.map((b) => [b.id, b.name]));
 const DAY_MS = 86400 * 1000;
@@ -28,8 +29,10 @@ function createAiAdmin(options) {
     function listTickets(query) {
         const db = store.db;
         const all = Array.isArray(db.aiTickets) ? db.aiTickets : [];
+        ensureTicketSeq(db);
         const status = String((query && query.status) || 'open');
         const business = String((query && query.business) || '');
+        const viewerId = (query && query.viewerId) || '';
         for (const t of all) {
             if (!t.assigneeAccount && t.assigneeName) t.assigneeAccount = '';
         }
@@ -41,34 +44,55 @@ function createAiAdmin(options) {
         const counts = countBy(all);
         const scoped = business ? all.filter((t) => t.business === business) : all;
         const filteredCounts = countBy(scoped);
+        const unreadCount = countUnreadTickets(all, viewerId);
         let list = scoped;
         if (status === 'open') list = list.filter((t) => t.status === 'pending' || t.status === 'processing');
         else if (status && status !== 'all') list = list.filter((t) => t.status === status);
         list = list.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         return {
             tickets: list.slice(0, 200).map((t) => ({
-                id: t.id, business: t.business, businessName: t.businessName || BIZ_MAP[t.business] || t.business,
-                sessionId: t.sessionId, question: t.question, aiAnswer: t.aiAnswer, reason: t.reason,
+                id: t.id, seq: t.seq || 0,
+                business: t.business, businessName: t.businessName || BIZ_MAP[t.business] || t.business,
+                sessionId: t.sessionId, question: t.question, latestQuestion: t.latestQuestion || t.question, aiAnswer: t.aiAnswer, reason: t.reason,
                 keyword: t.keyword || '', status: t.status, assigneeId: t.assigneeId || '',
                 assigneeName: t.assigneeName || '', assigneeAccount: t.assigneeAccount || '',
                 occurrences: t.occurrences || 1, createdAt: t.createdAt, updatedAt: t.updatedAt,
+                lastCustomerAt: t.lastCustomerAt || t.createdAt || 0,
+                unread: isTicketUnread(t, viewerId),
                 resolvedAt: t.resolvedAt || 0, noteCount: Array.isArray(t.notes) ? t.notes.length : 0,
             })),
             total: list.length,
             counts,
             filteredCounts,
+            unreadCount,
         };
     }
 
-    function getTicket(id) {
-        const ticket = (store.db.aiTickets || []).find((t) => t.id === id);
+    function getTicket(id, viewer) {
+        const db = store.db;
+        ensureTicketSeq(db);
+        let ticket = (db.aiTickets || []).find((t) => t.id === id);
         if (!ticket) throw notFound('工单不存在');
+        if (viewer && viewer.id && isTicketUnread(ticket, viewer.id)) {
+            const now = Date.now();
+            store.mutate((d) => {
+                const target = (d.aiTickets || []).find((t) => t.id === id);
+                if (!target) return;
+                if (!target.reads || typeof target.reads !== 'object') target.reads = {};
+                target.reads[viewer.id] = now;
+            });
+            ticket = (store.db.aiTickets || []).find((t) => t.id === id) || ticket;
+        }
         const transcript = (store.db.aiChats || [])
             .filter((c) => c.business === ticket.business && c.sessionId === ticket.sessionId)
             .slice()
             .sort((a, b) => a.createdAt - b.createdAt)
             .slice(-60);
-        return { ticket, transcript };
+        return {
+            ticket,
+            transcript,
+            unreadCount: countUnreadTickets(store.db.aiTickets, viewer && viewer.id),
+        };
     }
 
     function ticketAction(id, action, body, actor) {
@@ -119,6 +143,10 @@ function createAiAdmin(options) {
                 ticket.events.push({ type: 'reopen', by: account, at: now });
             }
             ticket.updatedAt = now;
+            if (actor && actor.id) {
+                if (!ticket.reads || typeof ticket.reads !== 'object') ticket.reads = {};
+                ticket.reads[actor.id] = now;
+            }
             if (ticket.events.length > 100) ticket.events.shift();
             return ticket;
         });

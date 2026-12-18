@@ -12,6 +12,7 @@ const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
 const { HttpError, badRequest } = require('./guard');
+const { ensureTicketSeq } = require('./ai-ticket-utils');
 
 const BUSINESSES = [
     { id: 'youxuan', name: 'UU优选', env: 'AI_KEY_YOUXUAN', intro: '跑腿代购：超市代购、代拿快递、打印件顺路送、预装资料 U 盘' },
@@ -28,9 +29,18 @@ const BUSINESSES = [
 
 // 命中任意一个就强制转人工，不靠模型自觉
 const HANDOFF_KEYWORDS = [
-    '转人工', '人工客服', '找人工', '找真人', '真人客服', '人工处理',
+    // 明确要求找人工
+    '转人工', '人工客服', '找人工', '要人工', '人工处理', '人工介入', '人工服务',
+    '找真人', '真人客服', '要真人', '值班同学', '找值班', '叫值班', '要值班',
+    '转客服', '找客服', '客服电话', '联系客服', '给我打电话', '电话联系', '加你微信', '加个微信',
+    // 用户要走/挂机/赶时间，不能继续追问、必须转值班接手
+    '挂机', '我要走了', '我先走了', '要走了', '先不聊了', '不聊了', '先下了', '要下线',
+    '赶时间', '急着要', '急用', '现在就要', '直接帮我买', '直接给我买', '赶紧给我买', '直接下单',
+    // 不满、辱骂、投诉、退款等高风险
     '退款', '退钱', '投诉', '举报', '骗子', '诈骗', '报警', '派出所',
     '律师', '起诉', '12315', '维权', '赔偿', '曝光', '差评',
+    '垃圾', '傻逼', '他妈', '操你', '什么破', '气死了', '太差', '真差', '做得真差',
+    '没人理', '一直不回', '一直重复', '重复发', '听不懂人话',
     '食物中毒', '过敏', '受伤', '丢件', '被偷', '骚扰', '威胁',
 ];
 
@@ -80,6 +90,15 @@ function normalizeQuestion(text) {
 function detectHandoffKeyword(message) {
     const text = cleanText(message, 2000);
     return HANDOFF_KEYWORDS.find((kw) => text.includes(kw)) || '';
+}
+
+function answerFingerprint(text) {
+    return cleanText(text, 2000).replace(/[\s\u3000，。？！、,.?!;；:："“”'‘’（）()【】\[\]~～…—\-_/]/gu, '');
+}
+
+/** 顾客把手机号发进对话时，AI 回复里只保留脱敏号码，不要把完整手机号反复播报出来。 */
+function maskPhones(text) {
+    return String(text == null ? '' : text).replace(/(?<!\d)(1[3-9]\d)\d{4}(\d{4})(?!\d)/g, '$1****$2');
 }
 
 /**
@@ -132,11 +151,13 @@ function appendChatTurn(db, turn) {
 
 function upsertTicket(db, info) {
     if (!Array.isArray(db.aiTickets)) db.aiTickets = [];
+    ensureTicketSeq(db);
     const existing = db.aiTickets.find((t) =>
         t && (t.status === 'pending' || t.status === 'processing')
         && t.business === info.business && t.sessionId === info.sessionId);
     if (existing) {
         existing.updatedAt = info.now;
+        existing.lastCustomerAt = info.now;
         existing.occurrences = (existing.occurrences || 1) + 1;
         existing.latestQuestion = info.question;
         existing.latestAnswer = info.answer;
@@ -149,6 +170,7 @@ function upsertTicket(db, info) {
     }
     const ticket = {
         id: newTicketId(),
+        seq: ensureTicketSeq(db) + 1,
         business: info.business,
         businessName: info.businessName,
         sessionId: info.sessionId,
@@ -167,6 +189,8 @@ function upsertTicket(db, info) {
         occurrences: 1,
         createdAt: info.now,
         updatedAt: info.now,
+        lastCustomerAt: info.now,
+        reads: {},
         resolvedAt: 0,
         resolvedBy: '',
     };
@@ -276,16 +300,17 @@ function createAiService(options) {
         const existing = (store.db.aiSessions || []).find((s) => s.key === sessionKey && now - s.updatedAt < 7 * 86400 * 1000);
         const keyword = detectHandoffKeyword(message);
 
-        // 0) 命中转人工关键词：不经过模型，直接建工单并给明确提示，避免 AI 在退款/投诉上乱答
+        // 0) 命中转人工关键词：不经过模型，直接建工单并给明确提示，避免 AI 在退款/投诉/挂机时乱答或重复追问
         if (keyword) {
-            const answer = '这个问题需要值班同学处理，已登记人工工单，值班同学会尽快回复你；也可以加客服微信 pengyou70956。';
             const reason = 'keyword:' + keyword;
             const ticket = store.mutate((db) => {
                 const t = upsertTicket(db, {
                     business: biz.id, businessName: biz.name, sessionId,
                     conversationId: (existing && existing.conversationId) || '',
-                    question: message, answer, reason, keyword, sources: [], now,
+                    question: message, answer: '', reason, keyword, sources: [], now,
                 });
+                const ans = '已转人工（工单 #' + t.seq + '），值班同学会在这里回复你；也可以加客服微信 pengyou70956。';
+                t.aiAnswer = ans;
                 appendChatTurn(db, {
                     id: 'chat_' + now.toString(36) + crypto.randomBytes(2).toString('hex'),
                     business: biz.id,
@@ -293,11 +318,12 @@ function createAiService(options) {
                     sessionId,
                     conversationId: (existing && existing.conversationId) || '',
                     message,
-                    answer,
+                    answer: ans,
                     source: 'handoff',
                     needHuman: true,
                     reason,
                     ticketId: t.id,
+                    ticketNo: t.seq,
                     sources: [],
                     latencyMs: 0,
                     createdAt: now,
@@ -311,11 +337,12 @@ function createAiService(options) {
                 businessName: biz.name,
                 sessionId,
                 conversationId: (existing && existing.conversationId) || '',
-                answer,
+                answer: ticket.aiAnswer,
                 source: 'handoff',
                 needHuman: true,
                 reason,
                 ticketId: ticket.id,
+                ticketNo: ticket.seq,
                 sources: [],
                 usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, latencyMs: 0 },
                 latencyMs: 0,
@@ -329,6 +356,7 @@ function createAiService(options) {
                 const sources = [{ type: 'faq', id: faq.id, question: faq.question }];
                 const faqUncertain = /这个我确认一下|让值班同学回你|转人工|找值班同学确认|转给值班/.test(faq.answer);
                 const faqReason = faqUncertain ? 'faq_uncertain' : '';
+                let ticketNo = 0;
                 const ticketId = store.mutate((db) => {
                     let ticket = null;
                     if (faqUncertain) {
@@ -337,6 +365,7 @@ function createAiService(options) {
                             conversationId: (existing && existing.conversationId) || '',
                             question: message, answer: faq.answer, reason: faqReason, keyword: '', sources, now,
                         });
+                        ticketNo = ticket.seq || 0;
                     }
                     appendChatTurn(db, {
                         id: 'chat_' + now.toString(36) + crypto.randomBytes(2).toString('hex'),
@@ -350,6 +379,7 @@ function createAiService(options) {
                         needHuman: faqUncertain,
                         reason: faqReason,
                         ticketId: ticket ? ticket.id : '',
+                        ticketNo: ticket ? (ticket.seq || 0) : 0,
                         sources,
                         latencyMs: 0,
                         createdAt: now,
@@ -368,6 +398,7 @@ function createAiService(options) {
                     needHuman: faqUncertain,
                     reason: faqReason,
                     ticketId,
+                    ticketNo,
                     sources,
                     usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, latencyMs: 0 },
                     latencyMs: 0,
@@ -450,12 +481,23 @@ function createAiService(options) {
         const conversationId = data.conversation_id || (existing && existing.conversationId) || '';
         const parentMessageId = data.id || data.message_id || '';
         const normalized = normalizeAiAnswer(data.answer);
-        const answer = normalized.answer;
+        let answer = maskPhones(normalized.answer);
         const sources = extractSources(data);
         const aiUncertain = normalized.uncertain;
-        const reason = keyword ? ('keyword:' + keyword) : (aiUncertain ? 'ai_fallback' : '');
-        const needHuman = !!reason;
+        let reason = aiUncertain ? 'ai_fallback' : '';
+        let needHuman = !!reason;
+        let source = 'ai';
+        // 同一个问题 AI 连续给出几乎一样的回答：不再让顾客原地打转，自动升级为人工工单
+        const previousAi = (store.db.aiChats || []).find((c) =>
+            c && c.business === biz.id && c.sessionId === sessionId && c.source === 'ai');
+        if (!needHuman && previousAi && answerFingerprint(previousAi.answer) === answerFingerprint(answer)) {
+            reason = 'loop_repeat';
+            needHuman = true;
+            source = 'handoff';
+            answer = '这个问题已经转给值班同学确认，不用重复发；值班同学会在这里回复你。';
+        }
 
+        let ticket = null;
         const ticketId = store.mutate((db) => {
             if (conversationId) {
                 if (!Array.isArray(db.aiSessions)) db.aiSessions = [];
@@ -469,11 +511,10 @@ function createAiService(options) {
                 });
                 if (db.aiSessions.length > 2000) db.aiSessions.length = 2000;
             }
-            let ticket = null;
             if (needHuman) {
                 ticket = upsertTicket(db, {
                     business: biz.id, businessName: biz.name, sessionId, conversationId,
-                    question: message, answer, reason, keyword, sources, now,
+                    question: message, answer, reason, keyword: '', sources, now,
                 });
             }
             appendChatTurn(db, {
@@ -484,10 +525,11 @@ function createAiService(options) {
                 conversationId,
                 message,
                 answer,
-                source: 'ai',
+                source,
                 needHuman,
                 reason,
                 ticketId: ticket ? ticket.id : '',
+                ticketNo: ticket ? (ticket.seq || 0) : 0,
                 sources,
                 latencyMs: ((data.metadata && data.metadata.usage && data.metadata.usage.latency) || 0) * 1000,
                 createdAt: now,
@@ -495,6 +537,7 @@ function createAiService(options) {
             return ticket ? ticket.id : '';
         });
         notifyIfNewTicket(ticketId);
+        const ticketNo = ticket ? (ticket.seq || 0) : 0;
 
         const usage = (data.metadata && data.metadata.usage) || {};
         return {
@@ -504,10 +547,11 @@ function createAiService(options) {
             sessionId,
             conversationId,
             answer,
-            source: 'ai',
+            source,
             needHuman,
             reason,
             ticketId,
+            ticketNo,
             sources,
             usage: {
                 promptTokens: usage.prompt_tokens || 0,

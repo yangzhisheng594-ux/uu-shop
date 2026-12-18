@@ -536,12 +536,13 @@ async function route(req, res, url, ctx) {
         return reply(200, aiAdmin.listTickets({
             status: url.searchParams.get('status') || 'open',
             business: url.searchParams.get('business') || '',
+            viewerId: user && user.id,
         }));
     }
     const aiTicketMatch = pathname.match(/^\/api\/ai\/admin\/tickets\/([A-Za-z0-9_-]+)$/);
     if (aiTicketMatch && method === 'GET') {
         requireRole(user, AI_STAFF, req);
-        return reply(200, aiAdmin.getTicket(aiTicketMatch[1]));
+        return reply(200, aiAdmin.getTicket(aiTicketMatch[1], user));
     }
     if (aiTicketMatch && method === 'POST') {
         requireRole(user, AI_STAFF, req);

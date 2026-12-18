@@ -262,7 +262,7 @@
       pendingItem.pending = false;
       var extra = '';
       if (data.source === 'faq') extra += '\n\n〔预设答案 · 常见问题〕';
-      if (data.needHuman) extra += '\n\n〔已转人工，值班同学会在这里回复你〕';
+      if (data.needHuman) extra += '\n\n〔已转人工' + (data.ticketNo ? ' · 工单 #' + data.ticketNo : '') + '，值班同学会在这里回复你〕';
       pendingItem.text = (data.answer || '（没有返回内容）') + extra;
       if (data.ticketId && global.AdminApp && global.AdminApp.refreshChrome) global.AdminApp.refreshChrome();
     }).catch(function (error) {

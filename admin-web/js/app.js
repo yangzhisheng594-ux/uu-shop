@@ -140,9 +140,9 @@
     if (!currentUser || $('app-view').classList.contains('hidden')) return;
     API.aiTickets('open').then(function (res) {
       var badge = $('handoff-badge');
-      if (!badge || !res || !res.counts) return;
-      var n = (res.counts.pending || 0) + (res.counts.processing || 0);
-      badge.textContent = String(n);
+      if (!badge || !res) return;
+      var n = typeof res.unreadCount === 'number' ? res.unreadCount : 0;
+      badge.textContent = n > 99 ? '99+' : String(n);
       badge.className = 'nav-badge' + (n > 0 ? '' : ' hidden');
     }).catch(function () { /* 静默失败，不打扰操作 */ });
   }
@@ -153,7 +153,7 @@
     refreshSystemStatus();
     refreshTicketBadge();
     statusTimer = setInterval(refreshSystemStatus, 20000);
-    badgeTimer = setInterval(refreshTicketBadge, 30000);
+    badgeTimer = setInterval(refreshTicketBadge, 10000);
   }
 
   function stopPolling() {
