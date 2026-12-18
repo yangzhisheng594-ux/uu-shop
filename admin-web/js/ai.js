@@ -9,7 +9,6 @@
   var SESSION_KEY = 'uu-ai-sessions-v1';
   var HISTORY_KEY = 'uu-ai-history-v1';
   var replyTimer = null;
-  var replyBusy = false;
   var QUICK = {
     youxuan: ['UU优选是什么？', '多久能送到？', '我要退款'],
     shejie: ['华农宿舍保洁多少钱？', '要提前多久预约？', '清洁后不满意怎么办？'],
@@ -44,7 +43,18 @@
   function loadHistory() {
     try {
       var raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}');
-      return raw && typeof raw === 'object' ? raw : {};
+      if (!raw || typeof raw !== 'object') return {};
+      var out = {};
+      Object.keys(raw).forEach(function (biz) {
+        var list = Array.isArray(raw[biz]) ? raw[biz].filter(function (m) {
+          return m && !m.pending && typeof m.text === 'string' &&
+            (m.role === 'user' || m.role === 'assistant' || m.role === 'agent' || m.role === 'error');
+        }).slice(-30) : [];
+        var last = list[list.length - 1];
+        if (last && last.role === 'user') list.push({ role: 'error', text: '上次回答中断了，可重新发送一次。' });
+        out[biz] = list;
+      });
+      return out;
     } catch (e) { return {}; }
   }
 
@@ -116,6 +126,7 @@
   function startReplyPolling(container) {
     if (replyTimer) { clearInterval(replyTimer); replyTimer = null; }
     var timerId = null;
+    var inFlight = false;
     var tick = function () {
       if (!container.isConnected) {
         clearInterval(timerId);
@@ -124,8 +135,8 @@
       }
       var biz = state.business;
       var sessionId = state.sessions[biz] || '';
-      if (!biz || !sessionId || replyBusy) return;
-      replyBusy = true;
+      if (!biz || !sessionId || inFlight) return;
+      inFlight = true;
       API.aiReplies(biz, sessionId).then(function (data) {
         var replies = (data && data.replies) || [];
         if (!replies.length) return;
@@ -145,7 +156,7 @@
           if (global.AdminApp && global.AdminApp.toast) global.AdminApp.toast('值班同学回复了');
         }
       }).catch(function () { /* 轮询失败静默，不影响对话 */ }).then(function () {
-        replyBusy = false;
+        inFlight = false;
       });
     };
     timerId = setInterval(tick, 2000);
@@ -228,47 +239,48 @@
     if (!biz || !biz.enabled) return;
     if (!text) return;
     state.busy = true;
-    var history = state.history[state.business] || (state.history[state.business] = []);
+    var bizId = state.business;
+    var history = state.history[bizId] || (state.history[bizId] = []);
+    var pendingItem = { role: 'assistant', text: '正在想…', pending: true };
     history.push({ role: 'user', text: text });
-    history.push({ role: 'assistant', text: '正在想…', pending: true });
+    history.push(pendingItem);
     input.value = '';
+    saveHistory();
     paintConversation(container);
     var sendBtn = container.querySelector('#ai-send');
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '思考中…'; }
 
     API.aiChat({
-      business: state.business,
+      business: bizId,
       message: text,
-      sessionId: state.sessions[state.business] || '',
+      sessionId: state.sessions[bizId] || '',
     }).then(function (data) {
       if (data.sessionId) {
-        state.sessions[state.business] = data.sessionId;
+        state.sessions[bizId] = data.sessionId;
         saveSessions();
       }
-      var pending = history[history.length - 1];
-      if (pending && pending.pending) {
-        pending.pending = false;
-        var extra = '';
-        if (data.source === 'faq') extra += '\n\n〔预设答案 · 常见问题〕';
-        if (data.needHuman) extra += '\n\n〔已转人工，值班同学会在这里回复你〕';
-        pending.text = (data.answer || '（没有返回内容）') + extra;
-        saveHistory();
-        if (data.ticketId && global.AdminApp && global.AdminApp.refreshChrome) global.AdminApp.refreshChrome();
-      }
+      pendingItem.pending = false;
+      var extra = '';
+      if (data.source === 'faq') extra += '\n\n〔预设答案 · 常见问题〕';
+      if (data.needHuman) extra += '\n\n〔已转人工，值班同学会在这里回复你〕';
+      pendingItem.text = (data.answer || '（没有返回内容）') + extra;
+      if (data.ticketId && global.AdminApp && global.AdminApp.refreshChrome) global.AdminApp.refreshChrome();
     }).catch(function (error) {
-      var pending = history[history.length - 1];
-      if (pending && pending.pending) {
-        pending.pending = false;
-        pending.role = 'error';
-        pending.text = '发送失败：' + error.message;
-      }
+      pendingItem.pending = false;
+      pendingItem.role = 'error';
+      pendingItem.text = '发送失败：' + error.message;
+      if (input && container.isConnected && !input.value && !input.disabled) input.value = text;
     }).then(function () {
       saveHistory();
       state.busy = false;
       if (!container.isConnected) return;
       paintConversation(container);
       scrollMessages(container);
-      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '发送'; }
+      if (sendBtn) {
+        var activeBiz = currentBiz();
+        sendBtn.textContent = '发送';
+        sendBtn.disabled = !(activeBiz && activeBiz.enabled);
+      }
       if (input && !input.disabled) input.focus();
     });
   }
@@ -304,6 +316,7 @@
     var input = container.querySelector('#ai-input');
     if (input) {
       input.addEventListener('keydown', function (event) {
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.key === 'Enter' && !event.shiftKey) {
           event.preventDefault();
           send(container);

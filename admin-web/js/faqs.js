@@ -4,7 +4,6 @@
 (function (global) {
   'use strict';
   var API = global.API;
-  var App = global.AdminApp;
   var esc = global.Utils.escapeHtml;
   var state = {
     business: '',
@@ -39,7 +38,7 @@
           '<div class="card"><div class="card-head"><span class="card-title">' + (e.id ? '编辑问题' : '新增问题') + '</span></div>' +
             '<div class="card-body faq-form">' +
               '<input type="hidden" id="faq-id" value="' + esc(e.id || '') + '">' +
-              '<div class="field"><label>所属业务</label><select id="faq-business">' + formBizOptions + '</select></div>' +
+              '<div class="field"><label>所属业务</label><select id="faq-business"' + (e.id ? ' disabled title="编辑时不能修改所属业务"' : '') + '>' + formBizOptions + '</select></div>' +
               '<div class="field"><label>用户问法</label><input id="faq-question" type="text" maxlength="200" value="' + esc(e.question || '') + '" placeholder="例：宿舍保洁怎么预约？"></div>' +
               '<div class="field"><label>预设答案</label><textarea id="faq-answer" rows="6" maxlength="2000" placeholder="只写已确认的业务事实，不编价格和承诺">' + esc(e.answer || '') + '</textarea></div>' +
               '<div class="field"><label class="checkbox-label"><input id="faq-enabled" type="checkbox"' + (e.enabled === false ? '' : ' checked') + '> 启用（关闭后不参与自动匹配）</label></div>' +
@@ -71,15 +70,15 @@
           enabled: container.querySelector('#faq-enabled').checked,
         };
         if (!payload.question || !payload.answer) {
-          App.toast('请填写问题和答案', true);
+          global.AdminApp.toast('请填写问题和答案', true);
           return;
         }
         UtilsBusy(this, API.aiFaqSave(payload).then(function () {
-          App.toast(payload.id ? '已保存修改' : '已新增常见问题');
+          global.AdminApp.toast(payload.id ? '已保存修改' : '已新增常见问题');
           state.editing = null;
           render(container);
         }).catch(function (error) {
-          App.toast(error.message || '保存失败', true);
+          global.AdminApp.toast(error.message || '保存失败', true);
         }));
       });
       container.querySelector('#faq-reset').addEventListener('click', function () {
@@ -126,13 +125,13 @@
     tbody.querySelectorAll('[data-del]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-del');
-        App.confirm('删除常见问题', '确认删除这条预设问答？删除后用户问相同问题将改走 AI 回答。', '删除', true).then(function (ok) {
+        global.AdminApp.confirm('删除常见问题', '确认删除这条预设问答？删除后用户问相同问题将改走 AI 回答。', '删除', true).then(function (ok) {
           if (!ok) return;
           API.aiFaqDelete(id).then(function () {
-            App.toast('已删除');
+            global.AdminApp.toast('已删除');
             if (state.editing && state.editing.id === id) state.editing = null;
             render(container);
-          }).catch(function (error) { App.toast(error.message || '删除失败', true); });
+          }).catch(function (error) { global.AdminApp.toast(error.message || '删除失败', true); });
         });
       });
     });

@@ -4,7 +4,6 @@
 (function (global) {
   'use strict';
   var API = global.API;
-  var App = global.AdminApp;
   var esc = global.Utils.escapeHtml;
 
   function fmtTime(ts) {
@@ -20,8 +19,15 @@
   }
 
   function render(container) {
-    return API.aiStats().then(function (data) {
+    return Promise.all([
+      API.aiStats(),
+      API.aiSystem().catch(function () { return null; })
+    ]).then(function (res) {
+      var data = res[0];
+      var system = res[1];
+      var gatewayOk = !!(system && system.gateway && system.gateway.ok);
       var t = data.totals || {};
+      var openTickets = (Number(t.pendingTickets) || 0) + (Number(t.processingTickets) || 0);
       var cards = [
         ['累计提问', t.questions || 0],
         ['今日提问', t.today || 0],
@@ -52,9 +58,11 @@
       }).join('');
 
       var recent = (data.recentChats || []).map(function (c) {
+        var sourceText = c.source === 'faq' ? '预设' : (c.source === 'handoff' ? '人工转接' : 'AI');
+        var needBadge = c.needHuman && c.source !== 'handoff' ? ' · <span class="badge badge-ai-pending">转人工</span>' : '';
         return '<tr><td>' + esc(fmtTime(c.createdAt)) + '</td><td>' + esc(c.businessName) + '</td>' +
           '<td class="faq-q">' + esc(c.message) + '</td><td class="faq-a">' + esc(c.answer) + '</td>' +
-          '<td>' + esc(c.source === 'faq' ? '预设' : 'AI') + (c.needHuman ? ' · <span class="badge badge-ai-pending">转人工</span>' : '') + '</td></tr>';
+          '<td>' + esc(sourceText) + needBadge + '</td></tr>';
       }).join('') || '<tr><td colspan="5"><div class="empty-tip">暂无对话记录</div></td></tr>';
 
       container.innerHTML =
@@ -64,10 +72,10 @@
             '<h2>AI 店长运营总览</h2>' +
             '<p>友友校园 10 个校园业务统一接待：常见问题预设秒回，复杂问题交给 AI，退款投诉自动转人工并留痕。</p>' +
             '<div class="hero-chips">' +
-              '<span class="hero-chip"><span class="hero-dot"></span>服务运行中</span>' +
+              '<span class="hero-chip"><span class="hero-dot"></span>' + (gatewayOk ? '服务运行中' : 'AI 网关离线，问答暂不可用') + '</span>' +
               '<span class="hero-chip">累计提问 ' + esc(t.questions || 0) + '</span>' +
               '<span class="hero-chip">预设命中 ' + esc(t.faqHits || 0) + '</span>' +
-              '<span class="hero-chip">待处理工单 ' + esc(t.pendingTickets || 0) + '</span>' +
+              '<span class="hero-chip">待处理工单 ' + esc(openTickets) + '</span>' +
             '</div>' +
           '</div>' +
           '<div class="hero-actions">' +

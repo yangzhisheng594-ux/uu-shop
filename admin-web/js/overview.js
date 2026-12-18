@@ -16,7 +16,7 @@
     var rows = (logs || []).map(function (log) {
       return '<tr>' +
         '<td class="nowrap">' + esc(log.at) + '</td>' +
-        '<td class="nowrap">' + esc(log.actor) + '</td>' +
+        '<td class="nowrap">' + esc(Utils.displayName(log.actor)) + '</td>' +
         '<td class="nowrap">' + esc(log.action) + '</td>' +
         '<td>' + esc(log.detail) + '</td>' +
         '</tr>';

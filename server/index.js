@@ -110,19 +110,20 @@ function ensureDutyAccounts() {
     store.mutate((db) => {
         for (const d of defs) {
             const phone = /^1[3-9]\d{9}$/.test(d.account) ? d.account : '';
+            const displayName = d.role === ROLES.ADMIN ? '管理员' : (d.role === ROLES.DUTY ? '值班账号' : '运营账号');
             const user = db.users.find((u) => u.username === d.account || (phone && u.phone === phone));
             const passwordHash = hashPassword(d.password);
             if (user) {
                 user.username = d.account;
                 user.role = d.role;
-                user.name = '值班账号·' + d.account;
+                user.name = displayName;
                 if (phone) user.phone = phone;
                 user.passwordHash = passwordHash;
                 user.disabled = false;
             } else {
                 db.users.push({
                     id: 'u_duty_' + crypto.createHash('sha256').update(d.account).digest('hex').slice(0, 10),
-                    name: '值班账号·' + d.account,
+                    name: displayName,
                     username: d.account,
                     phone,
                     role: d.role,

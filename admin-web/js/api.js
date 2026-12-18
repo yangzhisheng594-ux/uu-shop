@@ -44,6 +44,10 @@
     });
   }
 
+  function maskPhoneText(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/(1[3-9]\d)\d{4}(\d{4})/g, '$1****$2');
+  }
+
   function money(value) {
     var n = Number(value);
     if (!isFinite(n)) n = 0;
@@ -173,6 +177,7 @@
 
   global.Utils = {
     escapeHtml: escapeHtml,
+    displayName: maskPhoneText,
     money: money,
     statusBadge: statusBadge,
     shortTime: shortTime,

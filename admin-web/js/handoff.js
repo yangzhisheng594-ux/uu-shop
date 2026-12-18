@@ -4,7 +4,8 @@
 (function (global) {
   'use strict';
   var API = global.API;
-    var esc = global.Utils.escapeHtml;
+  var esc = global.Utils.escapeHtml;
+  var displayName = global.Utils.displayName || function (v) { return String(v || ''); };
   var state = {
     status: 'open',
     business: '',
@@ -14,6 +15,7 @@
     list: null,
     container: null,
     busy: false,
+    detailSeq: 0,
   };
 
   function fmtTime(ts) {
@@ -70,7 +72,11 @@
           '<div class="field-inline"><label>状态</label><select id="ticket-status">' + statusOptions + '</select></div>' +
           '<div class="field-inline"><label>业务</label><select id="ticket-biz">' + bizOptions + '</select></div>' +
           '<button type="button" class="btn btn-sm" id="ticket-refresh">刷新</button>' +
-          '<span class="ticket-counts">待认领 ' + esc(state.list.counts.pending) + ' · 处理中 ' + esc(state.list.counts.processing) + ' · 已解决 ' + esc(state.list.counts.resolved) + '</span>' +
+          '<span class="ticket-counts">' +
+            (state.business ? '当前业务 · ' : '全部业务 · ') +
+            '待认领 ' + esc((state.list.filteredCounts || state.list.counts).pending) +
+            ' · 处理中 ' + esc((state.list.filteredCounts || state.list.counts).processing) +
+            ' · 已解决 ' + esc((state.list.filteredCounts || state.list.counts).resolved) + '</span>' +
         '</div>' +
         '<div class="workbench">' +
           '<div class="card ticket-list-card"><div class="card-head"><span class="card-title">工单列表</span></div><div id="ticket-list" class="ticket-list"></div></div>' +
@@ -109,7 +115,7 @@
           '<span class="ticket-id">' + esc(t.id) + '</span><span class="ticket-biz">' + esc(t.businessName) + '</span></div>' +
         '<div class="ticket-q">' + esc(t.question || '') + '</div>' +
         '<div class="ticket-meta">' + esc(fmtTime(t.createdAt)) +
-          (t.assigneeName ? ' · 负责：' + esc(t.assigneeName) : ' · 未认领') +
+          (t.assigneeName ? ' · 负责：' + esc(displayName(t.assigneeName)) : ' · 未认领') +
           (t.occurrences > 1 ? ' · 重复 ' + esc(t.occurrences) + ' 次' : '') + '</div>' +
         '</button>';
     }).join('');
@@ -124,12 +130,16 @@
 
   function loadDetail(container, id) {
     var box = container.querySelector('#ticket-detail');
+    if (!box) return Promise.resolve();
+    var seq = ++state.detailSeq;
     box.innerHTML = '<div class="empty-tip">加载中…</div>';
     return API.aiTicket(id).then(function (data) {
+      if (seq !== state.detailSeq || state.selectedId !== id) return;
       state.detail = data;
       paintDetail(container);
     }).catch(function (error) {
-      box.innerHTML = '<div class="empty-tip">加载失败：' + esc(error.message) + '</div>';
+      if (seq !== state.detailSeq || state.selectedId !== id) return;
+      if (box.isConnected) box.innerHTML = '<div class="empty-tip">加载失败：' + esc(error.message) + '</div>';
     });
   }
 
@@ -145,7 +155,7 @@
       return '<div class="chat-turn chat-reply">' +
         '<div class="chat-u"><b>值班同学：</b>' + esc(n.text || '') +
           '<span class="chat-tag">人工回复' + (count > 1 ? ' ×' + count : '') + '</span></div>' +
-        '<div class="chat-meta">' + esc(fmtTime(n.at)) + (n.byName ? ' · ' + esc(n.byName) : '') + '</div>' +
+        '<div class="chat-meta">' + esc(fmtTime(n.at)) + (n.byName ? ' · ' + esc(displayName(n.byName)) : '') + '</div>' +
         '</div>';
     }
     var events = (data.transcript || []).map(function (c) {
@@ -181,7 +191,7 @@
     var transcript = compact.map(function (e) { return e.html; }).join('') || '<div class="empty-tip">暂无对话记录</div>';
     var internalNotes = (t.notes || []).filter(function (n) { return n.type !== 'reply'; });
     var notes = internalNotes.map(function (n) {
-      return '<div class="ticket-note"><div class="note-head">' + esc(n.byName || n.byAccount || '') + ' · ' + esc(fmtTime(n.at)) +
+      return '<div class="ticket-note"><div class="note-head">' + esc(displayName(n.byName || n.byAccount || '')) + ' · ' + esc(fmtTime(n.at)) +
         ' · 内部备注</div><div>' + esc(n.text || '') + '</div></div>';
     }).join('');
     var sources = (t.sources || []).map(function (s) {
@@ -196,7 +206,7 @@
         '<div><span class="badge ' + statusClass(t.status) + '">' + esc(statusText(t.status)) + '</span> ' +
           '<b>' + esc(t.id) + '</b> · ' + esc(t.businessName || t.business) + '</div>' +
         '<div class="ticket-meta">' + esc(fmtTime(t.createdAt)) + ' · ' +
-          (t.assigneeName ? '负责：' + esc(t.assigneeName) + (isAssignee ? '（我）' : '') : '未认领') + '</div>' +
+          (t.assigneeName ? '负责：' + esc(displayName(t.assigneeName)) + (isAssignee ? '（我）' : '') : '未认领') + '</div>' +
       '</div>' +
       '<div class="ticket-block"><div class="block-label">用户问题</div><div>' + esc(t.question || '') + '</div></div>' +
       '<div class="ticket-block"><div class="block-label">AI 回答</div><div class="ticket-answer">' + esc(t.aiAnswer || '') + '</div>' +
@@ -207,14 +217,14 @@
         ? '<div class="ticket-actions"><button type="button" class="btn btn-sm" data-action="reopen">重新打开</button></div>'
         : '<div class="ticket-reply-box" id="ticket-reply-box">' +
             '<div class="block-label">回复顾客</div>' +
-            '<div class="field"><textarea id="ticket-note-input" rows="3" placeholder="输入要回复给顾客的内容，点击「发送回复」同步到 AI 店长页"></textarea></div>' +
+            '<div class="field"><textarea id="ticket-note-input" rows="3" placeholder="输入要回复给顾客的内容，点击「发送回复」或按 Ctrl+Enter 发送"></textarea></div>' +
             '<div class="ticket-actions">' +
               (!isAssignee || t.status === 'pending' ? '<button type="button" class="btn btn-primary" data-action="claim">' + (t.status === 'pending' ? '认领并回复' : '转入我处理') + '</button>' : '') +
               '<button type="button" class="btn' + (isAssignee && t.status !== 'pending' ? ' btn-primary' : '') + '" data-action="reply"' + (t.status === 'pending' ? ' disabled' : '') + '>发送回复</button>' +
               '<button type="button" class="btn btn-sm" data-action="note">加内部备注</button>' +
               '<button type="button" class="btn btn-sm btn-danger" data-action="resolve">标记已解决</button>' +
             '</div>' +
-            '<div class="ticket-reply-hint">' + (t.status === 'pending' ? '先点「认领并回复」，认领后光标会自动落到输入框；' : '') + '发送后顾客的 AI 店长页约 2 秒内自动收到；个人微信需另行联系。</div>' +
+            '<div class="ticket-reply-hint">' + (t.status === 'pending' ? '可直接输入内容后点「认领并回复」，会一次完成认领和发送；' : '') + '发送后顾客的 AI 店长页约 2 秒内自动收到；个人微信需另行联系。</div>' +
           '</div>') +
       (notes ? '<div class="ticket-block"><div class="block-label">内部备注（顾客看不到）</div><div class="notes">' + notes + '</div></div>' : '');
 
@@ -234,40 +244,94 @@
         var note = box.querySelector('#ticket-note-input');
         var text = note ? note.value.trim() : '';
         if ((action === 'reply' || action === 'note') && !text) {
-          global.AdminApp.toast('请先填写处理内容', true);
+          global.AdminApp.toast(action === 'reply' ? '请先填写要回复给顾客的内容' : '请先填写内部备注内容', true);
           if (note) note.focus();
           return;
         }
-        var send = function (payload) {
-          state.busy = true;
-          btn.disabled = true;
+        var run = function () {
+          var steps = [];
+          var doneMsg = '';
+          var loadingText = '处理中…';
+          if (action === 'claim') {
+            steps.push({ action: 'claim' });
+            if (text) steps.push({ action: 'reply', payload: { text: text } });
+            doneMsg = text ? '已认领并发送，顾客 AI 店长页约 2 秒内收到' : '已认领，请直接在回复框输入';
+            loadingText = text ? '认领并发送…' : '认领中…';
+          } else if (action === 'reply') {
+            steps.push({ action: 'reply', payload: { text: text } });
+            doneMsg = '已发送，顾客 AI 店长页约 2 秒内收到';
+            loadingText = '发送中…';
+          } else if (action === 'note') {
+            steps.push({ action: 'note', payload: { text: text } });
+            doneMsg = '内部备注已保存';
+            loadingText = '保存中…';
+          } else if (action === 'resolve') {
+            if (text) steps.push({ action: 'reply', payload: { text: text } });
+            steps.push({ action: 'resolve' });
+            doneMsg = text ? '已发送并解决工单' : '工单已解决';
+            loadingText = text ? '发送并解决…' : '处理中…';
+          } else if (action === 'reopen') {
+            steps.push({ action: 'reopen' });
+            doneMsg = '工单已重新打开';
+          } else {
+            return;
+          }
           var oldText = btn.textContent;
-          if (action === 'reply') btn.textContent = '发送中…';
-          doAction(container, t.id, action, payload).then(function (ok) {
+          btn.disabled = true;
+          btn.textContent = loadingText;
+          doSequence(container, t.id, steps, doneMsg).then(function (ok) {
             state.busy = false;
-            if (!ok) { btn.disabled = false; btn.textContent = oldText; }
+            if (!ok && document.body.contains(btn)) {
+              btn.disabled = false;
+              btn.textContent = oldText;
+            }
           });
         };
         if (action === 'resolve') {
-          global.AdminApp.confirm('标记已解决', '确认这条工单已经处理完成？', '确认解决').then(function (ok) {
-            if (ok) send({});
+          var hasText = !!text;
+          global.AdminApp.confirm('标记已解决',
+            hasText ? '输入框里还有没发送的回复，确认后会先发给顾客，再把工单标记为已解决。' : '确认这条工单已经处理完成？',
+            hasText ? '发送并解决' : '确认解决').then(function (ok) {
+            if (ok) run();
           });
           return;
         }
-        send(text ? { text: text } : {});
+        run();
       });
     });
+
+    var replyInput = box.querySelector('#ticket-note-input');
+    if (replyInput) {
+      replyInput.addEventListener('keydown', function (event) {
+        if (event.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          var claimBtn = box.querySelector('[data-action="claim"]');
+          var replyBtn = box.querySelector('[data-action="reply"]');
+          if (t.status === 'pending' && claimBtn) claimBtn.click();
+          else if (replyBtn && !replyBtn.disabled) replyBtn.click();
+        }
+      });
+    }
   }
 
-  function doAction(container, id, action, payload) {
-    return API.aiTicketAction(id, action, payload).then(function () {
-      var msg = action === 'claim' ? '已认领，请直接在回复框输入'
-        : action === 'reply' ? '已发送，顾客 AI 店长页约 2 秒内收到'
-        : action === 'note' ? '内部备注已保存'
-        : action === 'resolve' ? '工单已解决' : '工单已更新';
-      global.AdminApp.toast(msg);
-      return render(container).then(function () { return true; });
-    }).catch(function (error) {
+  function doSequence(container, id, steps, doneMsg) {
+    if (state.busy) return Promise.resolve(false);
+    state.busy = true;
+    var index = 0;
+    var noteEl = container.querySelector('#ticket-note-input');
+    var next = function () {
+      if (index >= steps.length) {
+        global.AdminApp.toast(doneMsg);
+        return render(container).then(function () { return true; }).catch(function () { return true; });
+      }
+      var step = steps[index++];
+      return API.aiTicketAction(id, step.action, step.payload || {}).then(function () {
+        if ((step.action === 'reply' || step.action === 'note') && noteEl) noteEl.value = '';
+        return next();
+      });
+    };
+    return next().catch(function (error) {
       global.AdminApp.toast(error.message || '操作失败', true);
       return false;
     });

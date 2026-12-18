@@ -33,15 +33,17 @@ function createAiAdmin(options) {
         for (const t of all) {
             if (!t.assigneeAccount && t.assigneeName) t.assigneeAccount = '';
         }
-        const counts = {
-            pending: all.filter((t) => t.status === 'pending').length,
-            processing: all.filter((t) => t.status === 'processing').length,
-            resolved: all.filter((t) => t.status === 'resolved').length,
-        };
-        let list = all;
+        const countBy = (list) => ({
+            pending: list.filter((t) => t.status === 'pending').length,
+            processing: list.filter((t) => t.status === 'processing').length,
+            resolved: list.filter((t) => t.status === 'resolved').length,
+        });
+        const counts = countBy(all);
+        const scoped = business ? all.filter((t) => t.business === business) : all;
+        const filteredCounts = countBy(scoped);
+        let list = scoped;
         if (status === 'open') list = list.filter((t) => t.status === 'pending' || t.status === 'processing');
         else if (status && status !== 'all') list = list.filter((t) => t.status === status);
-        if (business) list = list.filter((t) => t.business === business);
         list = list.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         return {
             tickets: list.slice(0, 200).map((t) => ({
@@ -54,6 +56,7 @@ function createAiAdmin(options) {
             })),
             total: list.length,
             counts,
+            filteredCounts,
         };
     }
 

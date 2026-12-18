@@ -376,8 +376,9 @@
       return;
     }
 
+    var orderNo = displayOrderNo(order);
     global.AdminApp.confirm('派单确认',
-      '确认将订单 ' + orderId + ' 指派给「' + person.name + '」担任' + label + '？',
+      '确认将订单 ' + orderNo + ' 指派给「' + person.name + '」担任' + label + '？',
       '确认派单').then(function (ok) {
       if (!ok) return;
       return Utils.busy(button, function () {
@@ -393,12 +394,13 @@
   }
 
   function doTransition(orderId, target, order, button) {
+    var orderNo = displayOrderNo(order);
     if (target === 'cancelled') {
       var refunding = order.status === 'refunding';
       var title = refunding ? '退款完成' : '取消订单';
       var message = refunding
-        ? '确认订单 ' + orderId + ' 的退款已处理完成，并标记为已取消？'
-        : '确认取消订单 ' + orderId + '？取消后不可恢复。';
+        ? '确认订单 ' + orderNo + ' 的退款已处理完成，并标记为已取消？'
+        : '确认取消订单 ' + orderNo + '？取消后不可恢复。';
       global.AdminApp.prompt(title, message, {
         label: refunding ? '处理说明（选填）' : '取消原因（选填）',
         placeholder: refunding ? '例如：退款已原路退回' : '例如：客户主动取消',
@@ -421,7 +423,7 @@
       return;
     }
 
-    var message = '确认将订单 ' + orderId + ' 从「' + STATUS_TEXT[order.status] +
+    var message = '确认将订单 ' + orderNo + ' 从「' + STATUS_TEXT[order.status] +
       '」推进至「' + STATUS_TEXT[target] + '」？';
     global.AdminApp.confirm('状态流转', message, '确认推进').then(function (ok) {
       if (!ok) return;
@@ -443,7 +445,7 @@
       global.AdminApp.toast('当前订单状态不可拒单', true);
       return;
     }
-    global.AdminApp.prompt('拒单', '确认拒接订单 ' + orderId + '？订单将退回任务池，请填写拒单原因。', {
+    global.AdminApp.prompt('拒单', '确认拒接订单 ' + displayOrderNo(order) + '？订单将退回任务池，请填写拒单原因。', {
       label: '拒单原因',
       placeholder: '例如：暂时缺货，无法代购',
       maxLength: 60,
@@ -500,6 +502,7 @@
     container.querySelector('#search-btn').addEventListener('click', applySearch);
     ['search-keyword', 'search-date'].forEach(function (id) {
       container.querySelector('#' + id).addEventListener('keydown', function (event) {
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.key === 'Enter') applySearch();
       });
     });

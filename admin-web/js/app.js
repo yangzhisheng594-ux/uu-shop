@@ -170,7 +170,9 @@
     $('login-view').classList.add('hidden');
     $('app-view').classList.remove('hidden');
     $('login-error').classList.add('hidden');
-    $('topbar-user').textContent = (user.name || '') + (user.phone ? ' · ' + user.phone : '');
+    var displayName = Utils.displayName(user.name || '');
+    var phone = user.phone ? Utils.displayName(user.phone) : '';
+    $('topbar-user').textContent = displayName + (phone && displayName.indexOf(phone) < 0 ? ' · ' + phone : '');
     applyNavRole(user);
     startPolling();
     var hash = location.hash.replace(/^#\/?/, '');
@@ -239,6 +241,7 @@
   });
   ['account-input', 'password-input'].forEach(function (id) {
     $(id).addEventListener('keydown', function (event) {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Enter') submitLogin($('login-btn'));
     });
   });
@@ -432,6 +435,7 @@
 
   API.onUnauthorized = function () {
     API.setToken('');
+    stopPolling();
     showLogin('登录已失效，请重新登录');
   };
 
